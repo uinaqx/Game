@@ -81,7 +81,8 @@ function cameraEffects(){
   camera.p=between(camera.p,pose.p,w);camera.yaw+=turn(camera.yaw,pose.yaw)*w;
   camera.pitch=mix(camera.pitch,pose.pitch,w);camera.roll=(camera.roll||0)+.038*w
  }
- camera.roll=(camera.roll||0)*shakes
+ camera.roll=(camera.roll||0)*shakes;
+ contactCamera()
 }
 function openPhoto(){
  if(!['play','pause'].includes(mode)||closing||rain)return;

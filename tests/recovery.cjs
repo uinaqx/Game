@@ -7,7 +7,7 @@ module.exports=async(p,shot)=>{
   function prepare(type,remaining,wait=.82){
    startHunt(0);opening=0;freeze=0;B.hp=B.maxhp=B.ghost=3400;
    P.pos=[0,0,1.97];B.pos=[0,0,0];P.yaw=0;B.yaw=PI;P.fire=P.st=100;
-   if(type==='surge')startSpecial(true);else startArt(type);
+   if(type==='surge'){P.q=Q_SEGMENT;push('ultimate')}else startArt(type);
    P.t=P.dur-remaining;P.swingIndex=type==='surge'?2:0;P.done=P.scored=true;
    B.post=poise(B);checkBoss();ok(openBreak(),'break');B.t=B.dur-wait;
    updateHud();ok(!$('tele').hidden&&$('tele').textContent.includes('处决')===followWindow(),'actionable prompt')

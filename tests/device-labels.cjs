@@ -23,10 +23,15 @@ module.exports=async page=>{
   for(let chapter=0;chapter<5;chapter++){
    manualOpen(chapter);verify()
   }
-  navBack();navBack();bindings={Space:'KeyI',KeyR:'KeyU'};mode='teaching';uiMode();select(1,false);verify();
-  const names=rows.at(-1)[1].split(',');
-  check(names.includes('I')&&names.includes('U')&&!names.includes('R'),'bindings missing');
-  endTutorial();check(mode==='play','teaching exit');
+  navBack();navBack();bindings={Space:'KeyI',KeyR:'KeyU'};
+  quest.narrative=true;P.pos=watches[0].spot.slice();tour(.01);
+  for(let n=0;n<383;n++)tick(.01);
+  P.hp=38;updateHud();
+  const tutorial=()=>$('firstFight').textContent+' '+$('firstSteps').textContent;
+  check(firstFightLive()&&tutorial().includes('I')&&tutorial().includes('U'),'bindings missing');
+  usePad(true);updateHud();check(tutorial().includes('LB')&&tutorial().includes('Y'),'pad prompts');
+  usePad(false);updateHud();check(tutorial().includes('I')&&tutorial().includes('U'),'keyboard prompts');
+  rows.push(['first fight',tutorial()]);retry();
   return rows
  });
  console.log('Contextual keys preserved focus and page identity',samples);

@@ -92,10 +92,10 @@ module.exports=async(p,shot)=>{
   x.setup();x.charge();x.run(.22);P.q=100;push('ultimate');
   ok(!!rain&&!P.kata&&P.q===0,'ultimate cancels charge');push('guard');
   ok(!rain&&P.act==='guard'&&!P.kata,'ultimate to guard');
-  x.setup();x.link();x.run(.246);push('special');ok(P.type==='surge'&&P.special&&!P.kata,'special interrupts');
-  x.setup();P.st=68;push('special');x.until(()=>P.done);push('light');x.until(()=>P.type==='reed'&&P.scored);
+  x.setup();x.link();x.run(.246);P.q=Q_SEGMENT;push('ultimate');ok(P.type==='surge'&&P.special&&!P.kata,'special interrupts');
+  x.setup();P.st=68;P.q=Q_SEGMENT;push('ultimate');x.until(()=>P.act==='idle');push('light');x.until(()=>P.type==='reed'&&P.scored);
   changeStance();push('light');x.until(()=>P.type==='wildGoose');
-  ok(!P.special&&P.stance===1,'sweep into light into switch');
+  ok(!P.special&&P.stance===1,'surge into light into switch');
   x.setup();x.charge();x.run(.19);P.fire=100;push('blink');ok(P.type==='blink'&&!P.kata,'energy art interrupts');
   x.setup();x.charge();x.run(.23);attackEnemy('cut');B.t=B.wind-.001;tick(.008);ok(P.contact,'contact window');push('guard');
   ok(!P.contact&&!P.kata&&stats.parries===1,'last moment guard');keys={};let hp=B.hp;x.run(.88);ok(hp===B.hp,'no phantom charge');
@@ -173,7 +173,7 @@ module.exports=async(p,shot)=>{
  // Check actual key events after remapping, including holding and releasing a heavy attack.
  await p.evaluate(()=>{
   kataTest.setup();window.origKataBinds={...bindings};
-  bindings={...bindings,KeyK:'KeyU',KeyB:'Digit3',KeyJ:'KeyI'};
+  bindings={...bindings,KeyK:'KeyU',KeyE:'Digit3',KeyJ:'KeyI'};
   kataTest.ok(kataGuide().includes('>U<')&&studyHint(6).includes('3')&&studyHint(0).includes('I'),'dynamic help')
  });
  await p.keyboard.press('i');await p.evaluate(async()=>{await decoded;kataTest.run(.23)});await p.keyboard.press('3');await p.keyboard.press('i');

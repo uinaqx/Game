@@ -17,8 +17,7 @@ module.exports=async(p,shot)=>{
  });
  assert.equal((await inspect())[0],true);
  await p.evaluate(()=>{P.pos=watches[0].spot.slice();tour(.01)});
- assert.equal(await p.evaluate(()=>mode),'teaching');await shot('first-steps');
- await p.keyboard.press('Enter');
+ assert(await p.evaluate(()=>{render();updateHud();return mode==='play'&&firstFightLive()&&!$('firstFight').hidden}));await shot('first-steps');
  await p.evaluate(()=>{P.hp=39;P.ghost=54;updateHud()});
  a=await inspect();assert.equal(a[0],false);assert.match(a[1],/恢复/);
  await p.evaluate(()=>{tutorialOn=false;updateHud()});assert.equal((await inspect())[0],true);

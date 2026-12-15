@@ -14,7 +14,7 @@ module.exports=async p=>{
     else if((hazard||f.unblock&&f.t<f.wind&&f.wind-f.t<.14)&&P.inv<.01)push('roll');
     else if(goldCue(f)&&!covered(f)&&P.type!=='surge')push('guard');
     else if(P.act==='idle'&&!queue&&P.pots&&P.hp<65)push('heal');
-    else if(P.act==='idle'&&!queue&&d<4.5&&P.st>=70)push('special');
+    else if(P.act==='idle'&&!queue&&d<4.5&&qSegments()>0&&qSegments()<3&&meterTarget())push('ultimate');
     else if(P.act==='idle'&&!queue&&d<2.55&&P.fire>=100)push('dawn');
     else if(!queue&&d<2.59&&P.st>=12&&(!f.unblock||f.t>=f.wind)&&(P.act==='idle'||P.act==='strike'&&P.done))push('light');
     keys={KeyW:d>2.15};tick(.01);

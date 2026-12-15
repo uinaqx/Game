@@ -32,7 +32,8 @@ module.exports=async(page)=>{
    keys={KeyD:true};simulate(.29,'turn');keys={KeyS:true};simulate(.256,'turn');
    keys={};simulate(.32,'brake');push('light');simulate(.184,'slash');
    push('guard');simulate(.212,'guard');keys={KeyW:true};push('roll');simulate(.608,'roll');
-   keys={};P.st=100;push('special');simulate(.492,'cross');simulate(.458,'up');rise=-2;
+   keys={};startHunt(2);opening=0;P.q=Q_SEGMENT;B.wait=40;P.pos=[0,0,2.8];B.pos=[0,0,-1];push('ultimate');
+   ok(P.type==='surge','charged art');simulate(.492,'cross');simulate(.458,'up');rise=-2;
    simulate(.353,'down');simulate(.445,'land');
    startHunt(2);opening=0;P.q=100;B.wait=40;P.pos=[0,0,2.8];B.pos=[0,0,-1];push('ultimate');
    simulate(.653,'ascent');simulate(.814,'hover');simulate(.458,'dive');simulate(1.49,'finish');

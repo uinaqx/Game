@@ -444,7 +444,7 @@ function credits(){
   ['声音','中文对白使用 Kokoro-82M v1.1 中文模型与 sherpa-onnx 离线合成，经分角色调音与空间混响处理。配乐和新版动作音效由程序合成。'+(oldFX?'私测包包含九段原有参考录音，可在设置中切换音效组。':'' )],
   ['动作与字体','跑步动捕　CMU Graphics Lab Motion Capture Database · 09_01','The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.','字体　Barlow、Noto Sans CJK SC、Noto Serif CJK SC、Zhi Mang Xing、Ma Shan Zheng，均以 SIL Open Font License 1.1 授权。','引擎许可与素材说明详见随包的第三方声明。']
  ];
- folioHeader('万家灯火　·　'+(desk?'Windows x64':'离线版')+' 私测版 0.9.0');
+ folioHeader('万家灯火　·　'+(desk?'Windows x64':'离线版')+' 私测版 0.9.1');
  $('contents').innerHTML='<div class="folioTeam"><div class="sleeve">'+printImage('sun')+
  '<div><b>谢谢你来过</b><small>献给每一位在岸上等船的人。</small></div></div><div id="folioCredits">'+text.map(([h,...p])=>'<h3>'+h+'</h3>'+p.map(t=>'<p>'+t+'</p>').join('')).join('')+'</div></div>'
 }

@@ -388,9 +388,21 @@ function recordedSfx(name,t){
  if(group==='phrase')cutFx('phrase');
  const pan=nearFoe.has(name)?worldPan(B?.pos):0;
  playFx(useOld?key:'ink_'+key,gain,from,to,rate,group,tail,pan*.67,0,clearCue.has(name)?fxBus:actionBus);
- if(name==='hit'||name==='damage'||name==='slam'){
-  const accent=name==='hit'?(P?.type==='heavy'?.55:.35):.49;
-  foleyBank('impact',3,accent,pan,.88+.19*foleyRand(),'layer',.009)
+ if(name==='hit'||name==='damage'||name==='slam'||name==='break'&&P?.type==='riposte'){
+  // A short, bright attack for a glancing stroke. Broader hits reach lower
+  // and decay later. The first enemy in a sweep supplies the single accent.
+  const power=name==='damage'||name==='slam'?.56:P?.impact?.power??.4;
+  const pitch=1.175-.42*power+.09*foleyRand();
+  foleyBank('impact',3,.222+.5*power,pan,pitch,'layer',.004);
+  if(name!=='slam'&&power>.55){
+   const bass=ac.createOscillator(),level=ac.createGain(),tail=.092+.104*power;
+   bass.frequency.setValueAtTime(189-56*power,t);
+   bass.frequency.exponentialRampToValueAtTime(78-29*power,t+tail*.46);
+   level.gain.setValueAtTime(.0001,t);
+   level.gain.exponentialRampToValueAtTime(.154*power,t+.005);
+   level.gain.exponentialRampToValueAtTime(.0001,t+tail);
+   bass.connect(level).connect(actionBus);bass.start(t);bass.stop(t+tail)
+  }
  }
  if(name==='roll'||name==='dash')foleyBank('silk',4,.417,name==='roll'?-.21:.21,.81+.17*foleyRand(),'layer',.022);
  if(name==='parry')foleyBank('jade',3,.233,-pan,.83+.11*foleyRand(),'layer',.065);

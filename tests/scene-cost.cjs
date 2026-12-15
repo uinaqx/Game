@@ -17,14 +17,16 @@ module.exports=async p=>console.log(JSON.stringify(await p.evaluate(({pixels,ben
    if(P?.portrait&&id==='shrineGate'&&rangeXZ(p,P.pos)<6)continue;
    let dx=p[0]-eye[0],dz=p[2]-eye[2],d2=dx*dx+dz*dz;
    if(mode==='panorama'&&id==='lantern')continue;
-   if(mode==='panorama'&&(id==='meadow'||id==='banner'||id==='maple'))far=210;
+   if(mode==='panorama'&&(id==='meadow'||id==='banner'||id==='maple'))far=232;
+   else far=min(915,far*(far<100?1.18:1.34));
    if(lightweight&&!isVista()){
-    if(d2>(106+r)**2)continue;
-    if(d2>39**2&&['meadow','grass','maple','bamboo','lantern','banner','sconce','votive'].includes(id))continue;
-    if(d2>64**2&&['chapel','wheel','inkPine','skyHouse','redShop','gallery'].includes(id))continue;
+    if(d2>(162+r)**2)continue;
+    if(d2>50**2&&['meadow','grass','maple','bamboo','lantern','banner','sconce','votive'].includes(id))continue;
+    if(d2>88**2&&['chapel','wheel','inkPine','skyHouse','redShop','gallery'].includes(id))continue;
     if(id.startsWith('inset'))continue
    }
    if(d2>far*far||mir<0&&d2>(75+r)**2)continue;
+   if(mir<0&&box[1]+box[4]<lands[zone][1])continue;
    if(depth&&!beamLevel&&d2>(28+r)**2)continue;
    if(!inFrustum(box,planes))continue;
    if(!depth){
@@ -39,19 +41,21 @@ module.exports=async p=>console.log(JSON.stringify(await p.evaluate(({pixels,ben
    const aux=depth||mir<0;
    const cutoff=(lightweight?8:quality===0?24:quality===1?43:72)*(aux?.494:1);
    const proxy=lightweight&&['meadow','maple','grass','bamboo'].includes(id)||d2>cutoff*cutoff||((id==='meadow'||id==='maple'||id==='bamboo')&&d2>(aux?7:quality===0?12:21)**2);
+   const limit=(lightweight?49:[70,96,147][quality])*(aux?.68:1)*max(1,.51/camera.fov);
+   const name=meshes['horizon_'+id]&&d2>max(45+.62*r,limit)**2?'horizon_'+id:id;
    if(id.startsWith('inset')&&(aux||d2>(quality===0?42:76)**2))continue;
    if(quality===0&&aux&&(id==='meadow'||id==='lantern'||id==='banner'||id==='grass')&&d2>10**2)continue;
    if(id==='junk'){
     const bob=sin(elapsed*.66+p[0]);
-    scheduleMesh(id,chain(T,move(0,bob*.82,0),rz(bob*.046),rx(.033*cos(elapsed*.77+p[2]))),proxy);continue
+    scheduleMesh(name,chain(T,move(0,bob*.82,0),rz(bob*.046),rx(.033*cos(elapsed*.77+p[2]))),proxy);continue
    }
    if(id==='treasure'&&quest&&quest.taken.some(i=>rangeXZ(loot(i),p)<1))continue;
    if(id==='moonShrine'||id==='bellRock'){
     let rock=id==='bellRock',y=rock?1.05*sin(elapsed*.79+p[2]):sin(elapsed*.424+p[0])*.61;
-    scheduleMesh(id,mat(move(0,y,0),T),proxy);continue
+    scheduleMesh(name,mat(move(0,y,0),T),proxy);continue
    }
    let dynamic=id==='wheel'?mat(T,rz(elapsed*.072)):id==='monolith'?chain(T,move(0,sin(elapsed*.61+p[0])*.78,0),ry(elapsed*.087)):id==='lantern'?mat(T,move(.27*sin(elapsed+p[0]),.48*sin(elapsed*1.57+p[2]),0)):T;
-   scheduleMesh(id,dynamic,proxy)
+   scheduleMesh(name,dynamic,proxy)
   }
   flushInstances()
  }

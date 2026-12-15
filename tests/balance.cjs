@@ -30,13 +30,13 @@ module.exports=async page=>{
    P.hp=0;afterDuel()
   }
 
-  // Accepting the easier introduction changes the *current* patrol. There
+  // Choosing the easier tier while learning changes the *current* patrol. There
   // should be no need to die and respawn for the chosen difficulty to work.
   if(!standard)difficulty();
   openKing();stopVoice();quest.narrative=true;tutorialOn=true;
   writeValue('ashmoon.taught',null);bridgeFight();
-  check(mode==='teaching'&&duel&&rosterLife().join()==='216,195','first challenge');
-  click('选择旅人难度');
+  check(mode==='play'&&firstFightLive()&&duel&&rosterLife().join()==='216,195','first challenge');
+  pauseToggle();difficulty();pauseToggle();
   check(mode==='play'&&!standard&&rosterLife().join()==='168,152'&&roster.every(fresh),'ease before first input');
   retry();bridgeFight();
   check(mode==='play'&&rosterLife().join()==='168,152','same after retry');

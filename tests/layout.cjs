@@ -27,7 +27,7 @@ module.exports=async(p,shot)=>{
    openKing();
    Object.assign(quest,{seen:lands.map((_,i)=>i),fires:firePlaces(),vows:[3,3,2],taken:[5,9,14,15,21,28,37],
       cleared:[4,8,13,20,27,30,36,43,47],writ:true,prisms:[34,41,44],chimes:[19,22,26],endings:['dawn','vigil','chorus'],papers:lands.map((_,i)=>i),testaments:['rollcall','clearpage']});
-   for(let n of ['pause','camp','engrave','judgment','victory','receipt','archiveEnd','teaching','atlas'])see(n);
+   for(let n of ['pause','camp','engrave','judgment','victory','receipt','archiveEnd','atlas'])see(n);
    chartLeaf=2;inspectLand(47);check('archiveAtlas');
    zone=44;newGlass();check('prism');zone=1;
    resumeTour();openBook();

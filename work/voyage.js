@@ -379,7 +379,7 @@ function classroom(){
  odPage('od-split od-court',odHero(odLessonCard(0),'study-0')+
   '<section class="od-main">'+odHeadline('习武场',odIcon('medal')+'已掌握 <b>'+count+' / 9</b>')+
   '<div id="lessons">'+classes+'</div>'+
-  '<div class="od-lab"><header><h3>自由对练</h3><span>生命与能量自动补满</span></header>'+
+  '<div class="od-lab"><header><h3>自由对练</h3><span>生命月华全满，终结保底一段</span></header>'+
   '<div id="freeLab">'+controls+'<button data-od-focus="lab" onclick="audioStart();startStudy(-1)">开始对练</button></div></div>'+
   '<footer class="od-footer">'+odAction('战斗指引',"page('help')",'journal')+odAction('返回主菜单','toMenu()','back')+'</footer></section>')
 }
@@ -411,7 +411,7 @@ function startStudy(i){
   B=actor('sentinel',[0,0,-.91],PI,1.17,1200,ice);B.label='练武人 · 桐';B.wait=1.29
  }
  B.maxhp=B.hp=B.ghost=50000;P.pos=[0,0,i<0?2.41:1.19];
- P.q=i===5||i===-1?100:0;P.fire=100;B.yaw=face(B,P);P.yaw=face(P,B);
+ P.q=i===5?100:i===-1?Q_SEGMENT:0;P.fire=100;B.yaw=face(B,P);P.yaw=face(P,B);
  actorList=[P,B];pose(B,false);pose(P,false);cameraStep(0,true);sfx('bell');uiMode()
 }
 function leaveStudy(){
@@ -453,7 +453,7 @@ function studyTick(dt){
  d.t+=dt;
  d.damage+=max(0,B.maxhp-B.hp);B.hp=B.maxhp;
  if(P.hp<P.maxhp){d.miss++;P.hp=P.maxhp}
- if(d.i===-1){P.fire=100;P.q=100;P.st=100;P.pots=3}
+ if(d.i===-1){P.fire=100;P.q=max(P.q,Q_SEGMENT);P.st=100;P.pots=3}
  else{
   if([0,4,5,6,8].includes(d.i))B.wait=100;
   if(d.i===5)P.q=100;

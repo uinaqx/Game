@@ -1,6 +1,6 @@
-/* Reproducible input trace from an unassisted playtest. No power, progress or position overrides.
+/* Replay the first leg using movement and live combat cues. No power, progress or position overrides.
    Start with WIDTH=960 HEIGHT=540 DETAIL=0. NO_EXECUTE=1 replays the missed
-   window and the rest of the bossfight, otherwise the last-frame input is tested. */
+   window and the rest of the bossfight, otherwise the late execution input is tested. */
 const assert=require('node:assert/strict');
 module.exports=async(p,shot)=>{
  const inspect=()=>p.evaluate(()=>({mode,zone,pos:P.pos.map(v=>+v.toFixed(3)),maxhp:P.maxhp,hp:P.hp,pots:P.pots,st:+P.st.toFixed(2),fire:P.fire,q:P.q,act:P.act,type:P.type,t:+P.t.toFixed(4),dur:P.dur,foe:B?.label,enemy:B?.hp,move:B?.act,foetime:+B.t.toFixed(3),distance:Math.round(dist()*100)/100,clock:+clock.toFixed(2),notice:$('toast').textContent,warning:$('tele').hidden?'':$('tele').textContent,intro:$('firstSteps')&&!$('firstSteps').hidden?[$('firstSteps').textContent,$('firstSteps').style.opacity]:[],yaw:+camera.yaw.toFixed(4),goal:$('trailNames').firstElementChild?.textContent,souls:quest?.souls}));
@@ -22,15 +22,64 @@ module.exports=async(p,shot)=>{
   else if(/^\d/.test(k))await advance(+k);
   else await p.keyboard.press(k)
  }};
+ // Choose follow-ups against the visible windows instead of assuming a fixed
+ // number of seconds after a swing. Hitstop now depends on successful contacts.
+ const fight=async()=>{
+  const result=await p.evaluate(()=>{
+   let held=false;
+   function press(code,down=true){
+    window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true,cancelable:true}));
+   }
+   function tap(code){press(code);press(code,false)}
+   const start=clock;
+   let moves=0;
+   for(let i=0;i<90*120&&mode==='play'&&duel&&!closing;i++){
+    const d=dist(),move=d>2.2;
+    if(move!==held){held=move;press('KeyW',held)}
+    const f=warningFoe();
+    if(!rain){
+     if(f.unblock&&f.t<f.wind&&f.wind-f.t<.15&&P.inv<.01)tap('ShiftLeft');
+     else if(goldCue(f)&&!covered(f)&&P.type!=='surge'&&P.type!=='riposte'&&P.inv<.01)tap('Space');
+     else if(P.act==='idle'&&!queue){
+      if(openBreak()&&d<3.038)tap('Digit1');
+      else if(P.hp<P.maxhp*.48&&P.pots)tap('KeyR');
+      else if(qSegments()===3)tap('KeyQ');
+      else if(P.fire>=100&&d<2.85)tap('KeyC');
+      else if(qSegments()&&d<4.8)tap('KeyQ');
+      else if(P.st>=12&&d<2.62)tap('Digit1')
+     }else if(!queue&&P.act==='strike'&&P.done&&P.st>=12&&P.type!=='riposte'&&!lockedFinish()&&d<2.6)tap('Digit1');
+    }
+    tick(1/120);moves++
+   }
+   if(held)press('KeyW',false);
+   updateHud();return {t:clock-start,moves,hp:P.hp,bhp:B.hp,pos:P.pos,mode,duel,closing,act:P.act,parries:stats.parries,ripostes:stats.ripostes}
+  });
+  console.log('fight',result);assert(result.moves<90*120&&result.hp>0)
+ };
+ // After a group fight the final impact shifts the player and camera. Walk
+ // using the controller's camera-relative stick instead of a fixed heading.
+ const steer=async ids=>p.evaluate(ids=>{
+  function stickTo(x,y){fakePad.axes=[x,y,0,0];gamepad()}
+  for(const id of ids){
+   const goal=id<0?camp(-id):centre(id);
+   let i=0;
+   while(mode==='play'&&!duel&&rangeXZ(P.pos,goal)>.13&&++i<1800){
+    const dir=face(P,{pos:goal})-freeYaw;
+    stickTo(-sin(dir),-cos(dir));tick(1/120)
+   }
+   if(i>=1800)throw Error('stuck walking '+id+' '+P.pos)
+  }
+  stickTo(0,0);updateHud()
+ },ids);
  await run('Enter Space Space Space Space Space Space Space Space 1 1.3 1.5');
  await mark('peek',0,'play');await run('2.6 0.4');
  await mark('paper',0,'play');await run('+w 0.5 -w r');
  await mark('restA',0,'camp');
  await run('Enter +w 4 -w');
- await mark('encounter',0,'teaching');
- await run('Enter 0.3');await p.mouse.move(510,300);await run('L+ 4');await mark('remedy',0,'play');await run('12 L-');
+ await mark('encounter',0,'play');assert(await p.evaluate(()=>duel&&firstFightLive()));
+ await run('0.3');await p.mouse.move(510,300);await run('L+ 5.2');await mark('remedy',0,'play');await run('10.8 L-');
  await mark('defeat',0,'death');
- await run('Enter +w 3 -w +F1 0.01 -F1 0.3 0.2 0.2 0.2 Space 0.25 0.25 e 0.4 0.5 0.4 +w L+ 0.7 -w 0.7 0.7 0.7 0.7 L- Space 0.65 r 0.55 0.45 Space 0.62 +j 0.5 0.73 0.67 -j 0.23 e 0.5 0.8 2 2 0.7');
+ await run('Enter +w 3 -w +F1 0.01 -F1 e 0.16 e');await fight();await advance(1.6);
  await mark('afterFirst',0,'play');
  await run('1 0.32 +w 4.2 1.8 1.55 -w Space Space Space Space Space Space 3.2');
  await mark('choice',1,'play');
@@ -43,14 +92,35 @@ module.exports=async(p,shot)=>{
  await mark('water',2,'play');
  const bars=await p.evaluate(()=>{render();updateHud();return [...$('enemyTags').children].map(e=>e.getBoundingClientRect().toJSON())});
  console.log('bars',JSON.stringify(bars));
- await run('q 0.2 1 1.8 1.4 1.2 #8 #8 ^0,0,-1,0 1.1 ^0,0,0,0 0.28 ^0,0,1,0 0.24 ^0,0,0,0 0.31 ^0,-1,0,0 1.5 1.5 2 2 2 ^0,0,0,0 #0 #12 #12 #12 #0 #12 #0');
+ await fight();await advance(3.5);await run('#8 #8');await steer([2,3,-3]);await run('0.31 #0 #12 #12 #12 #0 #12 #0');
  await mark('restB',3,'camp');assert.equal((await inspect()).maxhp,124);
- await run('#1 0.3 ^0,0,1,0 0.15 ^0,0,0,0 0.3 ^0,-1,0,0 2 2 2 1 ^0,0,0,0 #0 #0 #0 #0 #0 0.25');
+ await run('#1 0.3');await steer([3,4]);await run('#0 #0 #0 #0 #0 0.25');
  await mark('hart',4,'play');
- await run('#11 0.4 0.5 0.5 0.55 #4 0.6 #7 0.62 0.6 0.4');
+ await p.evaluate(()=>{
+  // Wait for two real parries to fill the initial segment. Start the
+  // three-hit move and stop inside its actual buffered execution window.
+  const tap=i=>{
+   fakePad.buttons[i].pressed=true;gamepad();
+   fakePad.buttons[i].pressed=false;gamepad()
+  };
+  if(!duel||!B.named)throw Error('boss did not engage');
+  for(let n=0;n<1800;n++){
+   const f=warningFoe();
+   if(followWindow()&&openBreak()&&dist()<=3.038&&P.dur-P.t<.089){updateHud();return}
+   if(!lockedFinish()){
+    if(goldCue(f)&&!covered(f))tap(4);
+    else if(P.act==='idle'&&qSegments()&&B.post>70&&dist()<4.7)tap(7)
+   }
+   fakePad.axes=[0,dist()>2.1?-1:0,0,0];gamepad();
+   tick(1/120)
+  }
+  throw Error('missed window '+JSON.stringify({mode,act:P.act,type:P.type,enemy:B.act,post:B.post,life:B.hp,q:P.q,hp:P.hp,distance:dist()}))
+ });
+ const before=await p.evaluate(()=>stats.ripostes);
  await mark('finishFrame',4,'play');
  await run(process.env.NO_EXECUTE==='1'?'^0,-1,0,0':'^0,-1,0,0 #5');
- console.log('queued',await p.evaluate(()=>[queue?.type,queue?.target===B,queue?.time]));
+ const queued=await p.evaluate(()=>queue?.type==='execute'&&queue.target===B&&queue.time>0);
+ assert.equal(queued,process.env.NO_EXECUTE!=='1','late follow-up ownership');
  await run('0.5');await mark('executed',4,'play');await run('^0,0,0,0 0.45 0.35 0.4');
  await mark('stale',4,'play');
  const a=await inspect();
@@ -58,8 +128,11 @@ module.exports=async(p,shot)=>{
  assert(layout.every(x=>x.gapToMeter>1&&x.gapToText>1),'overlap');
  assert(bars.length===3&&bars.every((b,i)=>bars.slice(0,i).every(t=>b.top>t.bottom||t.top>b.bottom||b.right<t.left||t.right<b.left)),'crowded');
  if(process.env.NO_EXECUTE==='1'){
-  assert.equal(a.enemy,460,'unrequested execution');
-  await run('0.58 ^1,0,0,0 #1 0.6 ^0,0,0,0 0.4 0.3 0.2 0.3 0.3 0.17 0.19 #3 0.6 0.32 0.2 #7 0.52 0.4 0.5 0.25 0.45 0.25 0.18 ^1,0,0,0 #1 0.38 ^0,0,0,0 #5 0.51 0.25 #5 0.55 0.46 #7 0.7 3.4');
+  assert.equal(a.enemy,460,'unrequested execution');assert.equal(await p.evaluate(()=>stats.ripostes),before);
+  await fight();await advance(3.4);
   await mark('won',4,'play');assert(await p.evaluate(()=>quest.cleared.includes(4)))
- }else assert.equal(a.enemy,325,'missing execution')
+ }else{
+  assert.equal(a.enemy,325,'missing execution');
+  assert.equal(await p.evaluate(()=>stats.ripostes),before+1,'exactly one execution')
+ }
 }

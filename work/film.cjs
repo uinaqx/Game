@@ -23,7 +23,7 @@ module.exports=async(page)=>{
   window.clipFrame=(n,preview=false)=>{
    let t=n/30;window.clipTime=t;
    if(n===38){openKing();stopVoice();P.pos=[0,6,131.84];keys={KeyW:true};look=-.085;cameraStep(0,true);enterTime=0}
-   if(n===106){fight(4,7.36,.19,12);B.wait=9;P.st=15;P.stDelay=2.41}
+   if(n===106){fight(4,7.36,.19,24);B.wait=9;P.st=15;P.stDelay=2.41}
    if(n===128){attackEnemy('gallop');B.seq=1}
    if(n>=128&&n<173)readyGuard();
    if(n===167)B.wait=1.2;

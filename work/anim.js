@@ -28,7 +28,23 @@ function rollPhase(a){
  const t=clamp(a.t/a.dur);
  return mix(a.rollStart,a.rollEnd,t+t*t-t*t*t)
 }
+// Deflect the upper rig briefly around its root without moving the physics
+// body, attack sockets, world markers or feet. Pose generation starts fresh
+// each frame, so the tilt cannot accumulate when taking a photo or pausing.
+function hitPose(a){
+ const h=a.struck,m=a.mats,pivot=m.body;
+ const t=elapsed-h.at;
+ if(t<0||t>=.21||!pivot){a.struck=null;return}
+ const k=(1-smooth(t/.21))*cos(13*t)*h.power*(h.large?.083:.191);
+ const x=pivot[12],y=pivot[13],z=pivot[14];
+ const recoil=chain(move(x,y,z),ry(h.yaw),rx(-k),rz(-k*h.side*.48),ry(-h.yaw),move(-x,-y,-z));
+ for(const part in m)if(!/^(thigh|shin|foot|leg|ank|paw)/.test(part))m[part]=mat(recoil,m[part])
+}
 function pose(a,record=true){
+ poseActor(a,record);
+ if(a.struck)hitPose(a)
+}
+function poseActor(a,record){
  if(a.act==='omen'){eclipsePose(a);return}
  if(beast(a)){poseBeast(a);return}
  let me=a===P,boss=a.skin==='oracle',s=a.size,t=a.t,action=a.act,u=clamp(t/(a.dur||1)),pace=a.pace,step=a.step;
@@ -80,6 +96,44 @@ function pose(a,record=true){
  a.tip=xf(M.blade,0,0,boss?-1.62:me?-1.61:-1.33);a.base=xf(M.blade,0,0,-.201);
  a.heart=xf(M.body,0,.301,-.239);
 }
+// The lens and flying slivers run on the impact clock while the pose is held.
+// They share the existing effect buffer and never consume simulation randomness.
+function restrainedImpact(){
+ return subtleInk||systemMotion.matches||document.body.dataset.motion==='low'
+}
+function contactCamera(){
+ const h=P.impact;
+ if(!h||!shakes||P.contact||camRig.active||restrainedImpact()||P.act==='guard'||P.act==='roll')return;
+ const t=h.age+.007,amp=h.power*shakes;
+ const pulse=amp*sin(t*49)*exp(-t*19);
+ const press=amp*(1-exp(-t*86))*(1-smooth(t/.253));
+ camera.p=localPt(camera.p,camera.yaw,.062*h.side*pulse,.071*(h.rise||.26)*pulse,.108*press);
+ camera.fov-=.023*press;
+ camera.roll+=h.side*.012*pulse
+}
+function contactRays(){
+ const h=P.impact;
+ if(!h||h.age>h.stop+.097||lightweight||P.contact||restrainedImpact())return;
+ const n=quality===0?4:8,u=clamp(h.age/(h.stop+.097)),fade=1-smooth(u);
+ for(const origin of h.points){
+  if(dot(sub(origin,camera.p),camF)<2.1||fxcount+60*n>fxdata.length)continue;
+  // A narrow double taper along the cut and shorter broken sparks fanning out.
+  for(let i=0;i<n;i++){
+   const primary=i<2,a=h.angle+(i%2)*PI+Math.floor(i/2)*.79,c=cos(a),s=sin(a);
+   const dir=plus(mul(camRight,c),mul(camUp,s));
+   const len=(primary?1.08:.38+.2*sin(i*7))*(.6+.63*h.power);
+   const width=(primary?.047:.03)*fade*(.52+.54*h.power);
+   const normal=plus(mul(camRight,-s*width),mul(camUp,c*width));
+   const tail=plus(origin,mul(dir,len*u*u));
+   const peak=plus(origin,mul(dir,len*(.19+.81*u)));
+   const tip=plus(origin,mul(dir,len*(.47+.53*(1-(1-u)**3))));
+   const col=primary?whiteFire:i%3?h.color:pale;
+   const a1=plus(peak,normal),a2=sub(peak,normal);
+   vx(tail,col,fade*.24);vx(a1,col,fade*1.62);vx(a2,col,fade*1.62);
+   vx(a2,col,fade*1.62);vx(a1,col,fade*1.62);vx(tip,col,0)
+  }
+ }
+}
 function effects(){
  if(mode==='panorama')return;
  let t=elapsed;
@@ -128,6 +182,7 @@ function effects(){
    ribbon(plus(mul(a.b,.93),mul(a.a,.07)),a.b,b.b,plus(mul(b.b,.93),mul(b.a,.07)),pale,l,r);
   }
  }
+ contactRays();
  for(let s of sparks){
   let q=s.life/s.orig;
   quad(s.p,mul(s.v,.02*q),mul(camRight,s.size*.44),s.c,1.2*q);glow(s.p,s.size*5,s.c,q)

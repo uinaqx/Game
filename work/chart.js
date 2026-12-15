@@ -87,7 +87,7 @@ function trailAim(route=activePath()){
 }
 function markers(){
  if(!roaming())return '';
- const aim=trailAim(),spots=[];
+ const aim=compassAim()||trailAim(),spots=[];
  // Leave the full width of the status bars and travel note clear, including
  // the direction glyph on a long island name when the player turns away.
  const west=37,east=63,spacing=12.5;
@@ -97,7 +97,7 @@ function markers(){
   if(distance<3.45||off&&!priority)return;
   spots.push({left:off?(angle>0?west:east):left,title:(off&&angle>0?'‹ ':'')+title+(off&&angle<0?' ›':''),tone,distance,priority})
  };
- if(aim)add(aim.point,'◆ '+lands[aim.id][4],'goal',2,aim.distance);
+ if(aim)add(aim.point,'◆ '+(aim.label||lands[aim.id][4]),'goal',2,aim.distance);
  for(let [a,b] of paths){
   let i=a===zone?b:b===zone?a:-1;
   if(i<0||i===aim?.id)continue;
@@ -116,6 +116,7 @@ function markers(){
 }
 function chartLight(){
  if(!quest||!roaming()||filmActive()||mode==='panorama')return;
+ compassLight();
  const mark=(p,tone)=>{
   const a=elapsed*2,v=plus(p,[0,2.91+.16*sin(a),0]);
   if(rangeXZ(p,P.pos)>42)return;

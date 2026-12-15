@@ -22,7 +22,7 @@ module.exports=async(p,shot)=>{
      }else if(goldCue()&&!covered()&&P.type!=='surge')push('guard');
      else if(r?.switchTo!==undefined&&P.stance!==r.switchTo&&P.act==='idle')changeStance();
      else if(P.act==='idle'&&!queue&&P.pots&&P.hp<62)push('heal');
-     else if(P.act==='idle'&&!queue&&d<4.47&&P.st>=70)push('special');
+     else if(P.act==='idle'&&!queue&&d<4.47&&qSegments()>0&&qSegments()<3&&meterTarget())push('ultimate');
      else if(P.act==='idle'&&!queue&&d<2.58&&P.fire>=100)push('dawn');
      else if(!queue&&d<2.59&&P.st>=12&&(B.act!=='strike'||!B.unblock||B.done)&&(P.act==='idle'||P.act==='strike'&&P.done))push('light');
      tick(.01);

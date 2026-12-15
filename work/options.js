@@ -1,29 +1,46 @@
 const actions={
  KeyW:'前进',KeyS:'后退',KeyA:'左移',KeyD:'右移',KeyJ:'轻击',KeyK:'重击',Space:'格挡 / 弹反',ShiftLeft:'翻滚 / 疾行',
- KeyE:'特殊技',KeyQ:'终结技',KeyZ:'踏影 / 引川',KeyX:'潮生 / 落印',KeyC:'长夜尽 / 天河倒悬',
- KeyB:'换式',KeyT:'切换目标',KeyR:'交互 / 恢复',KeyN:'旅人手记',KeyO:'留影模式',KeyV:'鼠标锁定'
+ KeyE:'切换流派',KeyQ:'飞瀑 / 终结技',KeyZ:'踏影 / 引川',KeyX:'潮生 / 落印',KeyC:'长夜尽 / 天河倒悬',
+ KeyB:'切换目标',KeyT:'目标指引',KeyR:'交互 / 恢复',KeyN:'旅人手记',KeyO:'留影模式',KeyV:'鼠标锁定'
 };
-const spareKey=code=>/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft)$/.test(code)&&!['KeyF','KeyM','KeyH','KeyG','KeyP','KeyL'].includes(code);
+const spareKey=code=>/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft)$/.test(code)&&!['KeyF','KeyM','KeyH','KeyG','KeyP'].includes(code);
 const controls=Object.keys(actions);
+// Action identifiers stay stable across save versions. Only the two keyboard
+// alternatives move; mouse buttons and any explicit custom bindings survive.
+const defaultKey=code=>code==='KeyJ'?'Digit1':code==='KeyK'?'Digit2':code;
 function readBinds(){
  const q=readJson('ashmoon.keys',{});
  if(!q||typeof q!=='object'||Array.isArray(q))return {};
- const values=controls.map(code=>q[code]||code);
- if(!values.every(code=>typeof code==='string'&&spareKey(code))||new Set(values).size!==values.length)return {};
- return Object.fromEntries(controls.map((code,i)=>[code,values[i]]))
+ const legacy=readValue('ashmoon.bindVersion')!=='2';
+ const result={},used=new Set();
+ for(const action of controls){
+  const physical=q[action];
+  if(!physical||legacy&&physical===action)continue;
+  if(typeof physical!=='string'||!spareKey(physical)||used.has(physical))return {};
+  result[action]=physical;used.add(physical)
+ }
+ const free=controls.map(defaultKey).filter(code=>!used.has(code));
+ for(const action of controls)if(!result[action]){
+  const preferred=defaultKey(action);
+  const code=used.has(preferred)?null:preferred;
+  if(code){result[action]=code;used.add(code)}
+ }
+ const remaining=free.filter(code=>!used.has(code));
+ for(const action of controls)if(!result[action])result[action]=remaining.shift();
+ return result
 }
 let bindings=readBinds(),capturingCode='',pendingReset=false,inputSheet=0;
 let interfaceStyle=Math.floor(setting('uiStyle',1,0,2)),subtitleSize=Math.floor(setting('textSize',1,0,2));
 let tutorialOn=readValue('ashmoon.tutorial')!=='off',rumbleOn=readValue('ashmoon.rumble')!=='off';
 let showReels=readValue('ashmoon.cuts')!=='skip',lastVibrate=-10;
 const fmtBind=code=>code.replace('Key','').replace('Digit','').replace('ShiftLeft','Shift').replace('Space','空格');
-const bound=action=>fmtBind(bindings[action]||action);
+const bound=action=>fmtBind(bindings[action]||defaultKey(action));
 function gameCode(code){
- for(let a of controls)if((bindings[a]||a)===code)return a;
+ for(let a of controls)if((bindings[a]||defaultKey(a))===code)return a;
  return actions[code]?'Unbound':code
 }
 function pageShortcut(code,action,raw=code){
- const assigned=bindings[action]||action;
+ const assigned=bindings[action]||defaultKey(action);
  if(assigned===raw)return action;
  if(raw!==action||code!==raw)return code;
  // Keep the original tool reachable when a player assigns its key to
@@ -34,7 +51,7 @@ function pageShortcut(code,action,raw=code){
 function bindMenu(){
  panel('操 作 与 辅 助','键位配置','<p id="bindHelp">选择动作后按新键。使用过的键会互换位置，Esc 取消。</p><div id="keyRows">'+controls.map(k=>
   '<button data-key="'+k+'" onclick="beginBind(\''+k+'\')"><span>'+actions[k]+'</span><kbd>'+bound(k)+'</kbd></button>'
- ).join('')+'</div><p>保留键　Esc 暂停　Tab 舆图　F 全屏　H 光束　M 静音　G / L 格挡</p><div class="flatButtons">'+
+ ).join('')+'</div><p>保留键　Esc 暂停　Tab 舆图　F 全屏　H 光束　M 静音　G 格挡</p><div class="flatButtons">'+
  btn('恢复默认键位','resetKeys()')+btn('返回设置','optionsReturn()')+'</div>')
 }
 function beginBind(code){
@@ -52,11 +69,11 @@ function takeKey(code){
  if(!spareKey(code)){
   $('bindHelp').textContent='此键用于系统功能。请选择其他字母、数字、空格或左 Shift。';return
  }
- const old=bindings[capturingCode]||capturingCode;
- const used=controls.find(k=>(bindings[k]||k)===code);
+ const old=bindings[capturingCode]||defaultKey(capturingCode);
+ const used=controls.find(k=>(bindings[k]||defaultKey(k))===code);
  if(used)bindings[used]=old;
  bindings[capturingCode]=code;
- writeValue('ashmoon.keys',JSON.stringify(bindings));
+ writeValue('ashmoon.bindVersion','2');writeValue('ashmoon.keys',JSON.stringify(bindings));
  $('moves').dataset.s='';keys={};cancelBind();sfx('nav')
 }
 function resetKeys(){bindings={};capturingCode='';writeValue('ashmoon.keys',null);$('moves').dataset.s='';uiMode();sfx('nav')}
@@ -68,6 +85,7 @@ function tactile(strength=.53,dur=84){
   lastVibrate=elapsed
  }catch{}
 }
+let artStyle=Math.floor(setting('artStyle',0,0,1));
 let inkFilter=Math.floor(setting('smooth',0,0,2));
 let explainKeys=false;
 const detailVisible=()=>interfaceStyle===0||explainKeys;
@@ -89,6 +107,7 @@ function updatePreferences(){
 // or Q/E and the shoulder buttons adjust either way without moving focus.
 const menuRows=[
  ['画面精度','qual',setQuality,'精细保留动态阴影与水面倒影。设备负担较高时，先试流畅或兼容。'],
+ ['画面风格','artChoice',18,'漫画保留墨线和分色。写实采用连续明暗、材质反光与空气透视。可随时切换。'],
  ['丁达尔光束','shafts',d=>setBeam((beamLevel+4+d)%4),'调节雾中透光。按 H 可在关闭和上次亮度之间切换。'],
  ['流雾浓度','mistLevel',mistToggle,'薄雾利于远望，浓雾让灯火与山影更柔和。'],
  ['区域天气','weather',0,'在相应海域显示落雨、飘雪和环境雾气。'],
@@ -117,17 +136,27 @@ const extraRows=[
  ['伤害数字','showHits',12,'显示命中伤害和连续命中计数。'],
  ['帧率显示','showFPS',13,'显示帧率与内部渲染尺寸，便于选择合适的画质。'],
  ['手柄震动','showPad',14,'在支持震动的手柄上反馈弹反、撞击和飞行。'],
- ['首次遇敌教学','showTutor',15,'初次在断桥遇敌时暂停说明弹反、翻滚与架势。'],
+ ['首次遇敌教学','showTutor',15,'初战中分步学习攻防。可在战斗暂停菜单跳过或重看。'],
  ['界面动效','motionOption',16,'精简模式关闭界面过渡与标题镜头摆动。'],
  ['按键配置','showKeys',()=>showOptions('bindings'),'选中需要调整的动作，再按下新键。重复键位将自动互换。']
 ];
+// Read the local renderer once. Only the short adapter name is displayed, and
+// only in the options menu. It is never stored with a journey or sent off-device.
+function adapterLabel(){
+ if(!gl)return '';
+ const ext=gl.getExtension('WEBGL_debug_renderer_info');
+ const raw=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';
+ if(desk?.software||/SwiftShader|llvmpipe|WARP|Microsoft Basic Render/i.test(raw))return '软件渲染';
+ return raw.replace(/^ANGLE \([^,]*, /,'').replace(/ Direct3D.*| \(0x[0-9A-Fa-f]+\).*|, (?:D3D|OpenGL|Vulkan).*$/,'').slice(0,52)
+}
+const renderAdapter=adapterLabel();
 function settingInfo(control){
  const row=(mode==='comfort'?extraRows:menuRows).find(a=>a[1]===control?.id);
  if(!$('settingNote'))return;
  const name=row?.[0]||control?.textContent||'';
  const info=row?.[3]||({操作与辅助:'调整镜头、字幕、手柄与提示。',键位配置:'自定义键位或恢复初始设置。',返回:'已自动保存改动。',返回设置:'已自动保存改动。'})[name]||'';
  textIfChanged($('settingName'),name);
- textIfChanged($('settingNote'),info)
+ textIfChanged($('settingNote'),info+(['qual','showFPS','dynamic'].includes(control?.id)&&renderAdapter?'　当前使用'+renderAdapter+'。':''))
 }
 function stepSetting(button,dir){
  if(!['settings','comfort'].includes(mode))return false;
@@ -166,7 +195,7 @@ function optionsText(){
  if($('adjustTip'))textIfChanged($('adjustTip'),isPad?'LB / RB　调节':'Q / E　调节');
  const pct=n=>Math.round(n*100)+'%',on=v=>v?'开启':'关闭',scale=n=>['关闭','轻微','标准'][Math.round(n*2)];
  if(mode==='settings'){
-  show('qual',lightweight?'兼容':['流畅','精细','极致'][quality]);show('shafts',beamLabels[beamLevel]);show('mistLevel',['薄雾','标准','浓雾'][mistLevel]);
+  show('artChoice',artStyle?'写实':'漫画');show('qual',lightweight?'兼容':['流畅','精细','极致'][quality]);show('shafts',beamLabels[beamLevel]);show('mistLevel',['薄雾','标准','浓雾'][mistLevel]);
   show('vol',pct(volume));show('fxVol',pct(fxVol));show('scoreVol',pct(scoreVol));show('voiceVol',pct(voiceVol));
   show('diff',standard?'苦战':'旅人');show('weather',on(weatherEnabled));show('cap',fpsTarget?fpsCaps[fpsTarget]+' FPS':'随显示器');
   show('smoothInk',['自动','开启','关闭'][inkFilter]);
@@ -174,7 +203,7 @@ function optionsText(){
   show('fs',(desk?nativeFull:document.fullscreenElement)?'全屏':'窗口');
   $('diffText').textContent=(standard?'苦战　·　敌人连续追击，完美弹反最长 0.6 秒。':'旅人　·　降低所受伤害，完美弹反最长 0.78 秒。')+(oldFX?'　原版录音仅供私测。':'');
   if(lightweight)$('diffText').textContent=(desk?.software?'软件渲染　·　':'兼容画质　·　')+'简化远景、阴影与水面。打开光束会切回流畅画质。';
-  else if(desk?.software)$('diffText').textContent='正在使用软件渲染。建议选择兼容画质。';
+  else if(desk&&renderAdapter==='软件渲染')$('diffText').textContent='正在使用软件渲染。建议更新显卡驱动并重启，或选择兼容画质。';
  }else{
   show('sensitivity',pct(lookSpeed));show('reverseY',on(invertY));show('fieldAngle',lensAngle<.96?'近景':lensAngle>1.05?'宽阔':'标准');
   show('shakeOption',scale(shakes));show('blurOption',scale(blurPower));show('flashes',['标准','柔和','关闭'][inkPulse]);
@@ -202,24 +231,17 @@ function switchOption(n,dir=1){
   case 12:write('numbers',+(numbersOn=!numbersOn));break;
   case 13:write('counter',+(fpsVisible=!fpsVisible));break;
   case 14:write('rumble',(rumbleOn=!rumbleOn)?'on':'off');if(rumbleOn)tactile();break;
+  case 18:write('artStyle',artStyle=1-artStyle);break;
   case 17:write('smooth',inkFilter=(inkFilter+dir+3)%3);break;
   case 16:write('motion',document.body.dataset.motion==='low'?'on':'off');break;
-  case 15:write('tutorial',(tutorialOn=!tutorialOn)?'on':'off');break
+  case 15:write('tutorial',(tutorialOn=!tutorialOn)?'on':'off');if(tutorialOn)write('taught','0');break
  }
  sfx('nav');updatePreferences();optionsText()
 }
 function playHints(){
- const [walk,hit,guard,special,finish,roll,heal]=isPad?['左摇杆','RB','LB','RT','↑','B','Y']:
- [['KeyW','KeyA','KeyS','KeyD'].map(bound).join(''),'左键',bound('Space'),bound('KeyE'),bound('KeyQ'),bound('ShiftLeft'),bound('KeyR')];
- return walk+' 移动　　'+hit+' 轻击　　'+special+' 特殊技　　'+finish+' 终结技　　'+guard+' 弹反　　'+roll+' 翻滚　　'+heal+' 恢复'
-}
-function teaching(){
- panel('渡 鸦 庭 · 巡 队','断桥初战','<div class="practiceCard">'+printImage('hero')+'<div><b>金光出现，立即弹反</b><p>看见十字金光，按 '+deviceKey(bound('Space'),'LB')+'。正在挥刀也能立刻格挡。红圈无法格挡，按 '+deviceKey(bound('ShiftLeft'),'B')+' 翻滚离开。</p><b>打破架势，靠近处决</b><p>按住 '+deviceKey('左键','RB')+' 连击。受击或第五段结束后，松开再按。体力越过白线（70）时按 '+deviceKey(bound('KeyE'),'RT')+' 发动飞瀑。敌人跪地时靠近轻击处决。</p><b>用余烬恢复</b><p>拉开距离，按 '+deviceKey(bound('KeyR'),'Y')+' 回血。按住 '+deviceKey('F1','LS')+' 查看操作。</p></div></div>'+
- btn('迎战','endTutorial()')+btn('选择旅人难度','endTutorial(true)'))
-}
-function endTutorial(ease=false){
- if(ease&&standard)setDifficulty();
- writeValue('ashmoon.taught','1');mode='play';opening=0;guideT=10;uiMode()
+ const [hit,heavy,guard,swap,finish,roll,point]=isPad?['RB','←','LB','↓','RT','B','↑']:
+ ['左键','右键',bound('Space'),bound('KeyE'),bound('KeyQ'),bound('ShiftLeft'),bound('KeyT')];
+ return hit+' 轻击　'+heavy+' 重击　'+guard+' 弹反　'+roll+' 翻滚　'+swap+' 换式　'+finish+' 飞瀑 / 终结　'+point+' 引路'
 }
 function openExit(){
  if(!desk)return;
@@ -244,7 +266,7 @@ function contextHelp(){
    if(t>4)acknowledge();
    else{
     phase=min(clamp(t*4),clamp((4-t)*3));
-    note='按住 '+key(isPad?'LS':'F1')+' 查看操作';
+    note='按住 '+key(isPad?'LS':'F1')+' 查看操作　'+key(isPad?'↑':bound('KeyT'))+' 目标指引';
    }
   }
   if(!learnedPaper&&!quest.papers.length&&roaming()&&learnedPeek&&!note&&zone<2&&enterTime<=0&&

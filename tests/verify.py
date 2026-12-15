@@ -10,12 +10,12 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 SUITES={
     'smoke':['ship','navigation','focus','preferences','systems','refraction','work/ui'],
-    'controls':['onboarding','first-route','pad-travel','pad-input','device-labels'],
+    'controls':['flow','compass','first-fight','onboarding','first-route','pad-travel','pad-input','device-labels'],
     'world':['story','continuity','ledger','footpaths','work/journey','sea','maps','map-air','book','cuts','keepsakes','citizens','fieldguide','honors'],
-    'combat':['balance','modifiers','styles','kata','recovery','flourish','guardians','work/roll','work/parry','work/aegis','work/cancel','work/tempest','work/combat','work/stress'],
+    'combat':['meter','impact','balance','modifiers','styles','kata','recovery','flourish','guardians','work/roll','work/parry','work/aegis','work/cancel','work/tempest','work/combat','work/stress'],
     'modes':['voyage','tides','passage','work/hunt','eclipse','eclipse-route','courier','courier-camera'],
     'sound':['audio','audio-ui','audio-air','audio-score','audio-levels','subtitles','work/tuning'],
-    'display':['layout','comfort','courier-layout','kata-layout','eclipse-layout','sightline','scene-cost','linework','fieldguide-output','work/locomotion','work/cloth','light','weather','photography','depth','work/qa','work/rays'],
+    'display':['render-range','artstyle','layout','comfort','courier-layout','kata-layout','eclipse-layout','sightline','scene-cost','linework','fieldguide-output','work/locomotion','work/cloth','light','weather','photography','depth','work/qa','work/rays'],
 }
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -45,7 +45,7 @@ def main():
         width,height=560,315
         if item in ['work/aegis','work/cancel','work/tuning','work/tempest']:width,height=916,515
         if item=='work/rays':width,height=372,240
-        if item in ['layout','preferences','refraction','courier-layout','citizens','navigation','eclipse',
+        if item in ['flow','first-fight','compass','artstyle','layout','preferences','refraction','courier-layout','citizens','navigation','eclipse',
                     'focus','systems','onboarding','first-route','pad-travel','pad-input','device-labels','balance','recovery',
                     'map-air','ledger','flourish','honors','sightline','subtitles','continuity','eclipse-layout']:
             width,height=960,540

@@ -28,7 +28,6 @@
 #health #stamina,#health #meter{height:.32em;margin-top:.48em;box-shadow:0 0 0 1.41px #14202b,0 .12em .23em #0e0c08a1;border:0;overflow:visible}
 #health #stamina{width:92%}
 #health #meter{width:82%}
-#stamina:after{width:.126em;height:.65em;background:#fff4d4;top:-.15em;left:70%;box-shadow:0 0 .14em #172319}
 #stamina #sFill{background:linear-gradient(90deg,#62bb9a,#b8f2be)}
 #health.charged #stamina #sFill{background:linear-gradient(90deg,#76bd95,#ccf7b8 69.7%,#ffc05c 70%,#ffe587)}
 #meter #energy{background:linear-gradient(92deg,#519bca,#9ce2fb 75%,#ede8d8)}
@@ -164,7 +163,7 @@ body[data-hud="0"] #hud #finisher{bottom:8.3%}
 body[data-hud="0"] #hud #skills{gap:1.12em}
 body[data-hud="0"] #hud #moves b{font-size:1.12em}
 body[data-hud="0"] #hud #finLine,body[data-hud="0"] #hud #moves b{font-family:var(--sans);letter-spacing:.046em}
-body:not([data-hud="0"]) #hud :is(#skillRead,#flaskKey,#pauseTag,#hint,#travel,#counter,#bearing,#finHint,#qKey,#qRail,#moves em,#moves b kbd,#skills label){display:none}
+body:not([data-hud="0"]) #hud :is(#skillRead,#flaskKey,#pauseTag,#hint,#travel,#counter,#bearing,#finHint,#moves em,#moves b kbd,#skills label){display:none}
 body:not([data-hud="0"]) #hud #flask{margin-top:.68em}
 body:not([data-hud="0"]) #hud #finWords{width:auto}
 body:not([data-hud="0"]) #hud #finLine{flex-direction:column;align-items:flex-start;gap:.16em}
@@ -231,3 +230,18 @@ body:not([data-hud="0"]) #hud #inkStrip:empty{display:none}
 #enemyTags span{left:0;top:0}
 #enemyTags span.targeted{box-shadow:0 0 0 1px #ffdf82,0 0 0 2px #24110a}
 #enemyTags span.targeted b{left:-.87em;top:50%;transform:translate(-50%,-50%);font:normal 1.06em/1 var(--sans);color:#ffd873;text-shadow:0 1px .2em #101828}
+
+/* Three divisions of the same reserve, including in the compact combat HUD. */
+#hud #finisher #finWords{width:11.75em;gap:.41em}
+#hud #finisher #finLine{display:flex;gap:.44em;align-items:center;flex-direction:row;white-space:nowrap;font-size:1.06em}
+#hud #finisher #finNumber{margin-left:auto;font-size:1.01em;color:#fff4d4}
+#hud #finisher #qKey kbd{font:600 .91em var(--digits);letter-spacing:0;line-height:1.05;min-width:1.4em;padding:.15em .23em}
+#hud #finisher #qRail{height:.54em;overflow:visible;background:#10212bda;box-shadow:0 0 0 1px #141820,0 0 0 2px #ffe7af9e}
+#qRail:before,#qRail:after{content:"";position:absolute;top:-.14em;bottom:-.14em;width:.18em;background:#141d24;border-inline:1px solid #efd29d;z-index:1;transform:translateX(-50%)}
+#qRail:before{left:33.3333%}
+#qRail:after{left:66.6667%}
+#hud #finisher.ready:not(.full) #qFill{background:linear-gradient(90deg,#4fc7b6,#fff6c8)}
+#hud #finisher.ready:not(.full) #finPulse{color:#8fe7d8}
+#hud #finisher.full #qFill{background:linear-gradient(90deg,#ff9b3f,#ffe593,#fff9d8)}
+#hud #finisher.ready #qKey kbd{background:#ffefc7;color:#302a24;text-shadow:none}
+body[data-hud="2"]:not(.peace) #hud #finisher.ready{display:flex}

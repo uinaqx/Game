@@ -110,7 +110,7 @@ function actor(skin,pos,yaw,size,hp,color){
  return {skin,pos,yaw,size,hp,maxhp:hp,ghost:hp,color,st:100,stDelay:0,post:0,trail:[],speed:0,pace:0,step:0,act:'idle',t:0,dur:1,wind:.1,hit:0,fade:0,phase:0,inv:0,mats:{},lastStep:0,back:false,seq:0,wait:.39,combo:0,comboT:0}
 }
 function act(a,name,dur=1){
- if(a===P)kataResetAction(a,name);
+ if(a===P){kataResetAction(a,name);a.swapAfter=false}
  a.act=name;a.t=0;a.dur=dur;a.done=false;a.speed=0;a.unblock=false;a.whoosh=false;
  if(name!=='strike')a.type='';if(name!=='dead')a.fade=0;
 }
@@ -250,14 +250,14 @@ function push(type){
   if(type!=='roll')return;
   settleContact();if(closing||P.hp<=0)return
  }
- chainHeld=type==='light';
+ if(type==='stance'){changeStance();return}
  if(rain){
   if(type==='roll'||type==='guard'){endRain(true);if(type==='roll')rollNow();else guardNow()}
   return
  }
+ if(type==='ultimate'||type==='special'){specialPress();return}
+ chainHeld=type==='light';
  if(type==='roll'){rollNow();return}
- if(type==='ultimate'){startRain();return}
- if(type==='special'){specialPress();return}
  if(opening>1.754&&type!=='guard')return;
  // Keyboard, pointer and gamepad all use this path before the next physics step.
  if(type==='guard'&&guardNow(false,goldCue(warningFoe())?warningFoe():B))return;
@@ -299,8 +299,11 @@ function playerAction(){
  if((name==='light'||name==='heavy')&&kataCounter(name))return;
  const comboReady=P.act==='strike'&&P.type!=='riposte'&&P.type!=='dawn'&&P.done&&P.t>P.wind+.077;
  if(P.act!=='idle'&&!comboReady)return;
- const queueEnhanced=queue.strong;queue=null;
- if(name==='special'){startSpecial(queueEnhanced);return}
+ if(name==='special'){
+  if(P.act==='idle'){queue=null;startSpecial()}
+  return
+ }
+ queue=null;
  if(name==='heal'){
   if(seaCurse()===1){note('碎灯　·　本潮无法恢复');return}
   if(P.pots<=0||P.hp>=P.maxhp){note(P.pots?'生命已满':'余烬已耗尽',.78);return}
@@ -315,22 +318,62 @@ function playerAction(){
  startArt(choice);
  if(P.type===choice){P.combo=index;P.comboT=name==='heavy'?0:.97}
 }
+// Hit stops use real seconds, independent of time dilation and render cadence.
+// The whole sweep shares one impulse. Each victim still receives its own recoil.
+function contactHold(){
+ const t=P.type,i=P.swingIndex;
+ if(t==='riposte')return .116;
+ if(t==='surge')return [.036,.043,.109][i];
+ if(t==='dawn')return i===4?.097:.032;
+ if(P.kata&&P.kata.move.beats.length>1)return i?.073:.038;
+ if(t==='fullMoon'||t==='deluge')return .105;
+ if(t==='eclipse'||t==='cinnabar')return .089;
+ if(kataHeavy.has(t)||t==='counter')return .078;
+ return clamp(.027+P.damage*.0008,.043,.072)
+}
+function strikeContact(a,first,final=false){
+ if(first){
+  const stop=final?.132:contactHold(),power=clamp(stop/.113);
+  const stroke=final?'eclipse':P.stroke;
+  const vertical=['lark','vault','eclipse','edict'].includes(stroke);
+  const side=['silk','storm','point','sweepInk','seal'].includes(stroke)?-1:1;
+  const rise=vertical?(stroke==='lark'||stroke==='vault'?1:-1):0;
+  P.impact={age:0,stop,power,side,rise,angle:rise?rise*1.17:side*.34,points:[],color:final?seaFoam:arts[P.type][8]};
+  // The cinematic owns a separate clock and must never leak its stop into exploration.
+  if(final)rain.hold=stop;else freeze=max(freeze,stop);
+  shake=0;
+  if(P.type!=='riposte')sfx('hit');
+  tactile(.13+power*.62,Math.round(stop*1000+8))
+ }
+ const beat=P.impact,yaw=face(P,a),large=beast(a);
+ // Preserve detail on bright armour through the held frame.
+ a.hit=(.31+.38*beat.power)*(inkPulse===2?.24:subtleInk?.5:1);
+ const point=localPt(a.pos,yaw,0,(large?.95:1.18)*a.size,large?-.56:-.24);
+ a.struck={at:elapsed,yaw,power:beat.power,side:beat.side,large};
+ // Give the contact point depth against a curved shell instead of hiding it inside.
+ if(large&&a.heart)for(let j=0;j<3;j++)point[j]=mix(point[j],a.heart[j],.48);
+ if(beat.points.length<4)beat.points.push(point);
+ const start=sparks.length;
+ burst(point,a.color,first?Math.round(12+beat.power*29):12,.68+.57*beat.power);
+ for(let i=start;i<sparks.length;i++){
+  const s=sparks[i];s.p=plus(s.p,mul(s.v,.034+.012*(i%5)))
+ }
+}
 function playerHit(){
- const surge=P.type==='surge',crater=surge&&P.swingIndex===2;
+ const surge=P.type==='surge';
  let wide=surge||P.type==='wheel'||strokeWide.has(P.type)||P.kata&&P.swingIndex===1;
- if(dist()>P.reach+(B.size-1)*.391||(!wide&&abs(turn(P.yaw,face(P,B)))>(P.type==='sweep'?1.78:1.515))||B.act==='dead'||B.act==='change')return;
+ if(dist()>P.reach+(B.size-1)*.391||(!wide&&abs(turn(P.yaw,face(P,B)))>1.515)||B.act==='dead'||B.act==='change')return;
  let crit=P.type==='riposte',d=Math.round(schoolPower(B)*(1+(quest?.power||hunt?.owner?.power||0)*.105)*(bonus.includes('might')?1.22:1)*(standard?1:1.24));
  if(hunt?.eclipse)d=eclipseStrikeDamage(d);
  if(typeof flourishCue==='function'&&!P.scored&&d>0&&P.type===currentDance()[4])flourishCue('final',B,B.heart);
- B.hp=max(0,B.hp-d);B.hit=.953;stats.hits++;scoredHit(B,d,crit);
- if(!P.scored){chargeQ(crit?15:surge?(crater?9:5):P.type==='dawn'?3:6);P.scored=true}
+ B.hp=max(0,B.hp-d);stats.hits++;scoredHit(B,d,crit);
+ strikeContact(B,!P.scored);
+ // A paid three-hit sequence cannot recharge itself on every target.
+ if(!P.scored){if(!surge)chargeQ(crit?15:P.type==='dawn'?3:6);P.scored=true}
  if(!arts[P.type][6])empower(crit?25:9);
- let pos=plus(B.pos,[0,1.034*B.size,0]);burst(pos,B.color,crit?103:36,crit?1.396:.887);
- shake=crit?.146:.054;freeze=crit?.087:crater?.075:surge||P.type==='dawn'?.014:.028;
  if(crit){
   stats.ripostes++;wave(B.pos,sunGold,3.09);flash=.38;B.post=0;act(B,'hurt',.741);B.wait=.39;note('处决   ·   '+d);sfx('break')
  }else{
-  sfx('hit');tactile(.24,46);
   if(B.act!=='stun'){B.post+=P.break+(P.breakBoost||0);B.postDelay=2.114}
  }
  slide(B,face(P,B),crit?.626:.119);
@@ -402,7 +445,10 @@ function incomingDamage(raw,guard=1){
 function takeDamage(raw){
  if(P.inv>0||closing>0||P.hp<=0)return;
  let damage=incomingDamage(raw);
- P.wounded=true;P.hp=max(0,P.hp-safeHeart(damage));hitChain=0;P.hit=.873;tactile(.614,119);shake=.128;freeze=.076;hurt=1;sfx('damage');
+ P.wounded=true;P.hp=max(0,P.hp-safeHeart(damage));hitChain=0;P.hit=.873;
+ let weight=clamp(raw/42);
+ P.impact=null;freeze=.072+.046*weight;shake=.076+.068*weight;hurt=1;
+ tactile(.36+.41*weight,Math.round(freeze*1000+17));sfx('damage');
  cutFx('sword');P.flight=0;P.special=null;burst(P.heart,ruby,47);act(P,'hurt',.453);P.inv=.652;
  slide(P,face(B,P),.752);P.stDelay=.238;
  if(!P.hp)vanish(P)
@@ -445,13 +491,16 @@ function attackEnemy(name){
   if(B.named!==false&&stage<2)speak(stage?'tide':'frost',false)
  }
 }
-function holdingGuard(){return !!(keys.Space||keys.KeyG||keys.KeyL||mouseGuard||prevButtons[4])}
+function holdingGuard(){return !!(keys.Space||keys.KeyG||mouseGuard||prevButtons[4])}
 function updateHero(dt){
  P.counter=max(0,(P.counter||0)-dt);P.reversal=max(0,(P.reversal||0)-dt);P.comboT-=dt;P.stDelay-=dt;
  if(P.stDelay<=0&&!['strike','roll','heal'].includes(P.act))P.st=min(100,P.st+dt*(bonus.includes('wind')?49:35));
  const braced=P.act==='guard'&&holdingGuard()&&!P.releasedParry;
  if(braced&&P.t>P.guardTime+.01)P.t=P.guardTime+.01;
- if(P.act!=='idle'&&P.t>=P.dur){act(P,'idle');P.special=null;P.flight=0}
+ if(P.act!=='idle'&&P.t>=P.dur){
+  const swap=P.swapAfter;act(P,'idle');P.special=null;P.flight=0;
+  if(swap)changeStance()
+ }
  if(chainHeld&&!(keys.KeyJ||mouseCut||prevButtons[5]))chainHeld=false;
  if(chainHeld&&!queue&&P.act==='strike'&&(P.type===currentDance()[P.combo]||kataLinkMove(P.type))&&P.combo<4&&P.done&&P.st>=12)queue={type:'light',time:.25};
  if(queue){
@@ -475,7 +524,7 @@ function updateHero(dt){
   slide(P,P.rollYaw,3.476*(travel(P.t)-travel(P.t-dt)))
  }else if(P.act==='strike'){
   if(P.kata)kataStrike(dt,aim);
-  else if(P.type==='sweep'||P.type==='surge')specialStep(dt);
+  else if(P.type==='surge')specialStep(dt);
   else{strikeUpdate(dt,aim);kataAfterStrike()}
  }else if(P.act==='heal'&&!P.done&&P.t>=.588){
   P.done=true;P.hp=min(P.maxhp,P.hp+51+(jade(0)?12:0)+(quest?.tide||hunt?.owner?.tide?16:0));wave(P.pos,amber,1.35);burst(P.pos,sunGold,52,.573)
@@ -628,6 +677,7 @@ function cameraStep(dt,hard=false){
 }
 function tick(dt){
  if(mode!=='play'&&mode!=='menu')return;
+ if(P.impact&&(P.impact.age+=dt)>.31)P.impact=null;
  if(rain){tickRain(dt);return}
  if(mode!=='menu')camRigStep(dt);
  if(P.contact){
@@ -635,7 +685,11 @@ function tick(dt){
   if(P.contact.age+1e-8>=CATCH_TIME)settleContact();
   cameraStep(dt);return
  }
- if(freeze>0){freeze=max(0,freeze-dt);if(mode!=='menu')cameraStep(dt);return}
+ if(freeze>0){
+  const held=min(freeze,dt);freeze-=held;
+  if(mode!=='menu')cameraStep(held);
+  dt-=held;if(dt<1e-8)return
+ }
  if(slow>0){
   let u=1-clamp(slow/max(slowMax,.001));
   let rate=u<.5?mix(.34,.48,u*2):mix(.48,1,smooth((u-.5)*2));

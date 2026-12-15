@@ -49,6 +49,7 @@ function measureScenery(data){
   for(let j=0;j<3;j++)box.push(abs(T[j])*extent[0]+abs(T[j+4])*extent[1]+abs(T[j+8])*extent[2]);
   obj.box=box;obj.kind=kinds.get(id);
   obj.mirror2=(75+obj.r)**2;obj.local2=(28+obj.r)**2;obj.range2=0;
+  obj.outline2=(45+.62*obj.r)**2;
   obj.poseAt=NaN;obj.pose=null
  }
 }
@@ -79,15 +80,15 @@ function sceneryType(id){
  const proxy=meshes[name]?instanceGroup(name):normal;
  const inset=id.startsWith('inset');
  return {
-  normal,proxy,inset,
+  normal,proxy,inset,horizon:meshes['horizon_'+id]?instanceGroup('horizon_'+id):proxy,
   animate:['junk','moonShrine','bellRock','wheel','monolith','lantern'].includes(id),
   sideClip:['inkPine','gallery','moonShrine','votive','bellRock','chapel','maple','meadow'].includes(id),
   small:['meadow','maple','bamboo'].includes(id),
   sparse:['meadow','lantern','banner','grass'].includes(id),
   wide:['meadow','banner','maple'].includes(id),
   simpleLimit:inset?-1:
-   ['meadow','grass','maple','bamboo','lantern','banner','sconce','votive'].includes(id)?39:
-   ['chapel','wheel','inkPine','skyHouse','redShop','gallery'].includes(id)?64:Infinity
+   ['meadow','grass','maple','bamboo','lantern','banner','sconce','votive'].includes(id)?50:
+   ['chapel','wheel','inkPine','skyHouse','redShop','gallery'].includes(id)?88:Infinity
  }
 }
 function nearbyScenery(depth,mirror,panorama){
@@ -101,8 +102,9 @@ function nearbyScenery(depth,mirror,panorama){
   for(const item of scenery){
    const {p,r,kind}=item;
    if(panorama&&item.id==='lantern'||simple&&kind.inset)continue;
-   let far=panorama&&kind.wide?210:item.far;
-   if(simple)far=min(far,106+r,kind.simpleLimit);
+   // Extend landmarks more than small props. Do not exceed the camera far plane.
+   let far=panorama&&kind.wide?232:min(915,item.far*(item.far<100?1.18:1.34));
+   if(simple)far=min(far,162+r,kind.simpleLimit);
    const dx=p[0]-x,dz=p[2]-z,d2=dx*dx+dz*dz;
    if(d2>(far+pad)**2)continue;
    item.range2=far*far;
@@ -135,6 +137,7 @@ function drawKingdom(depth,mir,vp){
  const mirror=mir<0,aux=depth||mirror,panorama=mode==='panorama';
  const list=nearbyScenery(depth,mirror,panorama);
  const cutoff2=((lightweight?8:quality===0?24:quality===1?43:72)*(aux?.494:1))**2;
+ const horizon2=((lightweight?49:quality===0?70:quality===1?96:147)*(aux?.68:1)*max(1,.51/camera.fov))**2;
  const small2=(aux?7:quality===0?12:21)**2,inset2=(quality===0?42:76)**2;
  const narrow=!depth&&!panorama&&abs(camera.pitch)<.61&&abs(camera.roll)<.4;
  const aperture=camera.fov*aspect*1.5,c=cos(camera.yaw),s=sin(camera.yaw);
@@ -142,6 +145,7 @@ function drawKingdom(depth,mir,vp){
   const item=list[i],{id,p,T,r,kind}=item;
   const dx=p[0]-eye[0],dz=p[2]-eye[2],d2=dx*dx+dz*dz;
   if(d2>item.range2||mirror&&d2>item.mirror2||depth&&!beamLevel&&d2>item.local2)continue;
+  if(mirror&&item.box[1]+item.box[4]<lands[zone][1])continue;
   if(kind.inset&&(aux||d2>inset2)||quality===0&&aux&&kind.sparse&&d2>100)continue;
   if(!inFrustum(item.box,planes))continue;
   if(!depth){
@@ -153,7 +157,8 @@ function drawKingdom(depth,mir,vp){
   if(P?.portrait&&id==='shrineGate'&&rangeXZ(p,P.pos)<6)continue;
   if(id==='treasure'&&quest&&quest.taken.some(i=>rangeXZ(loot(i),p)<1))continue;
   const distant=d2>cutoff2||kind.small&&(lightweight||d2>small2)||lightweight&&id==='grass';
-  queueInstance(distant?kind.proxy:kind.normal,kind.animate?sceneryPose(item):T)
+  const batch=d2>horizon2&&d2>item.outline2?kind.horizon:distant?kind.proxy:kind.normal;
+  queueInstance(batch,kind.animate?sceneryPose(item):T)
  }
  flushInstances()
 }
@@ -257,7 +262,8 @@ function campLoadout(q){
  P.fire=completeLetter(0,q)?70:50;P.q=completeLetter(2,q)?12:0
 }
 function arrive(i){
- zone=i;quest.at=i;if(quest.pin===i)quest.pin=-1;duel=false;mode='play';freeYaw=0;look=i===0?-.043:-.119;lockTime=0;
+ zone=i;quest.at=i;if(quest.pin===i){compassArrival(i);quest.pin=-1}
+ duel=false;mode='play';freeYaw=0;look=i===0?-.043:-.119;lockTime=0;
  spawn(lands[i][7]);season=[+(stage===0),+(stage===1)];opening=0;enterTime=3;navTime=0;
  campLoadout(quest);P.pos=plus(centre(i),[0,0,i===0?6.4:3.5]);
  prepareFoe();pose(P,false);cameraStep(0,true);
@@ -283,16 +289,17 @@ function tour(dt){
   if(d[6]==='fire'||d[6]==='gate'){
    quest.at=zone;quest.fires.push(zone);note('余火已点燃　·　重生点已更新',2.4);sfx('rest')
   }
-  if(quest.pin===zone)quest.pin=-1;
+  if(quest.pin===zone){compassArrival(zone);quest.pin=-1}
   remember();if(entryFilm())return
  }else if(r<d[3]-.9&&quest.pin===zone){
-  quest.pin=-1;remember()
+  compassArrival(zone);quest.pin=-1;remember()
  }
  if(detectPatrol())return;
  if(B.fade===0&&r<d[3]-1.43){
   duel=true;guideT=quest.cleared.length<2?10:0;lockTime=0;theta=face(P,B);P.st=100;P.comboT=0;
   P.fire=max(P.fire,30);if(completeLetter(2))P.q=max(12,P.q);for(let foe of roster)foe.yaw=face(foe,P);
   if(B.named&&challengeFilm())return;
+  if(!B.named)firstFightBegin();
   if(B.named)speak(kinOf(B)?B.skin+'Entry':['west','east','king'][stage]);else note(roster.length>1?lands[zone][4]+'　·　'+roster.length+' 人迎战':'已锁定　·　'+B.label,1.5)
  }
 }
@@ -379,13 +386,13 @@ function renderHUD(){
  if(!quest){for(const name of ['travel','trailNames','interact'])$(name).hidden=true;return}
  textIfChanged($('region'),lands[zone][4]);
  textIfChanged($('errand'),mission());
- $('counter').textContent=(zone>=32?archiveTally():zone>=16?southKeyLabel():'王印 '+seals()+' / 2')+'　　残烬 '+quest.souls;
+ textIfChanged($('counter'),(zone>=32?archiveTally():zone>=16?southKeyLabel():'王印 '+seals()+' / 2')+'　　残烬 '+quest.souls);
  $('bearing').style.transform='rotate('+(camera.yaw)+'rad)';
  $('travel').hidden=!roaming();$('trailNames').hidden=!roaming();
  if(navTime<=0){navTime=.095;htmlIfChanged($('trailNames'),markers())}
  let action=nearby();$('interact').hidden=!action;
  if(action)htmlIfChanged($('interact'),key(isPad?'A':bound('KeyR'))+action);
- textIfChanged($('travel'),isPad?'左摇杆 移动　右摇杆 环视　视图键 舆图　↓ 换式':['KeyW','KeyA','KeyS','KeyD'].map(bound).join('')+' 移动　 长按 '+bound('ShiftLeft')+' 疾行　 '+bound('KeyV')+' 锁定鼠标　 Tab 舆图　 '+bound('KeyN')+' 手记');
+ textIfChanged($('travel'),isPad?'左摇杆 移动　右摇杆 环视　视图键 舆图　↑ 引路　↓ 换式':['KeyW','KeyA','KeyS','KeyD'].map(bound).join('')+' 移动　 长按 '+bound('ShiftLeft')+' 疾行　 '+bound('KeyV')+' 锁定鼠标　 Tab 舆图　 '+bound('KeyN')+' 手记　 '+bound('KeyT')+' 引路');
  $('hint').style.opacity=duel?(explainKeys?1:clamp(guideT)):0;
  if(duel&&guideT>0)textIfChanged($('hint'),playHints());
  if(enterTime>0&&roaming()){

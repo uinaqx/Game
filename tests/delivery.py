@@ -152,7 +152,7 @@ def main():
         if (folder/extra).is_file():
             companions(folder/extra)
             files.append(extra)
-    for name in ['验证记录.md','AshenMoon-Title.jpg','AshenMoon-Cape.jpg','AshenMoon-Interface.jpg','AshenMoon-Gallery.jpg',
+    for name in ['验证记录.md','AshenMoon-Guide.jpg','AshenMoon-Ink.jpg','AshenMoon-Natural.jpg','AshenMoon-Title.jpg','AshenMoon-Cape.jpg','AshenMoon-Interface.jpg','AshenMoon-Gallery.jpg',
                  'AshenMoon-World.blend','AshenMoon-Chart.png','AshenMoon-Workshop.png','AshenMoon-Overview.png']:
         if (folder/name).is_file():
             files.append(name)

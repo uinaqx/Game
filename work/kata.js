@@ -1,8 +1,8 @@
 // These techniques use the normal strike state, hurt boxes, contact order and cancel rules.
 // Only the training stamps persist. The input windows live on the current actor.
 function kataKeys(){
- return isPad?{light:'RB',heavy:'←',swap:'↓',roll:'B',guard:'LB',tide:'LT',finish:'↑'}:
-  {light:bound('KeyJ'),heavy:bound('KeyK'),swap:bound('KeyB'),roll:bound('ShiftLeft'),guard:bound('Space'),tide:bound('KeyX'),finish:bound('KeyQ')}
+ return isPad?{light:'RB',heavy:'←',swap:'↓',roll:'B',guard:'LB',tide:'LT',finish:'RT'}:
+  {light:bound('KeyJ'),heavy:bound('KeyK'),swap:bound('KeyE'),roll:bound('ShiftLeft'),guard:bound('Space'),tide:bound('KeyX'),finish:bound('KeyQ')}
 }
 function kataGuide(){
  const k=kataKeys();
@@ -12,7 +12,7 @@ function kataGuide(){
 }
 const kataLinkTime=.64,kataReadyTime=.78,kataHoldTime=.9;
 const kataWindow=()=>standard?[.36,.62]:[.29,.71];
-const holdingHeavy=()=>!!(keys.KeyK||prevButtons[14]);
+const holdingHeavy=()=>!!(keys.KeyK||mouseHeavy||prevButtons[14]);
 const kataHeavy=new Set(['heavy','draw','split','knot','flareInk','reverseInk']);
 const kataLinkMove=t=>t==='wildGoose'||t==='snowWake';
 const kataWeavable=t=>dance.includes(t)||wetStroke.includes(t)||t==='counter';

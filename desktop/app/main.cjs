@@ -9,6 +9,10 @@ if(software){
  app.commandLine.appendSwitch('use-gl','angle');
  app.commandLine.appendSwitch('use-angle','swiftshader');
  app.commandLine.appendSwitch('disable-gpu-compositing')
+}else if(process.platform==='win32'){
+ // Ask ANGLE for the faster adapter on switchable-graphics notebooks. Respect
+ // OS policy and the normal Chromium driver safety checks.
+ app.commandLine.appendSwitch('force_high_performance_gpu')
 }
 app.setName('烬月 · 墨海绘卷');
 app.setAppUserModelId('AshenMoon.InkSea');

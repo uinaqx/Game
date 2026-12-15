@@ -487,7 +487,7 @@ function eclipseHUD(){
  if(b?.zones&&B.act==='omen'){
   cue=(danger?'危　':'安　')+Math.max(.1,Math.ceil((b.at-B.t)*10)*.1).toFixed(1);
   status=b.tip;
-  if(r.switchTo!==undefined)status=key(isPad?'↓':bound('KeyB'))+status;
+  if(r.switchTo!==undefined)status=key(isPad?'↓':bound('KeyE'))+status;
   if(r.limit)status+='　'+min(r.limit,Math.floor(r.pressure))+' / '+r.limit;
   progress=clamp((B.t-b.tell)/(b.at-b.tell))
  }

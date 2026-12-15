@@ -223,20 +223,25 @@ function engravePanel(){
 function currentDance(){return P.stance?wetStroke:dance}
 function changeStance(){
  if(mode!=='play'||rain||closing||P.contact||P.hp<=0)return;
- // A swap pressed just before a light impact is committed after the hit test.
- if(P.act==='strike'&&!P.done&&kataWeavable(P.type)&&P.wind-P.t<=.123&&!roaming()){
+ // Light attacks finish in the original stance and may still branch into a link.
+ if(P.act==='strike'&&!P.done&&kataWeavable(P.type)){
   P.pendingSwap=true;return
  }
- if(P.act==='strike'&&(!P.done||P.special||P.type==='dawn'||P.type==='riposte')){note('收招后切换流派',.69);return}
+ // Other moves finish before switching, so a change of style cannot cancel
+ // a paid hit, detonate a mark early, or alter the last beat of a combo.
+ if(P.act==='strike'&&(!P.done||P.special||P.kata||['dawn','deluge','riposte'].includes(P.type))){
+  P.swapAfter=true;note('收招后换式',.69);return
+ }
+ const carry=P.act==='idle'||queue?.type==='guard'?queue:null;
  const link=kataOpenLink(),held=!!(keys.KeyJ||mouseCut||prevButtons[5]||chainHeld&&queue?.type==='light');
  const value=P.stance?0:1;P.stance=value;
  if(quest)quest.stance=value;
  if(typeof expedition!=='undefined'&&expedition)expedition.stance=value;
- P.comboT=0;P.combo=0;chainHeld=false;queue=null;P.link=link;P.weave=null;P.holdHeavy=false;
+ P.comboT=0;P.combo=0;chainHeld=carry?.type==='light';queue=carry;P.link=link;P.weave=null;P.holdHeavy=false;
  if(typeof flourishCue==='function')flourishCue('stance',P,P.pos);
  burst(P.heart,value?malachite:ice,27,.87);wave(P.pos,value?malachite:amber,1.71,.29);
  if(link&&P.st>=16){
-  if(held){chainHeld=true;queue={type:'light',time:.338}}
+  if(held&&!carry){chainHeld=true;queue={type:'light',time:.338}}
   sfx('weave')
  }else{note(value?'写 意　·　积印引爆':'听 潮　·　连斩追击',.933);sfx('spark')}
 }
@@ -402,7 +407,7 @@ function movesPanel(){
  const el=$('moves');
  if(el.dataset.s!==id){
   el.dataset.s=id;
-  el.innerHTML='<b>'+key(isPad?'↓':bound('KeyB'))+styleNames[style]+'<em> · 换式</em></b><div id="skills">'+[20,35,100].map((cost,i)=>
+  el.innerHTML='<b>'+key(isPad?'↓':bound('KeyE'))+styleNames[style]+'<em> · 换式</em></b><div id="skills">'+[20,35,100].map((cost,i)=>
    '<span class="'+(P.fire>=cost?'lit':'')+'"><i><svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="'+moonCuts[style][i]+'"/></svg></i>'+
    '<label>'+key(keys[i])+names[i]+' <small>'+cost+'</small></label></span>').join('')+'</div><strong></strong>'
  }

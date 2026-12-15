@@ -12,8 +12,8 @@ let normalBeams=Math.floor(setting('normalBeams',beamLevel,0,3));
 let mistLevel=Math.floor(setting('fog',1,0,2));
 function mistToggle(dir=1){mistLevel=(mistLevel+3+dir)%3;writeValue("ashmoon.fog",mistLevel);optionsText();pausedRender=false}
 let selected=0,opts=[],isPad=false,prevButtons=[],rememberVol=.58,lastFrame=0,mouseActive=false,pausedRender=false;
-let mouseGuard=false,mouseCut=false,chainHeld=false;
-const keyNames={KeyJ:'light',KeyK:'heavy',KeyL:'guard',KeyQ:'ultimate',KeyE:'special',KeyG:'guard',KeyZ:'blink',KeyX:'tide',KeyC:'dawn',Space:'guard',ShiftLeft:'roll',ShiftRight:'roll'};
+let mouseGuard=false,mouseCut=false,mouseHeavy=false,chainHeld=false;
+const keyNames={KeyJ:'light',KeyK:'heavy',KeyQ:'ultimate',KeyG:'guard',KeyZ:'blink',KeyX:'tide',KeyC:'dawn',Space:'guard',ShiftLeft:'roll',ShiftRight:'roll'};
 const gifts=[
  [['life','✧','长明','生命上限增加 33 点'],['might','✴','锋芒','攻击伤害提高 22%'],['wind','✥','回风','体力恢复速度提高 40%']],
  [['flask','♢','续火','每场多带一瓶余烬'],['echo','✵','震颤','弹反削减更多架势'],['might','✴','锋芒','攻击伤害提高 22%']]
@@ -66,10 +66,11 @@ function labels(){
  textIfChanged($('hint'),playHints());
 }
 function uiMode(){
+ closeCompass();
  document.body.dataset.screen=mode;
  if(explainKeys)showControls(false);
  if(typeof uiSceneSound==='function')uiSceneSound(mode);
- pausedRender=false;mouseActive=false;mouseGuard=false;mouseCut=false;chainHeld=false;
+ pausedRender=false;mouseActive=false;mouseGuard=false;mouseCut=false;mouseHeavy=false;chainHeld=false;
  if(mode!=='play'){cutFx('rain');cutFx('sword')}
  if(mode!=='play'&&document.pointerLockElement)document.exitPointerLock();
  document.body.style.cursor=mode==='play'?'none':'default';
@@ -117,7 +118,6 @@ function uiMode(){
   case 'bindings':bindMenu();break;
   case 'exitGame':
    panel('潮 落 再 会','退出游戏','<p>已记录的旅程会在下次启动时保留。</p>'+btn('继续停留','backPage()')+btn('确认退出','desk.quit()'));break;
-  case 'teaching':teaching();break;
   case 'death':
    if(quest){panel(lands[zone][4]+'　·　潮退','烬 灭','<p>余火在'+lands[quest.at][4]+'等你。'+(quest.loss?'回到陨落处取回 '+quest.loss.n+' 残烬。':'')+'</p>'+btn('从余火重生','retry()')+btn('返回主菜单','toMenu()'),'death');break}
    panel('三 王 试 炼','烬 灭','<p>'+['看见十字金光就按一次弹反，出现「已架招」即可松手。','突进快要命中时，向侧面翻滚。','红圈出现后先等一拍，留体力躲开落击。'][stage]+'</p>'+btn('再战本场','retry()')+btn('返回主菜单','toMenu()'),'death');break;
@@ -127,6 +127,7 @@ function uiMode(){
    if(quest){panel('潮 水 归 来','破 晓','<p>海水第一次退到了钟楼以下。<br>在那座曾经沉没的城里，一扇接一扇的窗亮了起来。</p><div id="stats">'+[['旅途',timeText(clock)],['弹反',stats.parries],['处决',stats.ripostes],['探索',quest.seen.length+' / '+lands.length],['陨落',respawns]].map(v=>'<div>'+v[0]+'<b>'+v[1]+'</b></div>').join('')+'</div>'+btn('继续探索','resumeTour()')+btn('返回主菜单','toMenu()'));break}
    panel('三 王 试 炼','月华归来','<p>最后一顶王冠沉入水中。<br>很久以后，山谷里的人又看见了月亮。</p><div id="stats">'+[['征途用时',timeText(clock)],['完美弹反',stats.parries],['处决',stats.ripostes],['陨落',respawns]].map(v=>'<div>'+v[0]+'<b>'+v[1]+'</b></div>').join('')+'</div>'+btn('下一周目','startGame(false,true)')+btn('返回主菜单','toMenu()'));break
  }
+ if(mode==='pause'&&canReviewFight())($('odPauseLinks')||$('restLinks')||$('sheet')).insertAdjacentHTML('beforeend',btn(firstFightLive()?'跳过初战教学':'重看初战教学','reviewFirstFight()'));
  if(mode==='pause'&&!rain)($('odPauseLinks')||$('restLinks')||$('sheet')).insertAdjacentHTML('beforeend',btn('留影模式','openPhoto()'));
  labels();menuOptions();updateHud()
 }
@@ -189,14 +190,14 @@ function updateHud(){
   const input=isPad?'RB':'左键 / '+bound('KeyJ');
   const text=!near?'靠近处决':queue?.type==='execute'?'已接续 · 处决':lockedFinish()&&!followWindow()?'架势崩解':input+'　处决';
   textIfChanged($('tele'),text)
- }else textIfChanged($('tele'),'')
+ }else textIfChanged($('tele'),'');
+ compassHUD();paintFirstFight()
 }
 function navBack(){
  if(courierBack())return;
  if(mode==='bindings'){cancelBind();return}
  if(mode==='comfort'){optionsReturn();return}
  if(mode==='exitGame'){backPage();return}
- if(mode==='teaching'){endTutorial();return}
  if(mode==='victory'&&quest){resumeTour();return}
  if(mode==='menu'&&desk){openExit();return}
  if(mode==='library'){closeBook();return}
@@ -245,8 +246,9 @@ addEventListener('keydown',e=>{
  if(mode==='panorama'){if(n==='Space'||n==='Enter')nextVista();else if(n==='Escape'||n==='Tab')overflight();return}
  if(n==='Tab'&&quest&&['play','atlas','camp'].includes(mode)){survey();return}
  if(n==='KeyR'&&mode==='play'){if(nearby())interact();else push('heal');return}
- if(n==='KeyB'&&mode==='play'){changeStance();return}
- if(n==='KeyT'&&mode==='play'){cycleTarget();return}
+ if(n==='KeyE'&&mode==='play'){changeStance();return}
+ if(n==='KeyB'&&mode==='play'){cycleTarget();return}
+ if(n==='KeyT'&&mode==='play'){toggleCompass();return}
  if(n==='KeyV'&&quest&&mode==='play'){
   if(document.pointerLockElement)document.exitPointerLock();
   else if(canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>note('请用方向键调整镜头'));
@@ -267,8 +269,9 @@ addEventListener('mousemove',e=>{mouseActive=true;
  }
 });
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('pointerup',e=>{if(e.button===0)mouseCut=false;if(e.button===1)mouseGuard=false});
-addEventListener('pointerdown',e=>{if(!window.ready)return;audioStart();usePad(false);if(e.target===canvas&&mode==='play'){e.preventDefault();if(e.button===0)mouseCut=true;if(e.button===1)mouseGuard=true;push(e.button===2?'special':e.button===1?'guard':'light')}});
+addEventListener('pointercancel',()=>{mouseCut=mouseGuard=mouseHeavy=chainHeld=false});
+addEventListener('pointerup',e=>{if(e.button===0)mouseCut=false;if(e.button===1)mouseGuard=false;if(e.button===2)mouseHeavy=false});
+addEventListener('pointerdown',e=>{if(!window.ready)return;audioStart();usePad(false);if(e.target===canvas&&mode==='play'){e.preventDefault();if(e.button===0)mouseCut=true;if(e.button===1)mouseGuard=true;if(e.button===2)mouseHeavy=true;if(e.button<=2)push(['light','guard','heavy'][e.button])}});
 let padOwner=null,padNeutral=false,padBlur=false;
 function clearPad(wait=false){
  if(prevButtons[10])showControls(false);
@@ -276,7 +279,7 @@ function clearPad(wait=false){
  padNeutral=wait
 }
 addEventListener('focus',()=>{padBlur=false});
-addEventListener('blur',()=>{padBlur=true;clearPad(padOwner!==null||padNeutral);showControls(false);keys={};mouseCut=mouseGuard=chainHeld=false;if(filmActive()&&!reel.paused)pauseReel();if(mode==='play'&&!closing)pauseToggle()});
+addEventListener('blur',()=>{padBlur=true;clearPad(padOwner!==null||padNeutral);showControls(false);keys={};mouseCut=mouseGuard=mouseHeavy=chainHeld=false;if(filmActive()&&!reel.paused)pauseReel();if(mode==='play'&&!closing)pauseToggle()});
 addEventListener('resize',()=>{pausedRender=false});
 const padId=p=>String(p.index??0)+'/'+(p.id||'');
 const downPad=b=>b.pressed||b.value>.479;
@@ -339,10 +342,11 @@ function gamepad(){
   if(mode==='panorama'){if(i===0)nextVista();else if(i===1||i===8)overflight();continue}
   if(quest&&['play','atlas','camp'].includes(mode)&&(i===8||i===17)){survey();continue}
   if(mode==='play'&&i===0){interact();continue}
+  if(mode==='play'&&i===12){toggleCompass();continue}
   if(mode==='play'&&i===13){changeStance();continue}
   if(mode==='play'&&i===14){push('heavy');continue}
   if(mode==='play'&&i===15){cycleTarget();continue}
-  if(mode==='play'){let k={2:'blink',6:'tide',11:'dawn',1:'roll',3:'heal',4:'guard',5:'light',7:'special',12:'ultimate'}[i];if(k)push(k)}
+  if(mode==='play'){let k={2:'blink',6:'tide',11:'dawn',1:'roll',3:'heal',4:'guard',5:'light',7:'ultimate'}[i];if(k)push(k)}
   else if(navPad[i])moveSelection(navPad[i]);
   else if(i===0)confirmAction();else if(i===1)navBack()
  }
@@ -350,10 +354,20 @@ function gamepad(){
  if(mode!==startMode&&['play','courierRace','photo'].includes(mode)&&(mode==='courierRace'&&now[0]||now.filter(Boolean).length>1)){clearPad(true);return}
  prevButtons=now
 }
+// Carry excess time forward. Resetting the timer to the last actual draw
+// locks a 60 fps game to 48 fps on a 144 Hz display, or 37.5 fps on 75 Hz.
+let nextPresent=0,previousLimit=0;
+function frameDue(ms,limit){
+ if(limit!==previousLimit){nextPresent=0;previousLimit=limit}
+ if(!limit)return true;
+ const period=1000/limit;
+ if(ms+.65<nextPresent)return false;
+ nextPresent=nextPresent&&ms-nextPresent<period?nextPresent+period:ms+period;
+ return true
+}
 function frame(ms){
  if(!window.ready)return;
- const limit=fpsCaps[fpsTarget];
- if(limit&&ms-lastFrame<1000/limit-.82){requestAnimationFrame(frame);return}
+ if(!frameDue(ms,fpsCaps[fpsTarget])){requestAnimationFrame(frame);return}
  measureFrame(ms);
  let dt=lastFrame?clamp((ms-lastFrame)/1000,0,.088):1/60;lastFrame=ms;
  gamepad();music();

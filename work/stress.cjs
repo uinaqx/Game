@@ -34,7 +34,7 @@ module.exports=async(p,shot)=>{
       if(red&&P.act!=='roll')push('roll');else if(!red&&!covered(B))push('guard')
      }else if(P.act==='idle'&&!queue){
       if(B.act==='stun'&&d<3.01)push('light');
-      else if(!atk&&B.act!=='change'&&d<3.24&&P.st>=70)push('special');
+      else if(!atk&&B.act!=='change'&&d<3.24&&qSegments()>0&&qSegments()<3&&meterTarget())push('ultimate');
       else if(!atk&&B.act!=='change'&&d<2.6&&P.st>29)push('light');
       else if(atk&&remaining<-.087&&B.dur-B.t>.298&&d<2.58&&P.st>34)push('light')
      }

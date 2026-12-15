@@ -23,15 +23,15 @@ module.exports=async (p,shot)=>{
    }
    toMenu();openKing();toMenu();page('slots');test('used');
    toMenu();openKing();pauseToggle();test('pause');
-   mode='teaching';uiMode();test('teaching');
+   pauseToggle();quest.narrative=true;P.pos=watches[0].spot.slice();tour(.01);pauseToggle();test('bridge pause');
    toMenu();startGame(false);mode='gift';uiMode();test('gift');mode='pause';uiMode();test('trial pause');toMenu();
    return bad
   });
   if(report.length)errors.push([width,height,report]);
   if(width===1366){
-   for(let id of ['settings','comfort','bindings','slots','teaching','pause','gift']){
+   for(let id of ['settings','comfort','bindings','slots','pause','gift']){
     if(!samples&&!['settings','comfort'].includes(id))continue;
-    await p.evaluate(id=>{toMenu();if(['pause','teaching'].includes(id))openKing();if(id==='gift')startGame(false);page(id)},id);
+    await p.evaluate(id=>{toMenu();if(id==='pause')openKing();if(id==='gift')startGame(false);page(id)},id);
     await shot('ui-'+id)
    }
   }

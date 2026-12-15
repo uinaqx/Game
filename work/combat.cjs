@@ -7,7 +7,7 @@ module.exports=async(p,shot)=>{
   }
   startGame();let cancel=0;
   for(let type in arts)for(let n of [.1,.5,.95,1.1,1.23])for(let action of ['roll','guard']){
-   fight();if(type==='sweep'||type==='surge')startSpecial(type==='surge');else startArt(type);step(Math.floor(arts[type][0]*n*200));let hp=B.hp;
+   fight();if(type==='surge'){P.q=Q_SEGMENT;push('ultimate')}else startArt(type);step(Math.floor(arts[type][0]*n*200));let hp=B.hp;
    P.st=0;push(action);
    ok(P.act===action&&P.t===0&&!queue&&!freeze,'cancel '+type+'->'+action);
    step(243);ok(B.hp===hp,'phantom '+type);cancel++

@@ -75,7 +75,7 @@ def pack(base, out, include_images):
     bank['Windows.sha256']=(ROOT/'outputs/Windows.sha256').read_bytes()
     bank['original-only/Windows.sha256']=(ROOT/'outputs/original-only/Windows.sha256').read_bytes()
     pictures=sum(name.endswith(('.png','.jpg')) for name in bank)
-    note=f'''烬月 · 墨海绘卷　｜　0.9.0 私测核对记录
+    note=f'''烬月 · 墨海绘卷　｜　0.9.1 私测核对记录
 
 game 下的 report.txt 记录当前单文件游戏的 SHA-256 和 {n} 个脚本的运行结果。
 logs 包含程序数据。全包共 {pictures} 张测试画面，含浏览器截图和 Wine 窗口存照。部分画面采用低画质、

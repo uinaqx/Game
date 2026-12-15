@@ -71,9 +71,7 @@ function detectPatrol(){
   if(completeLetter(2))P.q=max(P.q,12);
   lockTime=0;theta=face(P,B);guideT=site.n===0?13:0;
   P.comboT=0;note(site.name+'　·　双人夹击',1.6);sfx('warning');
-  if(site.n===0&&quest.narrative&&tutorialOn&&readValue('ashmoon.taught')!=='1'){
-   keys={};queue=null;stick=[0,0];mode='teaching';uiMode()
-  }
+  firstFightBegin();
   return true
  }
  return false
@@ -106,7 +104,7 @@ function against(a,fn){
 function poise(a){if(kinOf(a))return Math.round(kinOf(a).poise*(standard?1:.82));return a.minion?66:Math.round(foes[a.variant??stage].posture*(standard?1.36:1))}
 function sweepTargets(){
  if(roaming()||closing)return;
- let all=enemies(),area=['surge','sweep','wheel','eclipse','dawn','tide','split'].includes(P.type);
+ let all=enemies(),area=['surge','wheel','eclipse','dawn','tide','split'].includes(P.type);
  for(let a of all){
   if(a!==B&&!area&&P.type==='riposte')continue;
   against(a,()=>playerHit());
@@ -120,6 +118,7 @@ function defeat(a){
  if(!rain)chargeQ(7)
 }
 function movePack(dt){
+ tickFirstFight(dt);
  if(closing||roaming())return;
  nextStrike=max(0,nextStrike-dt);killFocus=max(0,killFocus-dt);
  let alive=enemies();
@@ -187,25 +186,26 @@ function castThreat(name){
  }
 }
 function updateBattleHUD(){
- let ready=P.st>=70;
+ const bars=qSegments(),full=bars===3;
  document.body.classList.toggle('cinema',!!rain);
- $('health').classList.toggle('charged',ready);
- htmlIfChanged($('skillKey'),key(isPad?'RT':bound('KeyE')+' / 右键'));
- $('skillTitle').textContent=ready?'强化 · 飞瀑':'横扫';
+ htmlIfChanged($('skillKey'),key(isPad?'B':bound('ShiftLeft')));
+ textIfChanged($('skillTitle'),'翻滚 · 体力');
  textIfChanged($('stNumber'),String(Math.floor(P.st))+' / 100');
  textIfChanged($('lifeRead'),Math.ceil(P.hp)+' / '+P.maxhp);
  $('health').classList.toggle('wounded',P.hp<=P.maxhp*.25);
  $('finPulse').style.strokeDashoffset=String(100-clamp(P.q,0,100));
- htmlIfChanged($('qKey'),key(isPad?'↑':bound('KeyQ')));
- $('finisher').classList.toggle('full',P.q>=100);
- $('finNumber').textContent=Math.floor(P.q)+'%';
- $('qFill').style.transform='scaleX('+P.q/100+')';
- $('finHint').textContent=P.q>=100?(roaming()?'接敌后释放':'终结技就绪'):'终结能量';
+ htmlIfChanged($('qKey'),key(isPad?'RT':bound('KeyQ')));
+ $('finisher').classList.toggle('full',full);
+ $('finisher').classList.toggle('ready',!!bars);
+ textIfChanged($('finName'),full?'万剑归潮':'飞瀑');
+ textIfChanged($('finNumber'),bars+' / 3');
+ $('qFill').style.transform='scaleX('+clamp(P.q/100)+')';
+ textIfChanged($('finHint'),!bars?'命中、弹反或极闪蓄能':roaming()?'接敌后释放':full?'终结技 · 耗尽三段':'强化技 · 消耗一段');
  let active=!roaming()&&!closing&&!rain&&roster.length>1;
  $('crowd').hidden=!active;$('enemyTags').hidden=!active;
  if(!active)return;
  const list=$('enemyTags'),alive=enemies(),taken=[];
- textIfChanged($('crowd'),'余敌 '+alive.length+(detailVisible()?'　'+(isPad?'方向键 →':bound('KeyT'))+' 切换锁定':''));
+ textIfChanged($('crowd'),'余敌 '+alive.length+(detailVisible()?'　'+(isPad?'方向键 →':bound('KeyB'))+' 切换锁定':''));
  if(alive.length>1){
   // Work in percentages of the render surface, never remeasure the HUD inside
   // combat. Preserve the current lock, and stack nearby readings above it.

@@ -40,7 +40,7 @@ function spline(keys,t){
 }
 function choreography(a){
  if(a===P&&a.kata)return kataShape(a);
- if(a===P&&(a.type==='sweep'||a.type==='surge'))return specialShape(a);
+ if(a===P&&a.type==='surge')return specialShape(a);
  let t=a.t,w=a.wind,d=a.dur,name=resolvePose(a),from=(a.from||neutral).slice();
  if(a.type==='dawn'){
   const idx=a.swingIndex||0; name=chainHits[idx][1];let start=idx===0?0:chainHits[idx-1][0]+.06;
@@ -139,15 +139,15 @@ function slashFX(o){
  let isMe=o===P,style=isMe?arts[o.type]:null,t=o.t-o.wind;
  if(!style&&isMe||!isMe&&o.fade>.7||o.type==='stillWater')return;
  let c=isMe?style[8]:o.unblock?ruby:o.color;
- let boost=isMe&&o.type==='surge',flat=isMe&&(o.type==='sweep'||boost&&o.swingIndex!==2);
+ let boost=isMe&&o.type==='surge',flat=boost&&o.swingIndex!==2;
  if(boost)c=[seaFoam,whiteFire,sunGold][o.swingIndex];
  if(t<-.112||t>.256)return;
  let total=(t+.112)/.368,alpha=sin(total*PI),s=o.size;
  let vertical=['lark','eclipse','lance'].includes(o.stroke),rev=['silk','storm'].includes(o.stroke)?-1:1;
  let broad=['wheel','storm','draw'].includes(o.stroke),ranged=o.type==='tide'||o.type==='imprint';
- let span=flat?(boost?5.79:3.74):broad?4.39:3.23,ang=o.yaw;
+ let span=flat?5.79:broad?4.39:3.23,ang=o.yaw;
  let head=smooth((t+.111)/.224)*span,tail=span*smooth((t+.049)/.297);
- let size=(flat?(boost?4.14:3.1):boost?3.38:ranged?3.78:broad?2.81:2.31)*s*(.95+total*.17);
+ let size=(flat?4.14:boost?3.38:ranged?3.78:broad?2.81:2.31)*s*(.95+total*.17);
  let advance=ranged?clamp((t+.105)*87,0,10):0;
  let center=plus(o.pos,[-sin(ang)*advance,1.14*s+(isMe?o.flight||0:0),-cos(ang)*advance]);
  let matx=chain(move(...center),ry(ang),rz(flat?rev*.069:vertical?(o.stroke==='lark'?1.14:-1.27):rev*(o.stroke==='storm'?.58:-.22)));
