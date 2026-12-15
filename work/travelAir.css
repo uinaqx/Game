@@ -1,0 +1,516 @@
+/* Travel folios. The illustration bleeds to the binding, with a cut paper edge
+   and a small vermilion title slip. The right leaf is the common xuan paper. */
+.travelGlyph{width:1.45em;height:1.45em;vertical-align:middle;flex:none;color:inherit}
+.travelRule{width:6.11em;height:.78em;color:var(--bronze);vertical-align:middle}
+#sheet:has(#manual),#sheet:has(#shelter){
+ max-width:94vw;max-height:94vh;overflow:hidden;text-align:left;
+ width:min(94vw,160vh);font-size:min(1.386vw,2.35vh);padding:0
+}
+#sheet:has(#shelter){width:min(91vw,147vh);font-size:min(1.49vw,2.38vh)}
+#sheet #manual,#sheet #shelter{
+ display:grid;grid-template-columns:31.7% minmax(0,1fr);width:100%;height:min(89vh,54vw);
+ min-height:0;color:var(--ink);font-family:var(--sans);border:none;isolation:isolate
+}
+#sheet #shelter{grid-template-columns:43% minmax(0,1fr);height:min(86.7vh,55.7vw)}
+#sheet :is(#manual,#shelter) button{font-family:var(--sans);letter-spacing:.052em}
+#sheet :is(#manual,#shelter) button:active{transform:scale(.977)}
+.travelArt{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;
+ justify-content:flex-end;min-height:0;overflow:hidden;padding:2.17em 2.06em 2.221em;
+ color:#fff5d9;background:var(--cloth)
+}
+.travelArt>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--anchor,50%) center;z-index:-3}
+.travelArt:after{
+ content:"";position:absolute;inset:0;z-index:-2;
+ background:linear-gradient(180deg,#4a281719 0%,transparent 25% 52%,#23202d47 66%,#112430f5 96%)
+}
+.travelArt:before{
+ content:"";position:absolute;inset:0 0 0 auto;z-index:0;width:.84em;pointer-events:none;
+ background:var(--silk);clip-path:polygon(35% 0,100% 0,100% 100%,45% 100%,49% 96%,33% 98%,45% 88%,23% 91%,38% 77%,9% 75%,29% 69%,24% 61%,49% 54%,31% 56%,55% 47%,30% 46%,23% 38%,39% 37%,26% 24%,46% 19%,35% 13%,14% 16%)
+}
+.travelTide{position:absolute;z-index:-1;bottom:-1.1em;left:-3%;width:112%;color:#edc687;opacity:.421;pointer-events:none}
+#sheet :is(#shelter,#manual) .travelArt h2{
+ margin:0;color:#fff2cb;text-shadow:.033em .052em #51241193,0 .07em .4em #0816207a;
+ transform:none;letter-spacing:.062em;text-indent:0;font:normal 3.65em/1.22 var(--brush);text-align:left;white-space:nowrap
+}
+.travelCaption{
+ position:absolute;left:1.24em;top:1.19em;writing-mode:vertical-rl;
+ padding:.54em .329em .61em;font:normal 1.364em/1.23 var(--brush);
+ letter-spacing:.136em;color:#fff4cd;background:var(--cinnabar);
+ clip-path:polygon(3% .9%,96% 0,100% 5%,98% 74%,100% 65%,97% 99%,72% 100%,26% 99%,2% 99.5%,3% 64%,0 66%)
+}
+.travelCaption:before{content:"";position:absolute;inset:.18em;border:1px solid #fcd997ae}
+.chapterHeading{margin-bottom:1.07em}
+.chapterNumber{display:flex;align-items:center;gap:.81em;font:normal 1.22em/1.6 var(--serif);color:var(--aqua);letter-spacing:.159em;margin:0 0 .22em .19em}
+.chapterNumber .travelRule{color:#f2c486}
+#sheet #manual article{display:grid;grid-template-rows:auto minmax(0,1fr) auto;border:0;gap:.456em;padding:1.524em 2.309em 1.304em 1.88em;min-height:0}
+#manual .manualNav{
+ display:flex;align-items:center;justify-content:space-between;gap:.69em;border:0;
+ border-bottom:1px solid var(--goldLine);padding:0 0 .78em
+}
+#manual .manualNav button,#manual footer button{
+ display:inline-flex;justify-content:center;align-items:center;border:0;box-shadow:none;border-radius:0;
+ color:var(--ink);background:transparent;font:600 1.075em/1.49 var(--sans);padding:.51em .83em;gap:.497em
+}
+#sheet #manual .manualNav button{flex:1;white-space:nowrap;font:normal 1.538em/1.4 var(--brush);letter-spacing:.063em;padding:.18em .474em}
+#manual .manualNav button.chosen{background:linear-gradient(90deg,transparent,#ad471b1b 25% 74%,transparent);color:var(--sea)}
+#sheet #manual button.sel{
+ background:var(--cinnabar);color:#fff1d5;box-shadow:none;clip-path:var(--torn)
+}
+#sheet #manual .manualNav button.sel:before,
+#sheet #manual .manualNav button.sel:after{
+ content:"";position:absolute;left:11%;width:.23em;height:.23em;transform:rotate(45deg);
+ border:1px solid #ffe8ab;color:#ffe8ab
+}
+#sheet #manual .manualNav button.sel:after{left:auto;right:11%}
+#manual .manualText{
+ font:400 1em/1.61 var(--sans);overflow:auto;scrollbar-width:thin;scrollbar-color:#94612b68 transparent;
+ min-height:0;min-width:0;text-align:left;padding-block:.15em
+}
+#manual .manualKeys{display:block;margin:0 0 .989em;letter-spacing:.04em}
+#manual .manualKeys>:is(header,div){
+ display:grid;grid-template-columns:1.18fr 1.43fr .88fr;gap:.37em;align-items:center;
+ min-height:2.104em;padding:.116em .58em;color:var(--ink);border:0;border-bottom:1px solid #703b2321
+}
+#manual .manualKeys>header{font-size:.959em;color:var(--celadon);padding-inline:.61em;min-height:2.26em;border-bottom:1px solid var(--line)}
+#manual .manualKeys strong{display:flex;align-items:center;gap:.514em;font-weight:700;line-height:1.52}
+#manual .manualKeys span,#manual .manualKeys small{color:var(--ink);font:400 .989em/1.45 var(--sans);white-space:nowrap;margin:0}
+#manual .manualKeys small{color:var(--muted);font-family:var(--digits),var(--sans)}
+#view #manual kbd{
+ font:600 .882em/1.431 var(--digits),var(--sans);background:#fffaf061;color:var(--ink);
+ border:1px solid #83562565;box-shadow:none;min-width:1.876em;border-radius:.096em;
+ padding:.051em .477em;margin:0 .259em 0 0;text-align:center
+}
+#sheet #manual p{
+ font:400 1.009em/1.637 var(--sans);letter-spacing:.035em;margin:.622em .24em 0;
+ color:var(--muted);text-wrap:pretty
+}
+#sheet #manual p :is(b,.gold){font:700 1em/1.6 var(--sans);color:var(--sea);margin:0 .701em 0 0;white-space:nowrap}
+#sheet #manual p .gold{margin:0}
+#view #manual p kbd{font-size:.871em;padding-block:0;line-height:1.29;margin:0 .166em}
+#manual footer{display:flex;justify-content:flex-start;border:0;border-top:1px solid var(--goldLine);gap:.5em;padding-top:.571em}
+#manual footer button{font:500 .982em/1.39 var(--sans);padding:.492em .635em}
+#manual footer .travelGlyph{width:1.021em;height:1.021em}
+#manual footer .manualReturn{margin-left:auto;padding-inline:1.106em;color:var(--sea)}
+#view #manual footer button.sel kbd{background:#fff2d218;border-color:#ffe9be86;color:#fff4d7}
+
+/* The island stays on the left. The adjacent ledger shows the current cost and inscriptions. */
+#shelter .campView:after{background:linear-gradient(180deg,#5120110e,transparent 28%,#2b202613 39%,#122633bd 74%,#102430f5 100%)}
+#shelter .campView{padding:2.123em 2.39em 2.138em 2.12em}
+#shelter .travelTide{opacity:.198;bottom:-.83em}
+#sheet #shelter .campView h2{font-size:3.76em}
+.campLocation{margin:0 0 1.646em}
+.campRestored{display:flex;align-items:center;gap:.678em;margin-top:.513em;color:#fff2cd;letter-spacing:.059em;font:500 1em/1.61 var(--sans)}
+.campRestored svg{width:1.565em;height:1.565em;color:#fdd292;stroke-width:1.92}
+.campStats{width:100%;display:flex;justify-content:space-between;gap:.61em;border-top:1px solid #d5b3788c;padding-top:1.19em}
+.campStats small{font:400 .91em/1.54 var(--sans);color:#f9dab0;display:block;letter-spacing:.065em}
+.campStats b{display:block;margin-top:.144em;color:#fff7dc;font:500 1.751em/1.35 var(--digits),var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.012em}
+.campStats .raised{animation:travelGain .59s var(--curve)}
+.campPane{
+ padding:1.725em 2.17em 1.831em 1.837em;display:flex;flex-direction:column;gap:.796em;
+ justify-content:space-between;min-width:0;min-height:0
+}
+.campFunds{display:flex;align-items:center;gap:.7em}
+.campFunds strong{font:normal 2.381em/1.23 var(--brush);color:var(--ink);letter-spacing:.088em}
+.campFunds .travelRule{width:5.98em;margin-right:auto}
+.campFunds>div{display:flex;align-items:center;gap:.46em;color:var(--muted);font-size:.974em;white-space:nowrap;letter-spacing:.051em}
+.campFunds b{color:var(--sea);margin-left:.14em;font:600 1.639em/1.2 var(--digits)}
+.campFunds svg:not(.travelRule){color:var(--sea);width:1.442em;height:1.442em}
+.campRaises{display:grid;gap:.193em}
+#shelter .campRaises button{
+ display:grid;grid-template-columns:2.011em 1fr 4.7em 4.66em auto;gap:.361em;align-items:center;
+ text-align:left;color:var(--ink);padding:.735em .763em;border-radius:0;
+ border:0;box-shadow:none;font:400 1.044em/1.49 var(--sans);
+ background:linear-gradient(90deg,#b0792905,#bf853515 27% 72%,#bb843309);clip-path:var(--torn)
+}
+#shelter .campRaises button>svg{height:1.713em;width:1.713em;color:var(--celadon)}
+#shelter .campRaises button[data-raise=level]>svg{color:var(--sea)}
+#shelter .campRaises button b{font:700 1.009em/1.46 var(--sans);white-space:nowrap}
+#shelter .campRaises i{font:600 1.179em/1.3 var(--digits);color:var(--jade);letter-spacing:.015em}
+.campRaises small{color:var(--muted);font-size:.913em}
+.campRaises em{min-width:3.88em;display:flex;gap:.26em;align-items:center;justify-content:flex-end;color:var(--muted);font:600 1.112em/1.22 var(--digits)}
+.campRaises em svg{width:1.211em;height:1.211em;color:var(--bronze)}
+.campRaises button[aria-disabled=true]{cursor:default}
+#shelter .campRaises button[aria-disabled=true].sel{background:#9b602728;box-shadow:inset 0 0 0 1.5px var(--bronze);color:var(--ink)}
+#campCost{font:400 .93em/1.441 var(--sans);color:var(--muted);margin-top:-.254em;text-align:right;letter-spacing:.048em}
+#campCost:empty{display:none}
+.campRoutes{
+ display:grid;grid-template-columns:1fr 1fr;gap:.204em 1.01em;
+ border-top:1px solid var(--goldLine);border-bottom:1px solid var(--line);padding-block:.614em
+}
+.campRoute{
+ display:flex;align-items:center;gap:.633em;white-space:nowrap;font:400 1.019em/1.45 var(--sans);
+ border:0;border-radius:0;text-align:left;padding:.582em .701em;color:var(--ink)
+}
+.campRoute>b{font-weight:600}
+.campRoute:has(.campJewels),.campRoute:nth-child(4):last-child{grid-column:span 2}
+.campRoute>.travelGlyph:first-child{color:var(--celadon);width:1.536em;height:1.536em}
+.campRoute>.travelGlyph:last-child{margin-left:auto;width:1.084em;height:1.084em;color:var(--bronze)}
+.campJewels{display:flex;align-items:center;gap:.825em;justify-content:flex-end;margin-left:auto}
+.campRoute .campJewels+.travelGlyph{margin-left:.085em}
+.campJewels span{display:flex;align-items:center;gap:.236em;color:var(--muted);font:400 .886em/1.48 var(--sans)}
+.campJewels .set{color:var(--jade)}
+.campJewels :is(.stamp,.travelGlyph){width:1.431em;height:1.431em}
+#shelter .campRaises button.can.sel,#shelter .campRoute.sel{
+ color:#fff4d4;background:var(--cinnabar);clip-path:var(--torn)
+}
+#shelter .campRaises button.can.sel :is(small,i,em,svg),
+#shelter .campRoute.sel :is(svg,span){color:#fff4d4}
+.campTrial{display:flex;align-items:center;gap:.864em;padding:0 .668em;color:var(--muted)}
+.campTrial>svg{width:1.52em;height:1.52em}
+.campTrial:has(button)>svg{width:1.789em;height:1.789em;color:var(--sea)}
+#sheet #shelter .campTrial p{font:400 .909em/1.594 var(--sans);margin:0;color:var(--muted);letter-spacing:.034em;text-align:left}
+#sheet #shelter .campTrial .menuBtn{font-size:1.041em;width:fit-content;padding:.26em .618em;border-radius:0;margin:0 0 .146em -.59em;color:var(--sea);background:none;box-shadow:none}
+#sheet #shelter .campTrial .menuBtn.sel{background:var(--cinnabar);color:#fff3d7}
+#sheet #shelter .campLeave{
+ order:9;display:flex;align-items:center;justify-content:center;gap:1em;width:100%;letter-spacing:.113em;
+ padding:.379em .817em;background:var(--cloth);border-radius:0;box-shadow:none;color:#fff4d7;
+ font:normal 1.562em/1.386 var(--brush);clip-path:var(--torn)
+}
+#shelter .campLeave .travelRule{width:3.89em;color:#ffe0a0}
+#shelter .campLeave .travelRule:last-child{transform:scaleX(-1)}
+#sheet #shelter .campLeave.sel{background:var(--cinnabar);color:#fff4d7}
+@keyframes travelArtReveal{from{opacity:.85;transform:scale(1.025)}to{opacity:1;transform:none}}
+.chapterArt img{animation:travelArtReveal .44s var(--curve) both}
+@keyframes travelGain{from{color:var(--aqua);transform:translateY(.18em)}to{color:#fff6da;transform:none}}
+@keyframes travelIn{from{opacity:.44;translate:0 .33em}to{opacity:1;translate:none}}
+#manual .manualText,#manual .chapterHeading{animation:travelIn .239s var(--curve)}
+@media(max-height:420px){
+ #sheet:has(#manual){font-size:min(1.35vw,2.269vh)}
+ #manual .manualKeys>div{min-height:2.02em}
+}
+
+/* A pair of ink slips at opposing corners leave the composition clear.
+   The full control strips appear only when the player opens 调镜. */
+#lens{
+ color:#fff6db;font:400 min(1.362vw,2.391vh)/1.45 var(--sans);text-shadow:none;
+ --insetX:2.75vw;--insetY:4.56vh;letter-spacing:.046em
+}
+#lens #lensGrid{
+ background:linear-gradient(90deg,transparent calc(33.333% - 1px),#21171168 calc(33.333% - 1px),#fff5c8a6 33.333%,transparent calc(33.333% + 1px),transparent calc(66.667% - 1px),#21171168 calc(66.667% - 1px),#fff5c8a6 66.667%,transparent calc(66.667% + 1px)),linear-gradient(0deg,transparent calc(33.333% - 1px),#21171168 calc(33.333% - 1px),#fff5c8a6 33.333%,transparent calc(33.333% + 1px),transparent calc(66.667% - 1px),#21171168 calc(66.667% - 1px),#fff5c8a6 66.667%,transparent calc(66.667% + 1px))
+}
+#lens #lensTool,#lens #photoActions{
+ display:block;position:absolute;font:inherit;background:none;border:0;width:max-content;
+ max-width:94vw;padding:0;pointer-events:none;z-index:1;box-shadow:none
+}
+#lens #lensTool{left:var(--insetX);top:var(--insetY)}
+#lens #photoActions{bottom:var(--insetY);right:var(--insetX);left:auto}
+#lensTool .lensBar,#lens .lensDock,#lens #fieldNotice,#lensReadout{
+ position:relative;isolation:isolate;background:transparent;color:#fff4d2;
+ text-shadow:0 .064em .239em #0d131a8c;box-shadow:none;border:0;border-radius:0
+}
+#lensTool .lensBar:before,#lens .lensDock:before,#lens #fieldNotice:before,#lensReadout:before{
+ content:"";position:absolute;inset:0;z-index:-1;background:var(--cloth);clip-path:var(--torn);
+ opacity:.923;box-shadow:inset 0 .103em #dcab5c70,inset 0 -.17em #b8894838
+}
+#lensTool .lensBar,#lens .lensDock,#lens #lensPresets,#lens #lensValues,#lens #lensAdjustments{
+ display:flex;align-items:center;pointer-events:auto;justify-content:center;gap:.131em
+}
+#lensTool .lensBar,#lens .lensDock{padding:.309em .637em}
+#lens :is(#lensTool,#photoActions) button{
+ display:inline-flex;align-items:center;justify-content:center;gap:.424em;
+ font:500 1em/1.333 var(--sans);background:none;border:none;border-radius:0;
+ color:inherit;padding:.51em .632em;letter-spacing:.053em;white-space:nowrap
+}
+#lens :is(#lensTool,#photoActions) button b{letter-spacing:.043em;margin:0}
+#lens :is(#lensTool,#photoActions) button:active{transform:scale(.947)}
+#lens :is(#lensTool,#photoActions) button:is(:hover,:focus-visible,[aria-expanded=true],[data-preset][aria-pressed=true]){
+ background:var(--cinnabar);clip-path:var(--torn);color:#fff4d4;box-shadow:none
+}
+#lens #lensTool .lensMeter b{font:500 1.017em/1.38 var(--digits),var(--sans);font-variant-numeric:tabular-nums}
+#lens #lensTool .lensMeter svg{width:1.34em;height:1.34em}
+#lens .lensBar button svg,#lens .lensDock button svg{color:#ffda98}
+#lens .lensBar :is(#lens-dist,#lens-fov,#lens-roll){min-width:4.816em}
+#lens #lensTool #lens-exit{gap:.59em;padding:.21em .743em .21em .34em}
+#lens #lensTool #lens-exit b{font:normal 1.633em/1.26 var(--brush);letter-spacing:.091em}
+#lens #lensTool #lens-help b{font:500 .961em var(--sans);color:inherit}
+#lens #lensTool #lens-help svg{width:1.261em;height:1.261em}
+#lens #lensTool #lens-reset{padding:.5em}
+#lens #lensValues{border-inline:1px solid #f9d28b54;padding-inline:.347em}
+#lens #lensTool #lens-exit:has(+[hidden]):after{
+ content:"";position:absolute;right:0;top:21%;height:58%;width:1px;background:#f9d28b63
+}
+#lens #photoActions .lensDock{padding:.396em .55em;gap:.187em}
+#lens #photoActions .lensDock button b{font:500 1.019em/1.45 var(--sans)}
+#lens #photoActions .lensDock button:not(#lens-save){padding:.531em .706em}
+#lens #photoActions #lens-save{background:var(--cinnabar);clip-path:var(--torn);color:#fff2cf;gap:.623em;padding:.363em .973em;margin-left:.173em}
+#lens #photoActions #lens-save b{font:normal 1.429em/1.342 var(--brush);letter-spacing:.089em}
+#lens #photoActions #lens-save:hover{filter:brightness(1.18)}
+#lens #photoActions #lens-save:hover svg{transform:rotate(22deg)}
+#lens-save svg{transition:transform .22s var(--curve)}
+#lens #lensAdjustments{border-inline:1px solid #f9d28b61;padding-inline:.449em;gap:.16em}
+#lens #photoActions #lensAdjustments button{
+ padding:.247em .476em;gap:.22em;min-width:3.721em;flex-direction:column
+}
+#lens #photoActions #lensAdjustments button b{font:500 .894em/1.363 var(--sans)}
+#lens #photoActions #lensAdjustments button[aria-pressed=true]:not(:hover){color:#ffcf82}
+#lens #lensReadout{
+ position:absolute;right:.314em;bottom:calc(100% + .413em);width:max-content;
+ padding:.581em 1.114em;letter-spacing:.06em;font-size:.994em;animation:travelIn .16s var(--curve)
+}
+#lens #lensPresets,#lens #lensPopup{
+ position:absolute;isolation:isolate;border:0;padding:.519em;box-shadow:none;
+ color:var(--ink);text-shadow:none;pointer-events:auto;animation:travelIn .171s var(--curve);
+ background:var(--silk);clip-path:var(--torn)
+}
+#lens #lensPresets{
+ bottom:calc(100% + .528em);right:0;padding:.496em .763em;gap:.239em;width:max-content;max-width:94vw
+}
+#lens #lensPresets strong{color:var(--sea);font:normal 1.316em/1.4 var(--brush);padding:0 .662em}
+#lens #lensPresets button{padding:.603em .893em}
+#lensPresets .filmTint{width:.786em;height:.786em;transform:rotate(45deg);margin-inline:.342em;border:1px solid #55301952;outline:1px solid #fff4d797}
+.filmTint.tint0{background:linear-gradient(132deg,#647a79 16%,#efc781 58%,#a74026)}
+.filmTint.tint1{background:linear-gradient(132deg,#1d2f3c,#eceade)}
+.filmTint.tint2{background:linear-gradient(132deg,#9d2917,#f2a378)}
+.filmTint.tint3{background:linear-gradient(132deg,#7b481c,#ffd786)}
+.filmTint.tint4{background:linear-gradient(132deg,#24777a,#dff0d2)}
+#lens #lensPopup{
+ top:calc(100% + .623em);left:0;width:20.667em;padding:1.01em 1.34em 1.21em;
+ clip-path:polygon(.45% .56%,9% .79%,8.6% .4%,38% .12%,42% .41%,96% .32%,95.1% .22%,99.57% .51%,
+  99.23% 8%,99.7% 6%,99.9% 37%,99.5% 45%,99.6% 81%,99.1% 91%,99.7% 90%,99.5% 99.32%,
+  81% 99.66%,83% 99.58%,31% 99.57%,17% 99.91%,9% 99.59%,.41% 99.47%,.64% 67%,.36% 69%,.25% 39%,.66% 31%,.13% 33%)
+}
+#lens #lensPopup:before{
+ content:"";position:absolute;inset:.38em .36em;border:1px solid var(--line);pointer-events:none
+}
+#lensPopup .lensHeading,#lensPopup .lensRange,#lensPopup dl>div{display:flex;align-items:center;justify-content:space-between;gap:.91em}
+#lens #lensPopup .lensHeading b{font:normal 1.498em/1.365 var(--brush);color:var(--sea);letter-spacing:.08em;margin:0}
+#lens #lensPopup .lensHeading button{padding:.399em;margin-right:-.393em}
+#lensPopup .lensHeading svg{width:1.238em;height:1.238em}
+#lensPopup dl{margin:.285em 0 0}
+#lensPopup dl>div{border-top:1px solid var(--line);font-size:.959em;padding:.378em 0;color:var(--muted)}
+#lensPopup dl>div:last-child{padding-bottom:0}
+#lensPopup dd{margin:0;color:var(--ink);font:600 1.015em/1.39 var(--digits),var(--sans)}
+#lens #lensPopup .lensRange{gap:.597em;margin-top:.722em}
+#lens #lensPopup .lensRange button{font:600 1.321em/1 var(--digits),var(--sans);width:1.67em;height:1.67em;padding:0}
+#lensMeter{
+ appearance:none;display:block;min-width:0;flex:1;height:1.788em;margin:0 .261em;cursor:ew-resize;
+ font:inherit;accent-color:var(--sea);background:transparent;pointer-events:auto
+}
+#lensMeter::-webkit-slider-runnable-track{
+ height:.205em;background:linear-gradient(90deg,var(--sea) var(--read),#b5a282 var(--read))
+}
+#lensMeter::-webkit-slider-thumb{
+ appearance:none;width:.91em;height:.91em;margin-top:-.352em;transform:rotate(45deg);
+ background:var(--cinnabar);box-shadow:0 0 0 .111em #fae7bb,0 0 0 .173em var(--bronze)
+}
+#lensMeter:focus-visible{outline:2px solid var(--sea);outline-offset:.243em}
+#lens #fieldNotice{
+ position:absolute;top:var(--insetY);right:var(--insetX);width:max-content;
+ min-width:13.21em;max-width:19.83em;padding:.68em 1.178em .765em;
+ font:400 1em/1.37 var(--sans);pointer-events:none;letter-spacing:.04em
+}
+#lens #fieldNotice div{display:flex;align-items:center;gap:.612em}
+#lens #fieldNotice b{color:#ffedca;font:normal 1.398em/1.23 var(--brush);letter-spacing:.057em}
+#lens #fieldNotice svg{color:#f4cf9b;width:1.411em;height:1.411em}
+#lens #fieldNotice span{font:500 .915em/1.49 var(--sans);color:#efce95;letter-spacing:.038em}
+#lens #fieldNotice em{font:500 .934em/1.376 var(--digits),var(--sans);color:#edce91;letter-spacing:.041em}
+#lens #fieldNotice small{font:400 .913em/1.55 var(--sans);letter-spacing:.032em;color:#fff2d2;margin-top:.374em}
+#lens #fieldNotice[data-state=ready]{padding-left:4.01em}
+#fieldNotice strong{
+ position:absolute;top:50%;left:.751em;transform:translateY(-50%) rotate(-4deg);padding:.218em .195em;
+ height:max-content;width:max-content;white-space:nowrap;
+ background:var(--cinnabar);font:normal 1.362em/1.285 var(--brush);color:#fff2cc;writing-mode:vertical-rl;
+ letter-spacing:.064em;border:1px solid #ecbe74;outline:1px solid #c9542c;box-shadow:0 .092em .357em #1c190e47
+}
+@media(max-aspect-ratio:4/3){
+ #lens{font-size:1.501vw}
+ #lens #fieldNotice{max-width:17.342em}
+}
+@media(max-aspect-ratio:1/1){
+ #lens{font-size:1.569vw}
+ #lens:has(#lensValues:not([hidden])) #fieldNotice{top:calc(var(--insetY) + 4.89em)}
+}
+
+/* Letters, the royal bell and the unsigned receipt. All titles belong to the
+   illustrated leaf. The choices sit in an open column on the facing page. */
+#sheet:has(#talePage),#sheet:has(#taleCoda){
+ max-width:93vw;max-height:94vh;overflow:hidden;padding:0;
+ font-size:min(1.466vw,2.438vh);width:62em;text-align:left
+}
+#sheet #talePage,#sheet #taleCoda{
+ color:var(--ink);font:400 1em/1.54 var(--sans);letter-spacing:.053em;
+ position:relative;isolation:isolate;min-height:0
+}
+#sheet #talePage{display:grid;grid-template-columns:42.12% minmax(0,1fr);height:34.636em}
+#talePage .talePlate{padding:2.17em 2.306em 2.387em}
+#talePage .talePlate:after{
+ background:linear-gradient(180deg,#31282816,transparent 30%,#1e253700 41%,#142533c9 77%,#101f2efa 97%)
+}
+#talePage .travelTide{opacity:.24;bottom:-1.78em}
+#sheet #talePage h2,#sheet #taleCoda h2{
+ font:normal 3.746em/1.245 var(--brush);color:#fff0c8;letter-spacing:.065em;
+ text-indent:0;white-space:nowrap;text-shadow:0 .031em #5a2f13,0 .036em .374em #0f131b8c;
+ text-align:left;margin:0
+}
+#sheet #talePage .talePlate p,#sheet #taleCoda .taleVerse p{
+ font:400 1.082em/1.811 var(--serif);letter-spacing:.058em;color:#fff1cf;
+ margin:.737em 0 0;text-align:left;text-wrap:balance;text-shadow:0 .073em .28em #12191f
+}
+#talePage article{
+ display:flex;flex-direction:column;gap:.924em;justify-content:space-between;min-height:0;min-width:0;
+ padding:1.93em 2.409em 1.71em 1.895em;text-align:left
+}
+#talePage header{display:flex;align-items:center;gap:.86em}
+#talePage h3{
+ color:var(--ink);letter-spacing:.085em;margin:0;text-indent:0;
+ font:normal 2.31em/1.297 var(--brush);white-space:nowrap
+}
+#talePage header .travelRule{margin-right:auto;min-width:1em;max-width:6em}
+#talePage header span{color:var(--muted);white-space:nowrap;font:400 .948em/1.465 var(--sans)}
+#talePage .decisions{
+ display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch;
+ gap:.322em;flex:1;margin:0;min-height:0;max-width:none;position:relative
+}
+#talePage .judgment{
+ margin:0;flex:1;min-width:0;display:grid;align-items:center;grid-template-columns:2.84em 1fr 1.23em;
+ gap:.819em;background:none;color:var(--ink);border:0;border-radius:0;
+ padding:.627em .854em;text-align:left;font:400 1em/1.4 var(--sans);
+ letter-spacing:.037em;box-shadow:none;opacity:1;position:relative
+}
+#talePage .judgment.sealed{color:var(--muted);grid-template-columns:2.84em 1fr}
+#talePage .judgment.sealed .stamp{width:2.43em;height:2.43em;color:var(--bronze)}
+#talePage .judgment .stamp{width:2.87em;height:2.87em;color:var(--sea);justify-self:center}
+#talePage .judgment .travelGlyph{color:var(--bronze);width:1.16em;height:1.16em}
+#talePage .judgment b{display:inline;font:normal 1.709em/1.314 var(--brush);letter-spacing:.086em;margin:0}
+#talePage .judgment em{
+ display:inline-block;vertical-align:.357em;margin:0 0 0 .932em;padding:.055em .269em;
+ border:1px solid currentColor;font:400 .745em/1.32 var(--sans);letter-spacing:.09em;color:var(--sea)
+}
+#talePage .judgment small{
+ display:block;font:400 .956em/1.609 var(--sans);letter-spacing:.048em;text-align:left;
+ color:var(--muted);margin:.31em 0 0;text-wrap:balance
+}
+#talePage .judgment+.judgment:before{
+ content:"";position:absolute;left:1.99em;top:-.19em;width:calc(100% - 3em);height:1px;
+ background:linear-gradient(90deg,transparent,var(--line) 16%,var(--line) 88%,transparent)
+}
+#talePage :is(button.judgment,.taleAnswers button).sel{
+ color:#fff3d2;background:var(--cinnabar);clip-path:var(--torn)
+}
+#talePage button.judgment.sel :is(em,.stamp,.travelGlyph){color:#ffdfa2}
+#talePage button.judgment.sel small{color:#fff1d5}
+#talePage footer{
+ display:flex;gap:1.184em;align-items:center;justify-content:space-between;
+ padding:1.172em 0 0;border-top:1px solid var(--goldLine);margin:0
+}
+#sheet #talePage footer p{font:400 .924em/1.624 var(--sans);margin:0;color:var(--muted);letter-spacing:.049em;text-align:left}
+#sheet #talePage footer .menuBtn,#sheet #talePage .taleConfirm button,#sheet #taleCoda .menuBtn{
+ flex:none;margin:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;
+ padding:.66em 1.05em;width:auto;background:none;box-shadow:none;border-radius:0;text-indent:0;
+ font:600 1.057em/1.489 var(--sans);color:var(--ink);letter-spacing:.058em
+}
+#sheet #talePage footer .menuBtn,#sheet #talePage .taleConfirm button:last-child{color:var(--sea)}
+#sheet #talePage .menuBtn.sel,#sheet #taleCoda .menuBtn.sel{
+ background:var(--cinnabar);color:#fff2d0;clip-path:var(--torn)
+}
+#sheet #talePage button:active,#sheet #taleCoda button:active{transform:scale(.973)}
+#sheet:has(#talePage[data-leaf=receipt]){width:58.763em}
+#sheet #talePage[data-leaf=receipt]{height:30.412em}
+#talePage[data-leaf=receipt] .judgment{padding:.952em .814em}
+#talePage[data-leaf=receipt] .judgment small{margin-top:.62em}
+#sheet #talePage[data-leaf=receipt] h2{font-size:3.395em}
+#talePage[data-leaf=receipt] .travelCaption{left:auto;right:1.572em}
+
+/* Three objects from the residents' stories sit above their own harbour.
+   A slightly irregular wash beneath the objects keeps their outlines clear. */
+#sheet:has(#talePage[data-leaf=reply]){width:57.877em;font-size:min(1.543vw,2.553vh)}
+#sheet #talePage[data-leaf=reply]{grid-template-columns:40% minmax(0,1fr);height:30.222em}
+#sheet #talePage[data-leaf=reply] h2{font-size:3.133em}
+#talePage[data-leaf=reply] .talePlate:after{
+ background:linear-gradient(163deg,#eab96124,transparent 36%),linear-gradient(180deg,#09203231,#20273677 43%,#122536ef 89%)
+}
+#talePage[data-leaf=reply] .talePlate p{min-height:3.273em;font-size:1.02em}
+#talePage .taleObject{
+ position:absolute;width:76%;top:18%;left:14.6%;font-family:var(--brush);
+ filter:drop-shadow(.16em .412em .665em #0d151d80);animation:objectLower .522s var(--curve) both
+}
+@keyframes objectLower{
+ from{transform:translateY(-.42em) rotate(-3deg);opacity:.68}
+ to{transform:none;opacity:1}
+}
+#talePage blockquote{
+ margin:0;font:normal 1.215em/1.846 var(--serif);text-indent:-.551em;letter-spacing:.055em;
+ padding:.192em .366em .246em 1.063em;border-left:2px solid var(--goldLine);text-wrap:balance
+}
+#talePage .taleAnswers{display:grid;gap:.517em}
+#talePage .taleAnswers button{
+ font:normal 1.481em/1.62 var(--brush);color:var(--ink);display:flex;align-items:center;
+ text-align:left;padding:.469em .796em;gap:.794em;letter-spacing:.063em;
+ background:linear-gradient(90deg,#c09b531c,#b68b3710,transparent);border:0;border-radius:0;
+ clip-path:var(--torn)
+}
+#talePage .taleAnswers .stamp{width:1.327em;height:1.327em;color:var(--sea)}
+#talePage .taleAnswers .travelGlyph{width:.761em;height:.761em;color:var(--bronze);margin-left:auto}
+#talePage .taleAnswers button.sel :is(.stamp,.travelGlyph){color:#ffdfa2}
+#sheet #talePage .taleGift{font:400 .937em/1.66 var(--sans);margin:0;text-wrap:pretty;text-align:left;color:var(--muted);letter-spacing:.031em}
+#talePage .taleGift b{color:var(--sea);margin-right:.83em}
+#talePage[data-leaf=reply] footer{padding-top:.876em}
+
+/* A deliberate break before the next journey. The return action stays first. */
+#sheet:has(#talePage[data-leaf=cycle]){width:54.77em;font-size:min(1.588vw,2.63vh)}
+#sheet #talePage[data-leaf=cycle]{grid-template-columns:38% minmax(0,1fr);height:29.17em}
+#talePage[data-leaf=cycle] article{gap:.692em;padding-bottom:1.04em}
+#talePage dl{margin:0;padding:0}
+#talePage dt{font:700 1.02em/1.71 var(--sans);color:var(--celadon)}
+#talePage dd{margin:.251em 0 0;font:400 .98em/1.686 var(--sans);color:var(--muted);letter-spacing:.037em;text-wrap:pretty}
+#talePage dd+dt{margin-top:.994em}
+#talePage .taleWarning{padding:1.077em .11em .294em;color:var(--sea);border-top:1px solid var(--goldLine)}
+#sheet #talePage .taleWarning p{margin:.38em 0 0;font-size:.972em}
+#talePage .taleConfirm{display:flex;gap:.44em;justify-content:space-between;align-items:center}
+#sheet #talePage .taleConfirm button{flex:1;font-size:1em;letter-spacing:.068em}
+#sheet #talePage #ioMessage{min-height:1.541em;text-align:center;margin:0;font:400 .904em/1.54 var(--sans);color:var(--sea)}
+
+/* A wide print marks the end of a route. Below it, the ledger and actions
+   run across the whole page rather than covering the closing scene. */
+#sheet:has(#taleCoda){width:61.777em;font-size:min(1.474vw,2.453vh)}
+#sheet #taleCoda{padding:0}
+#taleCoda .talePanorama{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;
+ height:20.923em;background:var(--cloth);color:#fff4cf
+}
+#taleCoda .talePanorama img{
+ position:absolute;inset:0 0 0 auto;width:65%;height:100%;z-index:-3;
+ object-fit:cover;object-position:center;animation:travelArtReveal .636s var(--curve) both;
+ mask-image:linear-gradient(90deg,transparent,#0004 7%,#000b 22%,#000 37%)
+}
+#taleCoda[data-scene=chorus] .talePanorama img{width:62%;filter:contrast(1.15) saturate(1.19) brightness(.88)}
+#taleCoda .taleLights{position:absolute;inset:0 0 0 auto;height:100%;width:62%;z-index:-1;pointer-events:none}
+#taleCoda[data-scene=clearpage] .talePanorama img{width:62%}
+#taleCoda .talePanorama:after{
+ content:"";position:absolute;inset:0;z-index:-2;
+ background:linear-gradient(90deg,#10223055,#11243366 28%,transparent 66%),linear-gradient(0deg,#121f2d81,transparent 30%)
+}
+#taleCoda .talePanorama:before{
+ content:"";position:absolute;inset:auto 0 0;height:.817em;background:var(--silk);
+ clip-path:polygon(0 72%,6% 43%,4% 62%,17% 51%,28% 31%,32% 51%,40% 46%,47% 57%,54% 39%,51% 59%,76% 48%,91% 54%,95% 32%,93% 53%,100% 42%,100% 100%,0 100%)
+}
+#taleCoda .travelTide{width:49%;bottom:-1.62em;left:-.71em;opacity:.22}
+#taleCoda .taleVerse{padding:1.197em 0 1.93em 3.46em}
+#taleCoda header{display:flex;align-items:center;gap:1.078em;color:var(--aqua);font:400 1.073em/1.473 var(--serif);letter-spacing:.137em}
+#taleCoda .travelRule{color:#f6c37b;width:6.47em}
+#sheet #taleCoda h2{
+ font-size:4.532em;letter-spacing:.071em;line-height:1.25;margin:.121em 0 .142em -.031em;
+ display:flex;align-items:center;gap:.311em;padding-right:.093em
+}
+#sheet #taleCoda h2:after{
+ content:"终";font:normal .317em/1 var(--brush);padding:.184em .158em;letter-spacing:0;text-align:center;
+ color:#ffeabc;background:var(--cinnabar);border:1px solid #ffcf89;outline:1px solid #ae3621;
+ transform:rotate(-5deg);margin-top:.94em
+}
+#sheet #taleCoda .taleVerse p{font-size:1.154em;margin:.52em 0 0}
+#sheet #taleCoda #stats{
+ display:flex;align-items:center;justify-content:space-evenly;gap:0;margin:0 2.74em;
+ padding:1.34em .172em 1.233em;border-bottom:1px solid var(--goldLine);
+ font:400 1em/1.476 var(--sans);text-align:center;color:var(--muted);letter-spacing:.088em
+}
+#taleCoda #stats>div{flex:1;position:relative}
+#taleCoda #stats>div+div:before{content:"";position:absolute;top:15%;bottom:14%;left:0;width:1px;background:var(--line)}
+#sheet #taleCoda #stats b{
+ color:var(--ink);margin:.102em 0 0;font:500 1.797em/1.306 var(--digits),var(--sans);
+ letter-spacing:.016em;font-variant-numeric:tabular-nums
+}
+#taleCoda footer{display:flex;gap:.36em;justify-content:space-between;align-items:center;padding:1.211em 2.712em 1.691em}
+#sheet #taleCoda .menuBtn{flex:1;font:normal 1.378em/1.45 var(--brush);letter-spacing:.052em;padding:.415em .582em}
+#sheet #taleCoda .menuBtn:nth-child(2){flex:auto}
+#sheet #taleCoda[data-scene=rollcall] .menuBtn,#sheet #taleCoda[data-scene=clearpage] .menuBtn{flex:1}

@@ -6,3 +6,9 @@
 *.mp3 binary
 *.wav binary
 outputs/*.html -diff linguist-generated=true
+*.webp binary
+*.woff2 binary
+# Imported scripts preserve CRLF. Check trailing spaces before either line ending.
+work/*.js whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+work/*.cjs whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+work/ui.html whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

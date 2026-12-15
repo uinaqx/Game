@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; font-src 'self' file: data:; script-src 'unsafe-inline'">
+<title>烬月 · 墨海绘卷 ｜ 实机图录</title>
+<style>
+@font-face{font-family:InkLogo;src:url('paper/Title.woff2') format('woff2')}
+@font-face{font-family:InkBrush;src:url('paper/Brush.woff2') format('woff2')}
+@font-face{font-family:InkSong;src:url('paper/Song.woff2') format('woff2')}
+:root{--red:#913325;--ink:#1c302f;--gold:#b8915a;--cream:#f8efd7;--hair:rgba(110,78,46,.45);font-family:InkSong,'Source Han Serif SC','SimSun',serif;color:var(--ink);background:var(--cream) url('paper/vellum.webp');-webkit-text-size-adjust:100%;line-height:1.55}
+*{box-sizing:border-box}
+body,h1,p,figure,h2{margin:0}
+body{margin:auto;max-width:2160px}
+main{margin:clamp(12px,1.25vw,27px);padding:clamp(14px,1.5vw,34px);border:1px solid var(--hair);outline:2px solid var(--hair);outline-offset:4px}
+header{display:flex;align-items:center;gap:clamp(10px,1.2vw,24px);border-bottom:3px double var(--hair);padding:0 0 clamp(10px,1vw,22px);margin-bottom:clamp(12px,1.2vw,26px)}
+h1{font:normal clamp(40px,4.25vw,84px)/1 InkLogo,InkBrush,serif;color:var(--ink);white-space:nowrap}
+.seal{letter-spacing:0;line-height:1;padding:.24em .12em;background:var(--red);color:var(--cream);font-size:clamp(15px,1.14vw,23px);font-family:InkBrush,serif;writing-mode:vertical-rl;border:1px solid var(--cream);outline:1px solid var(--red);transform:rotate(3deg)}
+.subtitle{font:clamp(21px,2.25vw,45px)/1.2 InkBrush,serif;letter-spacing:.16em}
+.descr{margin-left:auto;text-align:right;letter-spacing:.08em;color:#5e4937;line-height:1.35;font-size:clamp(13px,.92vw,18px)}
+.descr strong{display:block;font-size:1.24em;letter-spacing:.23em;color:var(--ink);font-weight:700;margin-bottom:.26em}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,.9vw,20px) clamp(12px,1.2vw,24px)}
+a,button{font:inherit;background:none;display:block;text-decoration:none;cursor:pointer;color:inherit;border:0;padding:0;text-align:left}
+img{display:block;width:100%;height:auto}
+nav a{min-width:0}
+nav img{outline:1px solid #654c35;aspect-ratio:16/9}
+figcaption{display:flex;align-items:baseline;gap:.52em;padding:.3em 0 .21em;line-height:1.3;border-bottom:1px solid var(--hair);font:clamp(18px,1.3vw,28px)/1.25 InkBrush,InkSong,serif}
+figcaption b{color:var(--red);font:600 .74em/1 Georgia,serif;letter-spacing:.08em}
+figcaption small{margin-left:auto;font:.7em/1.4 InkSong,serif;color:#674734}
+nav a:hover figcaption,nav a:focus-visible figcaption{color:var(--red)}
+nav a:hover img,nav a:focus-visible img{outline:2px solid var(--red)}
+:is(a,button):focus-visible{outline:2px dashed currentColor;outline-offset:3px}
+footer{margin-top:1.4em;display:flex;align-items:center;justify-content:space-between;gap:1em;color:#584633;font-size:clamp(14px,1vw,19px)}
+footer span{white-space:nowrap;font-weight:700}
+dialog{background:#0f181b;color:#f6ebd2;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;overscroll-behavior:contain}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+dialog::backdrop{background:#0f181b}
+body:has(dialog[open]){overflow:hidden}
+#picture{height:100%;min-height:0;min-width:0;display:block}
+#picture img{width:100%;height:100%;object-fit:contain}
+#bottom{display:flex;align-items:center;gap:1.4em;padding:.5em 1.5em .72em;border-top:1px solid #78674a;background:#18272a}
+#number{white-space:nowrap;color:#efc886;font:bold 1em Georgia,serif}
+#description{flex:1;min-width:0}
+#description h2{font:normal clamp(19px,1.45vw,28px)/1.45 InkBrush,InkSong,serif;letter-spacing:.06em}
+#description p{color:#dfd3ba;font-size:clamp(14px,.98vw,19px);line-height:1.45}
+#controls{display:flex;gap:.35em;white-space:nowrap}
+button{border:1px solid transparent;padding:.48em .72em}
+button:hover,button:focus-visible{color:#ffcf74;border-color:#b79864}
+#close{margin-left:.4em;border-left:1px solid #87714b}
+@media(max-width:1120px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}#bottom{gap:.7em}}
+@media(max-width:840px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}footer{display:block}footer span{display:block;margin-bottom:.5em}#bottom{display:grid;grid-template-columns:auto 1fr;font-size:15px;gap:.6em;padding:.5em 1em .8em}#description{grid-column:1/-1;grid-row:1}#controls{justify-self:end}}
+@media(max-width:540px){nav{grid-template-columns:1fr}.descr small{display:none}.descr strong{font-size:14px;letter-spacing:.03em;margin:0}.subtitle{font-size:18px;letter-spacing:.04em}header{gap:9px}button{padding:.4em}#controls{gap:0}}
+@media(max-width:340px){.descr{display:none}}
+@media print{nav{grid-template-columns:repeat(4,minmax(0,1fr))}footer span{display:none}}
+</style>
+<main>
+ <header>
+  <h1>烬月</h1><span class="seal">留影</span><span class="subtitle">墨海绘卷</span>
+  <div class="descr"><strong>实机图录</strong><small>@@COUNT@@ 幅 · @@DIM@@</small></div>
+ </header>
+ <nav aria-label="截图目录">@@LINKS@@</nav>
+ <footer><span>选图放大　← → 翻页　Esc 返回</span><p>画面由游戏实时渲染。各场景使用测试存档和预设操作独立取景。</p></footer>
+</main>
+<dialog aria-labelledby="item" aria-describedby="caption">
+ <a id="picture" target="_blank" rel="noopener" aria-label="在新标签页查看原图"><img id="photo" alt=""></a>
+ <div id="bottom">
+  <span id="number"></span>
+  <div id="description" aria-live="polite" aria-atomic="true"><h2 id="item"></h2><p id="caption"></p></div>
+  <div id="controls"><button id="prev">上一幅</button><button id="next">下一幅</button><button id="close" autofocus>返回图录</button></div>
+ </div>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),dialog=document.querySelector('dialog'),shots=Array.from(document.querySelectorAll('nav a'));
+let at=0,touch=null;
+const digits=n=>String(n).padStart(2,'0');
+function show(index){
+ at=(index+shots.length)%shots.length;
+ const shot=shots[at],img=shot.querySelector('img');
+ $('number').textContent=digits(at+1)+' / '+digits(shots.length);
+ $('picture').href=shot.href;
+ $('photo').src=shot.href;
+ $('photo').alt=img.alt;
+ $('caption').textContent=shot.dataset.detail;
+ $('item').textContent=shot.dataset.name+'　·　'+shot.dataset.type;
+ if(!dialog.open)dialog.showModal()
+}
+shots.forEach((shot,i)=>shot.addEventListener('click',e=>{
+ if(e.button||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+ e.preventDefault();show(i)
+}));
+$('prev').onclick=()=>show(at-1);
+$('next').onclick=()=>show(at+1);
+$('close').onclick=()=>dialog.close();
+dialog.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ const target={ArrowLeft:at-1,ArrowRight:at+1,Home:0,End:shots.length-1}[e.key];
+ if(typeof target==='number'){e.preventDefault();show(target)}
+});
+dialog.addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
+dialog.addEventListener('touchend',e=>{
+ if(!touch||e.touches.length||window.visualViewport?.scale>1.05)return;
+ const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;
+ if(Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.8){e.preventDefault();show(at+(dx<0?1:-1))}
+ touch=null
+},{passive:false});
+</script>
+</html>

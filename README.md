@@ -1,50 +1,119 @@
 # 烬月 · 墨海绘卷
 
-一款可以离线游玩的第三人称 3D 动作游戏。穿过落日岬的朱门，在雾海中的 16 座岛屿之间探索，取回两枚王印，前往蚀日王座。想直接练习首领战，可以从主菜单进入「雾海猎场」。
+**万家灯火**　｜　0.9.0 私人试玩版　｜　单人离线第三人称动作冒险
 
-## 开始游戏
+沉钟城的黄昏停了一刻，海上已经过了四十三年。过朱门，向北追索王印。回到落日岬往南走，渡船会带你去看那场黄昏之后，海上长出了怎样一座城。
 
-1. 打开 [单文件游戏](outputs/烬月.html)，点击 GitHub 文件页右上角的下载按钮，保存 HTML。
-2. 用开启硬件加速的桌面版 Chrome 或 Edge 打开文件，选择「踏入王国」。游戏需要 WebGL 2。模型、配乐、配音和音效都已内嵌，无需启动服务器。
-3. 在余火旁望向朱门，按 **H** 对比丁达尔光影。可在「游戏设置」里分别调整光束强度、流雾浓度和画面精度。
+## 开始游玩
 
-进度保存在浏览器本地。更新版本时，建议先备份旧文件，再用相同的浏览器、文件名和路径打开新版。
-
-## 常用操作
-
-| 操作 | 键鼠 |
+| 版本 | 打开方式 |
 | --- | --- |
-| 移动与转向 | WASD 移动，鼠标或方向键转向 |
-| 轻击与重击 | 鼠标左键或 J 轻击，K 重击 |
-| 格挡与弹反 | 空格。敌人亮起十字金光时可以打断普通攻击弹反 |
-| 翻滚 | Shift。红圈攻击需要躲开 |
-| 特殊技与终结技 | 鼠标右键或 E 释放特殊技，Q 释放终结技 |
-| 交互与恢复 | R |
-| 舆图与暂停 | Tab 打开舆图，Esc 暂停 |
+| [Windows x64 便携版](outputs/AshenMoon.exe) | 双击一次即可。启动器会在临时目录展开运行时，退出后清理。 |
+| [Windows x64 解压版](outputs/AshenMoon-Win64.zip) | 完整解压，打开 `AshenMoon/AshenMoon.exe`。常玩建议选这版，启动时省去展开步骤。 |
+| [单文件离线版](outputs/烬月.html) | 将文件保存到电脑，用支持 WebGL 2 的桌面版 Chrome 或 Edge 打开。 |
 
-[游玩与工程说明](游玩与工程说明.txt) 包含手柄操作、路线、首领机制、素材来源和完整测试命令。
+Windows 构建使用 Electron 45.7.0，未签名。无需安装 Node.js 或登录商店。开发仓库只跟踪单文件游戏，Windows 包可在本地重新生成。源文件压缩包也附带一份可直接打开的 HTML。
 
-## 重新构建
+初次游玩选「踏入王国」。经过朱门前可以先在左侧余火休息，右侧的蓝色光点是第一份手札。想先练习弹反可进入「习武场」。在游戏设置里选「旅人」能降低入门难度。
 
-在仓库根目录执行以下命令。使用现有模型和声音资源时只需要 Python 3 标准库。
+| 操作 | 键盘与鼠标 | 标准手柄 |
+| --- | --- | --- |
+| 移动与转向 | WASD、鼠标或方向键 | 左、右摇杆 |
+| 轻击、重击 | 左键或 J、K | RB、十字键左 |
+| 格挡与弹反、翻滚 | 空格或中键、Shift | LB、B |
+| 特殊技、终结技 | 右键或 E、Q | RT、十字键上 |
+| 换式、切换目标 | B、T | 十字键下、右 |
+| 月华招式 | Z、X、C | X、LT、按下右摇杆 |
+| 交互、恢复 | R，优先交互 | A、Y |
+| 舆图、暂停 | Tab、Esc | 视图键、菜单键 |
+| 手记、留影 | N、O | 从暂停菜单进入 |
+| 临时展开指引 | 按住 F1 | 按住左摇杆键 |
+
+探索与战斗默认使用简洁界面。旅程、试炼、远征和飞行的进度分别保存。Windows 版使用 `%APPDATA%\AshenMoon\saves`，浏览器版使用本地存储。跨版本迁移前，先在原版中备份旅程，再到新版本「旅程存档」选空卷导入。浏览器本地存储可能跟随文件路径变化。
+
+## 在墨海能做什么
+
+- **走三片海域**　48 座岛、65 条桥路。取得王印，补齐两半通行符，听钟、折光，潜入索海寻找第八排失踪的学生。王钟有三种回答，索海另有两种收尾。
+- **试一套自己的招式**　听潮与写意可在连段中换式。余火处可搭配 12 枚刻印，换上五种披风。习武场有六门基础课、三门进阶课和自由对练。
+- **再战首领**　雾海猎场可单挑十位首领。异相猎场为每一位加入独立规则，可以连战十相。三王试炼在战间选择赐福。
+- **出航与送信**　归潮远征包含九潮、今日潮汐和九十九潮。飞鸦急递有九条固定线、219 枚风环和每日特递，可与自己的最快飞行轨迹竞速。
+- **留影与阅读**　八种生灵可收入寻踪册。藏卷阁收录 113 篇文字、24 段可重放过场、11 首配乐和 44 项本地功业。218 条对白配有离线合成的普通话语音和中英字幕。菜单以简体中文为主。
+
+[玩家指南](distribution/游玩说明.txt)　·　[游玩与工程说明](游玩与工程说明.txt)　·　[素材与许可](distribution/第三方声明.txt)　·　[发行前检查](distribution/发行前核对.md)
+
+## 从源码构建
+
+在仓库根目录操作。复用已导出的模型和声音时，生成独立游戏只需要 Python 3.12 标准库。
 
 ```sh
 python work/build.py
+python tests/audit.py
+python work/package.py
 ```
 
-这会生成标准版 `outputs/烬月.html`。如需导出完整工程压缩包，在标准版构建完成后运行 `python work/package.py`。脚本会将压缩包解压到临时目录，重新构建并逐字节核对游戏文件。
+Windows 版本可在 Linux 构建。需要 Node.js 22.12 或更新版本、Python 3、curl 和带 amd64-unicode 目标的 NSIS。首次运行会下载固定版本的 Electron Windows x64 运行时并核对 SHA-256。详细参数见 [工程说明](work/README.txt)。
 
-仓库中可以直接下载的 HTML 使用了无损压缩。解码后的顶点数据与标准版逐字节相同，音频、顶点颜色、游戏逻辑和光影参数保持一致。要在本地复现这一版，可在标准版构建完成后用 Node.js 执行 `node tools/compact.mjs`。[压缩脚本](tools/compact.mjs) 会先验证解码结果，再将压缩版写回同一路径。再次执行 `python work/build.py` 即可恢复标准版。
+```sh
+npm ci
+npm ci --prefix desktop
+npm --prefix desktop test
+node desktop/build.mjs
+```
 
-| 路径 | 内容 |
+标准私测包按项目原有配置保留九段第三方参考录音。以下构建会从可玩文件中排除这些录音，源码仍保留原件。两种构建的旅程存档格式相同。
+
+```sh
+python work/build.py --original-only --output outputs/original-only/烬月.html
+node desktop/build.mjs --original-only
+```
+
+## 验证与维护
+
+```sh
+python tests/verify.py --strict-ui smoke controls
+python tests/verify.py --strict-ui all
+```
+
+回归需要安装根目录 Node 依赖和本地 Chromium 或 Chrome。设置 `CHROME` 可以指定浏览器路径。默认将报告与实机截图写到 `outputs/tests/verify/`，每个用例使用独立浏览器资料。软件渲染下，光照、4K 留影和长流程测试会花较多时间。
+
+| 工程位置 | 用途 |
 | --- | --- |
-| [work/engine.js](work/engine.js) · [work/lighting.js](work/lighting.js) | WebGL 2 渲染、光影、体积雾与浮尘 |
-| [work/game.js](work/game.js) · [work/realm.js](work/realm.js) | 动作战斗、探索、舆图与存档 |
-| [work/](work/) | Blender 工程、建模脚本、预处理网格、界面与测试 |
-| [motion/](motion/) · [work/sound/](work/sound/) | 跑步动捕、配乐、对白和音效 |
+| [work/](work/) | 游戏逻辑、界面、过场、贴图、字体和 13 个 Blender 工程 |
+| [work/studio/](work/studio/) | 海域、角色、居民、赛道、道具、声音制作与导出 |
+| [work/chapters/](work/chapters/) | 中文书页、台本及对白索引的原稿 |
+| [desktop/](desktop/) | 桌面运行时、进度备份、启动器和 Windows 打包 |
+| [tests/](tests/) | 地图和资源核对、动作与输入回放、画面与声音测试 |
+| [tools/](tools/) | 预告、图册、题图、原声专辑与可选压缩工具 |
 
-光影回归测试需要 Node.js、`playwright-core` 和桌面版 Chrome。运行 `node work/test.cjs check rays.cjs` 可以检查光影开关、遮挡响应、画质组合及各岛和猎场的渲染。
+动捕来自 CMU Graphics Lab Motion Capture Database 的 09_01 序列。本构建未提交 Steam，未完成第三方素材的商业权利核验。发布前还需在原生 Windows、目标显卡、实体手柄和实际商店环境完成验收。
 
-## 素材说明
+### 单独复核
 
-跑步动作基于卡内基梅隆大学动作捕捉数据库的 09_01 序列。战斗和界面音效包含项目提供的第三方录音。对外分发前请核实相关素材的使用授权。
+```sh
+ALL_FOOTPATHS=1 python tests/verify.py --logs outputs/tests/walks footpaths
+python tests/verify.py --logs outputs/tests/marathon long-tides
+NO_EXECUTE=1 python tests/verify.py --logs outputs/tests/missed first-route
+```
+
+第一条以解锁后的测试档沿实际导航走完 2,256 对岛屿起终点，另测封印条件。第二条以固定种子、两档难度和相同输入策略挑战九十九潮。第三条复跑新玩家从落日岬到白鹿的操作轨迹，验证错过处决窗口后不再冒出过期提示。需要 Bash，其他终端可先设置同名环境变量。
+
+图册和预告的取景、拍摄方法在 [tools/gallery](tools/gallery/README.md) 和 [tools/trailer](tools/trailer/README.md)。[tools/keyart](tools/keyart/README.md) 包含多画幅构图参数和透明标识。[tools/album](tools/album/README.md) 从乐谱重新制作 11 首原声，附无损音频与离线播放器。
+
+如果下载了完整的交付目录，运行 `python tests/delivery.py --clean` 可复核两个 Windows 版本、源工程、图册、音乐和影片校验值。该步骤需要 ffprobe，开发仓库不包含这些大文件。重新生成全部交付物后，可加 `--write` 更新清单。
+
+### Blender 总装与商店预览
+
+[三海联景](tools/worldstudio/README.md) 可以从游戏数据重建可编辑的世界总装。第 1 至 6 帧提供六个机位，另一个场景供核对岛名和路线。角色、动作、粒子与实时天气继续由游戏引擎驱动。制作演出和复核桥路时，可同时打开原游戏舆图。
+
+```sh
+blender -t 1 -b --factory-startup --python-exit-code 1 -P tools/worldstudio/world.py
+blender -t 1 -b outputs/AshenMoon-World.blend --python-exit-code 1 -P tools/worldstudio/world.py -- --verify
+```
+
+五个早期工程使用 Blender 5.3 文件格式，八个扩展工程和世界总装使用 Blender 4.3 格式。使用 Blender 5.3.1 可以统一读取。以下检查只读入文件，核对网格和导出的资源。
+
+```sh
+blender -t 1 -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/models.py -- --save outputs/tests/models.json
+```
+
+[24 秒操作演示](tools/interaction/README.md) 记录真实按键、分帧渲染与声响。[中英商店文案草案](distribution/商店文案草案.md) 可在内部审阅。准备好题图、图录、操作片和两种预告后，运行 `python tools/press/pack.py` 可汇总商店预览资料。脚本只在本地组装，详见[素材包与回归记录](tools/press/README.md)。

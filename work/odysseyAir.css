@@ -1,0 +1,419 @@
+/* A single illustrated leaf. The woodcut on the left follows focus across the
+   hand-bound roster. The right edge of the print wears into the paper. */
+#sheet:has(>#od-page){
+ font-size:min(1.46vw,2.42vh);width:min(92vw,160vh);min-width:0;max-width:94vw;max-height:94vh;
+ padding:0;overflow:hidden;background:var(--silk)
+}
+#sheet:has(>#od-page.od-small){width:min(77vw,126vh)}
+#od-page{
+ --od-hover:linear-gradient(90deg,#ad773627,#d9b17827 75%,transparent);
+ --od-photo:polygon(0 2%,12% 0,74% 1.4%,92% 0,99.6% 1%,99% 36%,100% 56%,99% 97%,85% 99%,35% 98%,1% 100%,0 94%,1.4% 45%);
+ width:100%;height:min(88vh,61vw);position:relative;isolation:isolate;
+ font:400 1em/1.56 var(--sans);letter-spacing:.046em;text-align:left;color:var(--ink)
+}
+#od-page.od-small{height:min(77vh,54vw)}
+#od-page .od-icon{display:inline-block;vertical-align:middle;width:1.36em;height:1.36em;flex:none}
+#od-page .od-coast{
+ position:absolute;bottom:.62em;right:.69em;width:48%;height:auto;z-index:-1;pointer-events:none;
+ color:var(--bronze);opacity:.184
+}
+#od-page.od-sea .od-coast{right:1.36em;width:62%}
+#od-page .od-main{
+ display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;justify-content:center;
+ padding:2em 2.25em 1.89em 1.96em
+}
+#od-page.od-split{display:grid;grid-template-columns:43% minmax(0,1fr)}
+#od-page.od-small{grid-template-columns:41% minmax(0,1fr)}
+#od-page .od-hero{
+ position:relative;overflow:hidden;background:var(--cloth);isolation:isolate;
+ clip-path:polygon(0 0,99.4% 0,100% 17%,99.1% 12%,100% 32%,99.2% 46%,99.88% 41%,99.26% 62%,100% 88%,99.3% 85%,100% 100%,0 100%)
+}
+#od-page .od-photos,#od-page .od-overprint,#od-page .od-photos img,#od-page .od-hero:before{
+ position:absolute;inset:0;width:100%;height:100%
+}
+#od-page .od-photos{z-index:-2}
+#od-page .od-photos img{object-fit:cover;object-position:center;animation:odPlate .29s var(--curve) both}
+#od-page .od-hero:before{
+ content:"";z-index:-1;
+ background:linear-gradient(180deg,#101b24a1,transparent 25%,transparent 42%,#14212961 62%,#101b23d9 91%,#101c24ea)
+}
+#od-page .od-edge{position:absolute;right:0;top:0;width:1.62em;height:100%;pointer-events:none}
+#od-page .od-overprint{
+ display:flex;flex-direction:column;justify-content:space-between;
+ color:#fff4d9;padding:1.92em 2.28em 2.36em;text-shadow:0 .075em .38em #051725cc
+}
+#od-page .od-hero-top{
+ display:flex;align-items:center;gap:.47em;font:400 1.12em/1.49 var(--serif);letter-spacing:.075em
+}
+#od-page .od-hero-top>.od-icon{width:1.34em;height:1.34em;color:#f6d291}
+#od-page .od-emblem{width:2.36em;height:2.36em;margin-left:auto;color:#ffe0a3}
+#od-page .od-hero-caption{animation:odFocus .23s var(--curve) both}
+#od-page .od-hero-note{margin-bottom:.52em;color:var(--aqua);font-size:1em;font-weight:600}
+#od-page .od-hero-caption h3{
+ margin:0;color:#fff3d6;font:400 2.42em/1.24 var(--brush);
+ letter-spacing:.045em;text-wrap:balance;text-shadow:.037em .054em .057em #111f2ac9,0 .063em .37em #251b13a6
+}
+#od-page .od-rule{width:11.5em;max-width:88%;display:block;margin:.68em 0 .71em;color:#f6cc86}
+#od-page .od-hero-caption p{
+ margin:0;color:#fff7e3;font:400 1.055em/1.71 var(--sans);letter-spacing:.04em;text-wrap:pretty
+}
+#od-page .od-head{display:flex;align-items:center;justify-content:space-between;gap:.79em}
+#sheet #od-page .od-head h2{
+ display:flex;align-items:center;gap:.24em;white-space:nowrap;
+ color:var(--ink);font:400 2.63em/1.24 var(--brush);letter-spacing:.071em;
+ text-shadow:none;text-indent:0;margin:0;transform:none
+}
+#od-page .od-chop{width:.63em;height:.72em;color:var(--pop);transform:rotate(-6deg);margin-top:.14em}
+#od-page .od-context{display:flex;align-items:center;gap:.49em;color:var(--muted);font-size:.979em}
+#od-page .od-context b{font:600 1.11em var(--digits),var(--sans);color:var(--sea);font-variant-numeric:tabular-nums;letter-spacing:.031em}
+#od-page .od-context .od-icon{color:var(--sea)}
+#od-page .od-context .menuBtn .od-icon{color:inherit}
+#od-page .od-main>.od-intro{margin:.41em 0 .85em;font-size:.951em;line-height:1.64;letter-spacing:.038em}
+#od-page .od-footer{
+ display:flex;align-items:center;justify-content:space-between;gap:.54em;margin-top:1em;
+ padding-top:.98em;border-top:1px solid var(--line)
+}
+#od-page .od-footer .menuBtn,#od-page .od-links .menuBtn{
+ display:inline-flex;align-items:center;justify-content:center;gap:.51em;
+ min-width:0;margin:0;width:auto;white-space:nowrap;font-size:1.029em;
+ padding:.645em 1.01em;line-height:1.4;letter-spacing:.054em
+}
+#od-page .od-footer .od-icon,#od-page .od-links .od-icon{width:1.29em;height:1.29em}
+#od-page .od-footer .menuBtn:last-child{margin-left:auto}
+#od-page .od-footer .menuBtn:last-child:not(:is(.sel,:hover,:focus-visible)){background:none;box-shadow:none;color:var(--muted)}
+#od-page .od-footer .menuBtn:first-child:not(:is(.sel,:hover,:focus-visible)){
+ color:var(--sea);background:linear-gradient(90deg,#97411c07,#b967261b,#97411c07);box-shadow:none
+}
+#od-page.od-other .od-footer .menuBtn{padding-inline:.83em}
+#od-page.od-other .od-footer:has(:nth-child(4)) .menuBtn{font-size:.95em;padding-inline:.61em}
+#od-page .od-roster:is(#tides,#eclipseCards){
+ margin:0;width:100%;min-height:0;flex:1;display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:.31em .66em
+}
+#od-page .od-roster:is(#tides,#eclipseCards) button{
+ color:var(--ink);display:flex;align-items:center;gap:.82em;min-width:0;
+ border:0;padding:.39em .88em .39em .58em;letter-spacing:.051em;
+ font:400 1em/1.36 var(--sans);text-align:left;background:transparent;box-shadow:none
+}
+#od-page .od-roster button::before,#od-page .od-roster button::after{content:none!important}
+#od-page .od-roster button img{
+ width:3.45em;height:3.45em;max-height:100%;object-fit:cover;flex:none;
+ clip-path:var(--od-photo);background:var(--tint);outline:1px solid var(--goldLine);outline-offset:-.16em
+}
+#od-page .od-roster b{display:block;font-size:1.06em;letter-spacing:.053em}
+#od-page .od-roster-meta{display:flex;align-items:center;gap:.34em;font-size:.89em;color:var(--muted);margin-top:.22em}
+#od-page .od-roster-meta .od-icon{width:1.12em;height:1.12em}
+#od-page .od-medal{margin-left:auto;color:var(--sea);font:400 1.15em var(--brush)}
+#od-page .od-roster:is(#tides,#eclipseCards) button:hover{background:var(--od-hover)}
+#od-page .od-roster:is(#tides,#eclipseCards) button:is(.sel,:focus-visible){
+ background:var(--cinnabar);color:#fff5dc;clip-path:var(--torn);transform:translateX(.11em)
+}
+#od-page .od-roster button:is(.sel,:focus-visible) :is(.od-roster-meta,.od-medal){color:#ffe7b2}
+#od-page .od-roster button:is(.sel,:focus-visible) img{outline-color:#ffdc9b}
+#od-page.od-small .od-main{justify-content:center;gap:.96em;padding:1.97em 2.43em 1.92em 2.16em}
+#od-page.od-small .od-overprint{padding:2.12em 1.92em}
+#od-page.od-small .od-hero-caption h3{font-size:2em}
+#od-page.od-small .od-main p{font-size:1.015em;line-height:1.68;margin:0;letter-spacing:.046em}
+#od-page .od-stats{
+ display:flex;gap:1.26em;justify-content:space-between;margin:.63em auto .78em;width:100%;
+ padding-block:1.19em;border-block:1px solid var(--line)
+}
+#od-page .od-stats span{font-size:.962em;color:var(--muted);white-space:nowrap}
+#od-page .od-stats b{display:block;font:500 1.79em/1.24 var(--digits),var(--sans);color:var(--ink);margin-top:.14em;letter-spacing:.018em}
+#od-page .od-links{display:flex;flex-direction:column;align-items:stretch;gap:.47em}
+#od-page .od-links .menuBtn{font-size:1.05em;padding:.61em 1.31em;width:100%}
+#od-page.od-paused .od-links .menuBtn{padding-block:.51em}
+#od-page.od-paused .od-main{gap:.98em}
+#od-page .od-goals{display:flex;gap:.8em;justify-content:space-between;margin:.97em 0 1.17em}
+#od-page .od-goals span{display:flex;align-items:center;gap:.29em;color:var(--muted);font-size:.95em}
+#od-page .od-goals .met{color:var(--sea);font-weight:600}
+#od-page .od-goals .od-icon{width:1.16em;height:1.16em}
+@keyframes odPlate{from{opacity:.53;transform:scale(1.022)}to{opacity:1;transform:none}}
+@keyframes odFocus{from{opacity:.57;transform:translateY(.32em)}to{opacity:1;transform:none}}
+
+/* The court's two scrolls are separated by a single tapered gold rule. */
+#od-page.od-court{grid-template-columns:40% minmax(0,1fr)}
+#od-page #lessons{
+ display:grid;flex:1;grid-template-columns:repeat(3,minmax(0,1fr));min-height:0;
+ grid-template-rows:1.56em 1fr 1fr 1.98em 1fr;gap:.34em .43em;margin:.97em auto;width:100%
+}
+#od-page #lessons:before,#od-page #lessons:after{
+ content:"基础课程";grid-column:1/-1;align-self:end;line-height:1.45;
+ color:var(--muted);font-size:.972em;font-weight:600;letter-spacing:.072em;
+ background:linear-gradient(90deg,var(--goldLine),transparent) no-repeat right center / calc(100% - 5.39em) 1px
+}
+#od-page #lessons:after{content:"进阶课程";grid-row:4}
+#od-page #lessons button{
+ background:none;color:var(--ink);font:600 1.034em/1.42 var(--sans);
+ gap:.64em;letter-spacing:.043em;min-width:0;padding:.62em .67em;border:none;position:relative
+}
+#od-page #lessons button .od-icon{flex:none;color:var(--celadon);width:1.67em;height:1.67em}
+#od-page #lessons button.advanced .od-icon{color:var(--sea)}
+#od-page #lessons button b{margin:0;font:inherit;color:inherit;white-space:nowrap}
+#od-page #lessons button b:before{content:none}
+#od-page #lessons button .od-learned{margin-left:auto;display:flex;align-items:center}
+#od-page #lessons button .od-learned .od-icon{color:var(--sea);width:1.1em;height:1.1em;stroke-width:2.46}
+#od-page .od-lab{border-top:1px solid var(--line);padding-top:.99em}
+#od-page .od-lab header{display:flex;align-items:center;justify-content:space-between}
+#od-page .od-lab h3{margin:0;font:400 1.56em/1.36 var(--brush);letter-spacing:.066em}
+#od-page .od-lab header span{font-size:.94em;color:var(--muted)}
+#od-page #freeLab{display:grid;grid-template-columns:1.16fr 1.1fr 1fr 1fr;gap:.46em;margin-top:.71em}
+#od-page #freeLab button{
+ display:flex;align-items:center;justify-content:space-between;gap:.37em;padding:.69em .71em;
+ font:600 .956em/1.42 var(--sans);min-width:0;border:0;border-block:1px solid var(--line);
+ background:var(--paper);color:var(--ink);white-space:nowrap;letter-spacing:.04em
+}
+#od-page #freeLab button:disabled{font-weight:400;color:var(--muted);background:none;box-shadow:none;cursor:default;justify-content:center}
+#od-page #freeLab button .od-icon{color:var(--muted);width:1.09em;height:1.09em}
+#od-page #freeLab button:last-child{justify-content:center;background:var(--cloth);color:#fff0c9;clip-path:var(--torn)}
+#od-page #lessons button:hover,#od-page #freeLab button:not(:disabled):hover{background:var(--od-hover);color:var(--ink)}
+#od-page #lessons button:is(.sel,:focus-visible),#od-page #freeLab button:not(:disabled):is(.sel,:focus-visible){
+ background:var(--cinnabar);color:#fff7e5;clip-path:var(--torn);transform:translateY(-.051em)
+}
+#od-page #lessons button:is(.sel,:focus-visible) .od-icon,#od-page #freeLab button:is(.sel,:focus-visible) .od-icon{color:#ffe5b4}
+#od-page.od-court .od-footer{border:0;margin-top:.86em;padding-top:.41em}
+
+/* An imminent eclipse leaves a narrow indigo or cinnabar brushmark. */
+#hud #eclipseReadout{
+ max-width:24.6vw;width:18em;right:3.65%;top:11.83%;
+ font:400 min(1.35vw,2.32vh)/1.38 var(--sans);letter-spacing:.046em;color:#ffefd1;text-shadow:none
+}
+#eclipseReadout:not(:has(.eclipseMeter)){display:none}
+#hud #eclipseReadout>div{
+ --accent:#ffe1a4;padding:.77em 1.14em .86em;gap:.28em;border:0;
+ background:var(--cloth);clip-path:var(--torn)
+}
+#hud #eclipseReadout .threat{--accent:#fff0b8;background:var(--cinnabar)}
+#hud #eclipseReadout header{color:#fff4db;font:400 1.22em/1.32 var(--brush)}
+#hud #eclipseReadout em{color:var(--accent);font:600 .87em var(--digits),var(--sans);letter-spacing:.047em}
+#hud #eclipseReadout span{color:#ffeed9;font-size:.97em}
+#hud #eclipseReadout .eclipseMeter{height:.251em;margin-top:.22em;overflow:hidden;background:#f8e4b44b}
+
+/* Each route is an illustrated strip of the same chart. Focus inks just
+   the title and the hem of the print, leaving the reading surface intact. */
+#sheet #od-page.od-sea{
+ display:flex;flex-direction:column;padding:1.97em 2.56em 1.87em
+}
+#od-page .od-deck{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.36em;
+ width:100%;min-height:0;flex:1;margin:0
+}
+#od-page .od-deck .od-poster{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;
+ width:100%;min-width:0;min-height:0;gap:0;padding:0;margin:0;border:none;
+ background:transparent;color:var(--ink);box-shadow:none;
+ font:400 1em/1.5 var(--sans);text-align:left;letter-spacing:.042em;
+ transition:transform .22s var(--curve)
+}
+#od-page .od-poster :is(.od-blurb,.od-card-text,.od-card-meta,.od-card-name,.od-seen){flex:none}
+#od-page .od-cover{
+ flex:1;min-height:0;display:block;position:relative;overflow:hidden;
+ background:var(--cloth);isolation:isolate;color:#fff6d9;
+ clip-path:polygon(.3% 0,5% .85%,48% .23%,76% .9%,100% .12%,99.35% 36%,100% 98.5%,87% 99.6%,64% 98.7%,52% 100%,4% 99.5%,0 98%,.61% 68%,0 20%)
+}
+#od-page .od-cover img{
+ position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;z-index:-2;
+ transition:transform .44s var(--curve)
+}
+#od-page .od-cover:after{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(160deg,#101f2ac7,transparent 51%)
+}
+#od-page .od-cover:before{
+ content:"";position:absolute;inset:.31em;z-index:1;pointer-events:none;
+ border:1px solid #ffdd993a;transition:border-color .2s
+}
+#od-page .od-photo-mark{
+ position:absolute;top:1.12em;left:1.18em;display:flex;align-items:center;gap:.56em;
+ color:#fff6d8;font:600 1.018em var(--sans);letter-spacing:.055em;text-shadow:0 .08em .4em #0e1318
+}
+#od-page .od-blurb{
+ display:flex;flex-direction:column;padding:.64em .12em .28em;gap:.54em;min-width:0
+}
+#od-page .od-card-name{
+ display:flex;align-items:center;justify-content:space-between;gap:.42em;
+ padding:.24em .87em .3em;color:var(--ink);transition:color .18s
+}
+#od-page .od-card-name b{
+ display:flex;align-items:center;gap:.67em;white-space:nowrap;
+ font:400 1.78em/1.21 var(--brush);color:inherit;letter-spacing:.071em;margin:0
+}
+#od-page .od-card-name>.od-icon{height:1.43em;width:1.43em;color:var(--bronze)}
+#od-page .od-card-text{
+ display:block;color:var(--muted);font:400 1em/1.67 var(--sans);letter-spacing:.041em;
+ text-wrap:pretty;min-height:3.34em;margin:0 .78em
+}
+#od-page .od-card-meta{
+ display:flex;align-items:center;gap:.51em;color:var(--celadon);
+ font:600 .948em/1.56 var(--sans);margin:.16em .79em 0;
+ border-top:1px solid var(--line);padding-top:.71em
+}
+#od-page .od-card-meta b{margin:0;font:600 1.16em/1.1 var(--digits),var(--sans);letter-spacing:.025em}
+#od-page .od-card-meta .od-icon{font-size:.94em}
+#od-page .od-poster:hover .od-card-name{background:var(--od-hover)}
+#od-page .od-poster:is(.sel,:focus-visible) .od-card-name{
+ background:var(--cinnabar);color:#fff5d8;clip-path:var(--torn)
+}
+#od-page .od-poster:is(.sel,:focus-visible) .od-cover img{transform:scale(1.049)}
+#od-page .od-poster:is(.sel,:focus-visible) .od-cover:before{border-color:#ffda98d9}
+#od-page .od-poster:is(.sel,:focus-visible) .od-card-name>.od-icon{color:var(--aqua)}
+#od-page .od-deck .od-poster:active{transform:scale(.989)}
+#od-page .od-poster:before,#od-page .od-poster:after{content:none}
+#sheet #od-page.od-harbor .od-intro{
+ margin:.36em 0 1.22em;line-height:1.63;font-size:1em;letter-spacing:.043em
+}
+#od-page.od-harbor .od-head .menuBtn{display:flex;align-items:center;gap:.67em;margin:0;width:auto;padding:.63em 1.29em}
+#od-page.od-harbor .od-footer{margin-top:1.16em;padding-top:.83em}
+#od-page.od-harbor .od-details{color:var(--muted);margin-right:auto}
+#od-page.od-harbor .od-footer .menuBtn:last-child{margin-left:.51em}
+#od-page .od-journey{display:flex;align-items:center;gap:1.49em;margin:1.11em 0 1.29em}
+#od-page .od-journey>span{
+ display:flex;align-items:baseline;gap:.51em;
+ font:600 1.08em var(--sans);white-space:nowrap;color:var(--sea)
+}
+#od-page .od-journey small{font:500 1em var(--digits);color:var(--muted)}
+#od-page .od-journey ol{display:flex;align-items:center;flex:1;position:relative;padding:0;margin:0}
+#od-page .od-journey li{display:flex;align-items:center;list-style:none}
+#od-page .od-journey li+li{flex:1}
+#od-page .od-journey li+li:before{content:"";flex:1;height:1px;background:var(--goldLine)}
+#od-page .od-journey li span{
+ display:grid;place-items:center;width:2.22em;height:2.22em;position:relative;isolation:isolate;
+ color:var(--muted);font:500 1em var(--digits);letter-spacing:0
+}
+#od-page .od-journey li span:before{
+ content:"";position:absolute;inset:15%;transform:rotate(45deg);border:1px solid var(--goldLine);z-index:-1
+}
+#od-page .od-journey ol li .od-icon{width:1.14em;height:1.14em}
+#od-page .od-journey li.passed span{color:#ffedb9}
+#od-page .od-journey li.passed span:before{background:var(--cloth)}
+#od-page .od-journey li:is(.passed,.current):before{background:var(--bronze)}
+#od-page .od-journey li.current span{color:#fff5d4;font-weight:700}
+#od-page .od-journey li.current span:before{
+ background:var(--cinnabar);outline:1px solid var(--goldLine);outline-offset:.143em
+}
+#od-page .od-vitals{display:flex;align-items:center;gap:1.41em;white-space:nowrap}
+#od-page .od-vitals span{display:flex;align-items:center;gap:.38em}
+#od-page .od-vitals span b{color:var(--ink)}
+#od-page .od-vitals span .od-icon{width:1.28em;height:1.28em;color:var(--bronze)}
+#od-page .od-vitals span:first-child .od-icon{color:var(--sea);fill:#bd34211b}
+#od-page .od-deck.od-passages{grid-template-columns:repeat(2,minmax(0,1fr))}
+#od-page .od-passages .od-cover:after{background:linear-gradient(#0b1a28b8,transparent 53%)}
+#od-page .od-passages .od-card-text{min-height:1.71em}
+#od-page .od-passages .od-card-meta{gap:.76em}
+#od-page .od-passages .od-card-meta b{font:600 1.05em var(--sans);white-space:nowrap;color:var(--sea)}
+#od-page .od-passages .od-seen{font:500 .54em/1.4 var(--sans);display:flex;gap:.25em;align-items:center;color:var(--muted)}
+#od-page .od-passages .sel .od-seen{color:var(--aqua)}
+#od-page .od-deck.od-single{display:flex}
+#od-page .od-single .od-poster{display:grid;grid-template-columns:49% minmax(0,1fr)}
+#od-page .od-single .od-blurb{justify-content:center;gap:1.12em;padding:1.71em .49em 1.71em 2.15em}
+#od-page .od-single .od-card-name b{font-size:2.02em}
+#od-page .od-single .od-card-text{font-size:1.09em;line-height:1.73;min-height:0}
+#od-page .od-single .od-card-meta{padding-top:1.03em;margin-top:.48em}
+#od-page.od-journey-page .od-footer{margin-top:1.16em;padding-top:.82em}
+#od-page .od-perks{
+ display:flex;align-items:flex-start;gap:.57em;color:var(--muted);font-size:.956em;line-height:1.78;text-wrap:balance
+}
+#od-page .od-perks .od-icon{color:var(--bronze);margin-top:.16em}
+#od-page .od-perks b{font-weight:600;color:var(--ink);margin-right:.59em}
+#od-page .od-gifts .od-instant .od-card-meta{color:var(--sea)}
+#od-page .od-gifts .od-photo-mark{
+ left:1.2em;top:0;width:3.47em;height:4.82em;isolation:isolate;
+ display:flex;justify-content:center;align-items:flex-start;padding-top:1.07em;
+ color:#ffebbb;background:var(--cloth);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)
+}
+#od-page .od-gifts .od-photo-mark:before{
+ content:"";position:absolute;inset:0 .21em;border-inline:1px solid #f3c776a3
+}
+#od-page .od-gifts .od-poster:is(.sel,:focus-visible) .od-photo-mark{background:var(--cinnabar)}
+#od-page .od-gifts .od-photo-mark .od-icon{width:2.19em;height:2.19em}
+
+/* Whale-bone seals and the tailor's dye book. Embroidery and gilt on the
+   left stay in place when the player handles the stones on the right. */
+#od-page.od-loom{grid-template-columns:38% minmax(0,1fr)}
+#od-page.od-loom .od-photos{opacity:.62}
+#od-page.od-loom .od-hero:before{
+ background:radial-gradient(ellipse at 49% 33%,#69848457,transparent 56%),linear-gradient(180deg,#0b1e29a6,transparent 47%,#102330cb 66%,#101d28e8)
+}
+#od-page.od-loom .loom-display{
+ position:absolute;inset:0;display:grid;grid-template-rows:1.68em minmax(0,1fr) 12.22em;
+ padding:1.88em 2.02em 1.74em 2.22em;color:#fff5d9;text-shadow:0 .08em .17em #0b122e75
+}
+#od-page.od-loom .od-hero-top{font-size:1.095em;gap:.54em}
+#od-page #loomCloth{position:relative;animation:odFocus .31s var(--curve) both}
+#od-page .loom-silk{
+ position:absolute;width:114%;height:100%;left:-7%;top:0;display:block;
+ filter:drop-shadow(0 .74em .47em #0a151d6b)
+}
+#od-page #loomInfo{min-width:0;align-self:start}
+#od-page #loomInfo h3{
+ display:flex;align-items:center;gap:.51em;font:400 2.34em/1.27 var(--brush);color:#fff1d1;
+ margin:0;letter-spacing:.072em;animation:odFocus .2s var(--curve) both
+}
+#od-page #loomInfo h3 small{font:500 .435em/1.42 var(--sans);color:var(--aqua);letter-spacing:.064em}
+#od-page #loomInfo p{
+ color:#fffae9;font:400 1.05em/1.61 var(--sans);letter-spacing:.042em;margin:.4em 0 0;text-wrap:pretty
+}
+#od-page .loom-advice{
+ margin-top:.82em;border-top:1px solid #dfba7775;padding-top:.78em;color:#f9f1d8;
+ font:400 .984em/1.69 var(--sans);letter-spacing:.041em;text-wrap:pretty;
+ animation:loomAdvice .25s var(--curve) both
+}
+@keyframes loomAdvice{from{opacity:.58}to{opacity:1}}
+#od-page .loom-advice b{color:var(--aqua);font-weight:600}
+#od-page.od-loom .od-main{padding:1.86em 2.32em 1.79em 2.05em}
+#od-page #loomRow{
+ display:flex;align-items:center;gap:.66em;margin:.63em 0 .84em;
+ padding:.73em 0 .84em;border-block:1px solid var(--line);white-space:nowrap
+}
+#od-page #loomRow b{font-weight:600;letter-spacing:.09em;margin-right:.38em}
+#od-page #loomRow span{display:flex;align-items:center;gap:.41em;color:var(--muted);font:500 1em var(--sans)}
+#od-page #loomRow small{margin-left:auto;color:var(--muted);font:400 .938em var(--sans)}
+#od-page #loomRow span.set{color:var(--celadon);font-weight:700}
+#od-page #loomRow i{width:2em;height:1px;background:var(--goldLine)}
+#od-page #loomRow :is(.stamp,.od-icon){width:1.56em;height:1.56em}
+#od-page #engravings{
+ display:grid;flex:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));
+ gap:.37em .49em;margin:0;min-height:0
+}
+#od-page :is(#engravings,#robes) button{
+ position:relative;display:flex;align-items:center;gap:.62em;min-width:0;min-height:0;padding:.44em .7em;
+ color:var(--ink);border:none;background:transparent;box-shadow:none;opacity:1;
+ font:400 1em/1.36 var(--sans);letter-spacing:.047em;text-align:left
+}
+#od-page #engravings button>.stamp:first-child{height:2.16em;width:2.16em;color:var(--celadon);flex:none}
+#od-page #engravings button>span{display:block;white-space:nowrap}
+#od-page #engravings button b{color:inherit;margin:0;font:600 1.1em/1.36 var(--sans);letter-spacing:.09em}
+#od-page #engravings button small{display:block;color:var(--muted);font:400 .929em/1.42 var(--sans);margin-top:.12em}
+#od-page :is(#engravings,#robes) button.unlit{color:var(--muted)}
+#od-page #engravings button.unlit>.stamp:first-child{color:#87765f}
+#od-page :is(#engravings,#robes) button>:is(.od-icon,.stamp):last-child{
+ margin-left:auto;width:1.23em;height:1.23em;flex:none;opacity:0
+}
+#od-page :is(#engravings,#robes) button.unlit>.stamp:last-child{opacity:.93;color:var(--muted)}
+#od-page :is(#engravings,#robes) button.equipped{background:linear-gradient(99deg,#9ea98544,#bdbe902c 83%,transparent);color:var(--celadon)}
+#od-page :is(#engravings,#robes) button.equipped>.od-icon:last-child{opacity:1;color:var(--celadon);stroke-width:2.41}
+#od-page :is(#engravings,#robes) button:hover{background:var(--od-hover)}
+#od-page :is(#engravings,#robes) button:is(.sel,:focus-visible){
+ color:#fff5de;background:var(--cinnabar);clip-path:var(--torn);transform:translateX(.09em)
+}
+#od-page #engravings button:is(.sel,:focus-visible) small,
+#od-page :is(#engravings,#robes) button:is(.sel,:focus-visible) :is(.od-icon,.stamp):last-child,
+#od-page #engravings button:is(.sel,:focus-visible)>.stamp:first-child{color:var(--aqua)}
+#od-page .loom-title{
+ display:flex;align-items:center;gap:.63em;margin:.58em 0 .25em;
+ color:var(--ink);font:400 1.55em/1.37 var(--brush);letter-spacing:.08em
+}
+#od-page .loom-title:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--goldLine),transparent)}
+#od-page #robes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.42em;margin:0}
+#od-page #robes button{font-weight:600;letter-spacing:.06em;white-space:nowrap;gap:.49em;padding:.42em .43em}
+#od-page #robes button i{
+ width:1.56em;height:2.06em;flex:none;
+ background:linear-gradient(112deg,var(--loom-dusk),var(--loom-day) 48%,var(--loom-dusk) 90%);
+ border:1px solid #ae814a;clip-path:polygon(0 0,100% 0,100% 100%,52% 81%,0 100%);
+ box-shadow:inset 0 .16em #e7ba76,inset .15em 0 #fff1a741,inset -.15em 0 #ffcc7545
+}
+#od-page.od-loom .od-footer{margin-top:.81em;padding-top:.77em}
+#od-page #loomAction{display:flex;align-items:center;gap:.45em;color:var(--sea);font-size:.992em}
+#od-page #loomAction .stamp{flex:none;width:1.33em;height:1.33em}
+#od-page #loomAction.denied{animation:loomNo .27s}
+@keyframes loomNo{26%{transform:translateX(.23em)}55%{transform:translateX(-.27em)}80%{transform:translateX(.13em)}}

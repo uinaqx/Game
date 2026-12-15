@@ -69,7 +69,7 @@ const SunShafts=(()=>{
  }
  // Quantize only the shadow projection. The cloud layer never follows the player.
  function shadowMatrix(w){
-  const wide=mode==='panorama',radius=wide?139:23.5,plane=wide?208:76;
+  const wide=!!isVista(),radius=wide?139:23.5,plane=wide?208:76;
   let centre=wide?plus(camera.p,mul(camF,105)):P.pos;
   const f=norm(mul(axis,-1)),r=norm(cross(f,[0,1,0])),u=cross(r,f);
   let m=view(centre,f,r,u),k=w/(2*radius);
@@ -82,7 +82,7 @@ const SunShafts=(()=>{
    if(landscape()){
     for(let i=0;i<lands.length;i++){
      let type=lands[i][6],fire=type==='fire'||type==='gate';
-     if(!fire&&(!['relic','flask'].includes(type)||quest?.taken.includes(i)))continue;
+     if(!fire&&(!['relic','flask','cache'].includes(type)||quest?.taken.includes(i)))continue;
      let pt=fire?camp(i):loot(i),d=rangeXZ(P.pos,pt);
      if(d>=24)continue;
      const pulsate=1+.052*sin(5.6*elapsed)+.027*sin(12.71*elapsed+i);
@@ -90,7 +90,7 @@ const SunShafts=(()=>{
      break
     }
    }
-   if(typeof camRig!=='undefined'&&camRig.flashAge>=0&&camRig.flashAge<.54){
+   if(inkPulse!==2&&typeof camRig!=='undefined'&&camRig.flashAge>=0&&camRig.flashAge<.54){
     heat=(subtleInk?.52:1)*exp(-camRig.flashAge*8.2);
     bounce=[...camRig.impactPos,heat];
    }
@@ -98,7 +98,7 @@ const SunShafts=(()=>{
   return {lamp,bounce}
  }
  function set(maps,lights){
-  f1('strength',gains[beamLevel]);
+  f1('strength',gains[beamLevel]*(1-.47*skyGrade[2]));
   f3('lightAxis',axis);
   let o=landscape()?lands[0]:[0,0,0];
   f2('cloudOrigin',o[0]-slope[0]*o[1],o[2]-slope[1]*o[1]);
@@ -120,7 +120,7 @@ const SunShafts=(()=>{
   gpu.drawArrays(gpu.POINTS,0,[1080,2370,3460][quality])
  }
  function composite(lights){
-  bind('scattering',air.c,6);f1('strength',gains[beamLevel]);f1('aerial',+(mode==='panorama'));
+  bind('scattering',air.c,6);f1('strength',gains[beamLevel]*(1-.47*skyGrade[2]));f1('aerial',+!!isVista());
   f3('lightAxis',axis);f3('emberTint',lights.lamp[3]<0?[.19,.78,1]:[1,.527,.129])
  }
  const lighting=`

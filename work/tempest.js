@@ -1,13 +1,19 @@
 // Special arts and the independent finishing gauge.
-let rain=null,ruptures=[],subtleInk=readValue('ashmoon.subtle')==='1';
+let rain=null,ruptures=[];
+// 0 and 1 preserve the old preference. Level 2 also suppresses the
+// screen-wide hit tint and parry flash while leaving danger cues visible.
+let inkPulse=Math.floor(setting('subtle',0,0,2)),subtleInk=inkPulse>0;
 const seaFoam=[.23,.94,1],whiteFire=[1,.93,.63],violet=[.5,.44,1];
 const forwardAt=a=>[-sin(a),0,-cos(a)],rightAt=a=>[cos(a),0,-sin(a)];
 const localPt=(p,a,x,y,z)=>[p[0]+x*cos(a)-z*sin(a),p[1]+y,p[2]-x*sin(a)-z*cos(a)];
 const between=(a,b,k)=>a.map((x,i)=>mix(x,b[i],k));
-function toggleInk(){subtleInk=!subtleInk;writeValue('ashmoon.subtle',subtleInk?'1':'0');optionsText()}
+function toggleInk(dir=1){
+ inkPulse=(inkPulse+3+dir)%3;subtleInk=inkPulse>0;
+ writeValue('ashmoon.subtle',String(inkPulse));optionsText()
+}
 function chargeQ(n){
  if(rain||roaming()||mode!=='play')return;
- let before=P.q;P.q=min(100,P.q+n);
+ let before=P.q;P.q=min(100,P.q+n*(jade(3)?1.24:1)*(seaCurse()===3?.5:1));
  if(before<100&&P.q===100){sfx('rest');burst(P.heart,whiteFire,18,.71)}
 }
 const specialTimes=[.203,.494,1.152];
@@ -180,16 +186,16 @@ function collapse(){
  let q=rain;if(q.hit)return;
  q.hit=true;
  let victims=enemies().filter(a=>rangeXZ(a.pos,q.mark)<7.5);
- let d=Math.round(396*(1+(quest?.power||hunt?.owner?.power||0)*.105)*(bonus.includes('might')?1.22:1)*(standard?1:1.24));
+ let d=Math.round(boostedPower(396)*(1+(quest?.power||hunt?.owner?.power||0)*.105)*(bonus.includes('might')?1.22:1)*(standard?1:1.24));
  for(let a of victims)against(a,()=>{
-  B.hp=max(0,B.hp-d);B.hit=1;stats.hits++;B.trail=[];B.next='';
+  B.hp=max(0,B.hp-d);scoredHit(B,d);B.hit=1;stats.hits++;B.trail=[];B.next='';
   if(B.hp===0)defeat(B);else{
    act(B,'hurt',.61);B.wait=.061;B.post=0;checkBoss()
   }
  });
  if(!B.hp&&!closing)focusEnemy(enemies()[0]);
  shake=.178;freeze=0;flash=0;sigils=[];quake(q.mark,7.54,whiteFire);quake(q.mark,5.29,seaFoam);
- stats.finals=(stats.finals||0)+1
+ stats.finals=(stats.finals||0)+1;award('torrent')
 }
 function tickRain(dt){
  let q=rain,prev=q.t,t=q.t+=dt;
@@ -248,9 +254,9 @@ function rainCamera(){
   aim=between(focus,plus(mark,[0,1.64,0]),.41);fov=.614;roll=-.24+.25*u
  }else{
   let u=clamp((t-1.862)/1.23),shock=t>DROP?sin((t-DROP)*81)*exp(-(t-DROP)*13):0;
-  eye=localPt(end,y,1.47+1.26*u,.91+.5*u+shock*.163,3.53+.73*u);
+  eye=localPt(end,y,1.47+1.26*u,.91+.5*u+shock*.163*shakes,3.53+.73*u);
   aim=localPt(end,y,-.21,1.38+sin(PI*u)*.42+.693*(1-smooth((t-2.23)/.251)),-1.26);
-  fov=.529+.038*u+.037*shock+.068*(1-smooth((t-2.23)/.241));roll=.027*shock
+  fov=.529+.038*u+.037*shock*shakes+.068*(1-smooth((t-2.23)/.241));roll=.027*shock
  }
  camera=look(eye,aim,fov,roll);
  if(t>2.97&&!closing){

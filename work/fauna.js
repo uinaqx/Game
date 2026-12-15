@@ -1,5 +1,5 @@
 // The two sovereigns use the same combat clock and parry rules as knights.
-const beast=a=>a&&(a.skin==='hart'||a.skin==='wyrm'||a.skin==='abyss');
+const beast=a=>a&&(a.skin==='hart'||a.skin==='wyrm'||a.skin==='abyss'||!!kinOf(a));
 const wildOrders={
  hart:['gallop','crown','frozen','prong','crown','gallop','hooves','prong'],
  wyrm:['swoop','fang','cinders','talon','updraft','fang','swoop','cinders']
@@ -12,6 +12,7 @@ Object.assign(acts,{
  talon:[.823,.581,23,4.017,1.94,1.51],updraft:[1.276,.921,34,4.972,3.2,.44]
 });
 function wildThreat(name){
+ if(kinOf(B))return kinThreat(name);
  if(B.skin==='abyss')return deepThreat(name);
  let o=B.pos,a=B.yaw;
  if(name==='frozen'||name==='cinders'){
@@ -32,6 +33,7 @@ function wildThreat(name){
  }
 }
 function poseBeast(a){
+ if(kinOf(a))return kinPose(a);
  if(a.skin==='abyss')return eyePose(a);
  const dr=a.skin==='wyrm',M=a.mats={},p=k=>meshes[a.skin+'_'+k].p;
  let action=a.act,q=action==='strike'?a.t/a.wind:0,k=a.type,pace=a.pace,t=elapsed;
@@ -76,6 +78,7 @@ function poseBeast(a){
  a.tip=xf(M.head,0,-.136,dr?-1.119:-.783);a.base=xf(M.neck,0,.54,-.627);a.heart=xf(M.head,0,.196,-.492)
 }
 function beastFX(a){
+ if(kinOf(a))return kinEffects(a);
  if(a.skin==='abyss')return eyeFX(a);
  let dr=a.skin==='wyrm',c=dr?[1,.259,.048]:[.327,.918,1],m=a.mats;
  let prep=a.act==='strike'&&!a.done?clamp(a.t/a.wind):0;
@@ -154,8 +157,9 @@ function wildArc(a){
 function perfectStep(){
  if(P.act==='roll'&&!P.dodgeCounted){stats.dodges++;P.dodgeCounted=true}
  if(P.act!=='roll'||P.t>=.224||P.awarded)return;
+ if(bonus.includes('haze')){P.st=100;chargeQ(12)}
  P.awarded=true;P.counter=.967;P.st=min(100,P.st+13);
- note((isPad?'R1':'左键')+'　·　回锋',.939);slow=.105;slowMax=.105;
+ note((isPad?'RB':'左键')+'　·　回锋',.939);slow=.105;slowMax=.105;
  empower(18);chargeQ(9);burst(P.heart,ice,16);wave(P.pos,seaFoam,1.867,.345)
 }
 arts.counter=[.186,.519,61,31,4.523,3.25,0,'storm',seaFoam];

@@ -9,7 +9,7 @@ function burst(p,c,n=33,power=1){
 }
 function wave(p,c,r=2,life=.48){rings.push({p:p.slice(),c,r,life,orig:life})}
 function motionFX(dt){
- heroStride(dt);
+ heroStride(dt);inkUpdates(dt);
  for(let s of sparks){
   s.life-=dt;s.v[1]-=dt*8;s.p=plus(s.p,mul(s.v,dt));
   if(s.p[1]<P.pos[1]+.024){s.v[1]*=-.37;s.p[1]=P.pos[1]+.028}
@@ -29,6 +29,7 @@ function rollPhase(a){
  return mix(a.rollStart,a.rollEnd,t+t*t-t*t*t)
 }
 function pose(a,record=true){
+ if(a.act==='omen'){eclipsePose(a);return}
  if(beast(a)){poseBeast(a);return}
  let me=a===P,boss=a.skin==='oracle',s=a.size,t=a.t,action=a.act,u=clamp(t/(a.dur||1)),pace=a.pace,step=a.step;
  let idle=sin(elapsed*2.36+(me?0:2)),stride=sin(step)*pace,walk=cos(step)*pace;
@@ -131,7 +132,8 @@ function effects(){
   let q=s.life/s.orig;
   quad(s.p,mul(s.v,.02*q),mul(camRight,s.size*.44),s.c,1.2*q);glow(s.p,s.size*5,s.c,q)
  }
- quakeFX();if(rain)rainFX();else elementalFX();
+ quakeFX();if(rain)rainFX();else{elementalFX();crestFX()}
+ if(hunt?.eclipse&&!rain)eclipseEffects();
  if(!rain)for(let o of sigils){
   let progress=1-o.life/o.orig,d=o.r,y=o.p[1]+.058;
   function f(i,b,h=0){return [o.p[0]+sin(i*TAU/64)*b,y+h,o.p[2]+cos(i*TAU/64)*b]}

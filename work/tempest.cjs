@@ -3,7 +3,7 @@ module.exports=async(p,shot)=>{
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.evaluate(()=>{window.requestAnimationFrame=()=>1});await p.waitForTimeout(120);
- await p.getByText('踏入王国',{exact:true}).click();
+ await p.getByText('踏入王国',{exact:true}).click();await p.keyboard.press('Escape');
  await p.evaluate(async()=>{
   await decoded;
   window.ck=(v,n)=>{if(!v)throw Error(n)};
