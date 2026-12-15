@@ -140,6 +140,8 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
 /*horizon*/
 /*compassRoute*/
 /*firstFightUI*/
+#mouseHint{position:absolute;left:50%;top:20%;transform:translateX(-50%);font:1.04em/1.64 var(--sans);letter-spacing:.08em;white-space:nowrap;color:#ffedc9;background:linear-gradient(90deg,transparent,#10222de6 12% 88%,transparent);padding:.38em 2.9em;pointer-events:none}
+body[data-pad="1"] #mouseHint{display:none}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="emblem" viewBox="0 0 240 86">
@@ -197,6 +199,7 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
   </div></div>
  </div>
  <div id="hud" hidden>
+  <div id="mouseHint" role="status" hidden>单击画面或按移动键锁定鼠标</div>
   <div id="strikeText"></div><div id="lessonTag" hidden></div><div id="chainDisplay"></div><div id="inkStrip" hidden></div><div id="enemyTags"></div><div id="health">
    <svg id="medal" viewBox="0 0 94 91" aria-hidden="true">
     <defs><linearGradient id="maskGilt" x1=".1" y1="0" x2=".4" y2="1"><stop stop-color="#ffefba"/><stop offset=".5" stop-color="#efb649"/><stop offset="1" stop-color="#95602b"/></linearGradient>
@@ -314,5 +317,6 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
 /*sightline*/
 /*flourish*/
 /*firstFight*/
+/*pointer*/
 /*main*/
 </script></body></html>

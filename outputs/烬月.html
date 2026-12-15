@@ -3935,6 +3935,8 @@ body[data-hud="0"] #wayfinder{top:9%}
  @keyframes inkLesson{from{opacity:.68;transform:translateX(.42em)}}
 }
 
+#mouseHint{position:absolute;left:50%;top:20%;transform:translateX(-50%);font:1.04em/1.64 var(--sans);letter-spacing:.08em;white-space:nowrap;color:#ffedc9;background:linear-gradient(90deg,transparent,#10222de6 12% 88%,transparent);padding:.38em 2.9em;pointer-events:none}
+body[data-pad="1"] #mouseHint{display:none}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="emblem" viewBox="0 0 240 86">
@@ -3992,6 +3994,7 @@ body[data-hud="0"] #wayfinder{top:9%}
   </div></div>
  </div>
  <div id="hud" hidden>
+  <div id="mouseHint" role="status" hidden>单击画面或按移动键锁定鼠标</div>
   <div id="strikeText"></div><div id="lessonTag" hidden></div><div id="chainDisplay"></div><div id="inkStrip" hidden></div><div id="enemyTags"></div><div id="health">
    <svg id="medal" viewBox="0 0 94 91" aria-hidden="true">
     <defs><linearGradient id="maskGilt" x1=".1" y1="0" x2=".4" y2="1"><stop stop-color="#ffefba"/><stop offset=".5" stop-color="#efb649"/><stop offset="1" stop-color="#95602b"/></linearGradient>
@@ -8604,7 +8607,7 @@ function renderHUD(){
  if(navTime<=0){navTime=.095;htmlIfChanged($('trailNames'),markers())}
  let action=nearby();$('interact').hidden=!action;
  if(action)htmlIfChanged($('interact'),key(isPad?'A':bound('KeyR'))+action);
- textIfChanged($('travel'),isPad?'左摇杆 移动　右摇杆 环视　视图键 舆图　↑ 引路　↓ 换式':['KeyW','KeyA','KeyS','KeyD'].map(bound).join('')+' 移动　 长按 '+bound('ShiftLeft')+' 疾行　 '+bound('KeyV')+' 锁定鼠标　 Tab 舆图　 '+bound('KeyN')+' 手记　 '+bound('KeyT')+' 引路');
+ textIfChanged($('travel'),isPad?'左摇杆 移动　右摇杆 环视　视图键 舆图　↑ 引路　↓ 换式':['KeyW','KeyA','KeyS','KeyD'].map(bound).join('')+' 移动　 长按 '+bound('ShiftLeft')+' 疾行　 '+bound('KeyV')+' 锁定 / 释放鼠标　 Tab 舆图　 '+bound('KeyN')+' 手记　 '+bound('KeyT')+' 引路');
  $('hint').style.opacity=duel?(explainKeys?1:clamp(guideT)):0;
  if(duel&&guideT>0)textIfChanged($('hint'),playHints());
  if(enterTime>0&&roaming()){
@@ -12134,7 +12137,7 @@ function credits(){
   ['声音','中文对白使用 Kokoro-82M v1.1 中文模型与 sherpa-onnx 离线合成，经分角色调音与空间混响处理。配乐和新版动作音效由程序合成。'+(oldFX?'私测包包含九段原有参考录音，可在设置中切换音效组。':'' )],
   ['动作与字体','跑步动捕　CMU Graphics Lab Motion Capture Database · 09_01','The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.','字体　Barlow、Noto Sans CJK SC、Noto Serif CJK SC、Zhi Mang Xing、Ma Shan Zheng，均以 SIL Open Font License 1.1 授权。','引擎许可与素材说明详见随包的第三方声明。']
  ];
- folioHeader('万家灯火　·　'+(desk?'Windows x64':'离线版')+' 私测版 0.9.1');
+ folioHeader('万家灯火　·　'+(desk?'Windows x64':'离线版')+' 私测版 0.9.2');
  $('contents').innerHTML='<div class="folioTeam"><div class="sleeve">'+printImage('sun')+
  '<div><b>谢谢你来过</b><small>献给每一位在岸上等船的人。</small></div></div><div id="folioCredits">'+text.map(([h,...p])=>'<h3>'+h+'</h3>'+p.map(t=>'<p>'+t+'</p>').join('')).join('')+'</div></div>'
 }
@@ -14833,7 +14836,7 @@ addEventListener('wheel',e=>{if(mode==='photo')touchLens(Math.sign(e.deltaY)*.41
 const actions={
  KeyW:'前进',KeyS:'后退',KeyA:'左移',KeyD:'右移',KeyJ:'轻击',KeyK:'重击',Space:'格挡 / 弹反',ShiftLeft:'翻滚 / 疾行',
  KeyE:'切换流派',KeyQ:'飞瀑 / 终结技',KeyZ:'踏影 / 引川',KeyX:'潮生 / 落印',KeyC:'长夜尽 / 天河倒悬',
- KeyB:'切换目标',KeyT:'目标指引',KeyR:'交互 / 恢复',KeyN:'旅人手记',KeyO:'留影模式',KeyV:'鼠标锁定'
+ KeyB:'切换目标',KeyT:'目标指引',KeyR:'交互 / 恢复',KeyN:'旅人手记',KeyO:'留影模式',KeyV:'锁定 / 释放鼠标'
 };
 const spareKey=code=>/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft)$/.test(code)&&!['KeyF','KeyM','KeyH','KeyG','KeyP'].includes(code);
 const controls=Object.keys(actions);
@@ -15207,7 +15210,7 @@ function manualPanel(){
   detail=list([['接续轻击',K('KeyJ'),'RB'],['蓄力 / 破势',K('KeyK'),'方向左'],['极限闪避',K('ShiftLeft'),'B'],['换式 / 合流',K('KeyE'),'方向下']])+
     kataGuide().replaceAll('<br>','</p><p>')+paragraph('练习','在主菜单的习武场挑战进阶课。自由对练会恢复生命和能量。')
  }else{
-  detail=list([['锁定鼠标',K('KeyV'),'—'],['留影',K('KeyO'),'暂停菜单'],['暂停游戏','Esc / P','菜单键'],
+  detail=list([['锁定 / 释放鼠标',K('KeyV'),'—'],['留影',K('KeyO'),'暂停菜单'],['暂停游戏','Esc / P','菜单键'],
    ['全屏 / 静音','F / M','设置'],['前进一句','空格 / →','A'],['跳过过场','Esc / S','B']])+
    paragraph('操作提示','探索、战斗或飞行时，按住 '+key('F1')+' 或手柄左摇杆（LS）查看。')+
    paragraph('留影','手记「寻踪」可标记岛屿。见「入镜」后保存，按 '+deviceKey('H','视图键')+' 隐藏界面。')+
@@ -18379,6 +18382,94 @@ function paintFirstFight(){
  if(field.hidden)field.hidden=false
 }
 
+// Pointer capture is a browser permission, not a cursor style. Keep menu
+// transitions and asynchronous lock results in sync, including after a movie.
+const gameMouse=(()=>{
+ let enabled=true,held=false,pending=false,releasing=false;
+ let resumeAfter=0,resumeTimer=0;
+ const hint=$('mouseHint');
+ const locked=()=>document.pointerLockElement===canvas;
+ const playing=()=>window.ready&&mode==='play'&&!document.hidden&&document.hasFocus()&&!padBlur;
+ const cursor=hide=>{document.body.style.cursor=hide?'none':'default'};
+ function release(){
+  clearTimeout(resumeTimer);resumeTimer=0;
+  held=false;hint.hidden=true;cursor(false);
+  if(locked()&&!releasing){
+   releasing=true;document.exitPointerLock()
+  }
+ }
+ function failed(){
+  if(!pending)return;
+  pending=false;
+  if(!playing()||!enabled||locked())return;
+  cursor(false);
+  // A film can finish long after the last gesture. The next click or
+  // movement key supplies a fresh gesture, without stealing menu input.
+  if(!hint.hidden){
+   // If the host refuses even a fresh gesture, leave attack buttons usable.
+   enabled=false;hint.hidden=true;
+   note('鼠标未锁定　·　方向键转向，按 '+bound('KeyV')+' 重试',2.8)
+  }else hint.hidden=isPad
+ }
+ function capture(){
+  if(!playing()||!enabled||isPad||pending||releasing||locked()||!canvas.requestPointerLock)return;
+  // On native Escape Chromium briefly disallows new requests. Only defer
+  // a capture after the player has explicitly returned from the pause menu.
+  const remaining=resumeAfter-performance.now();
+  if(remaining>0){
+   if(!resumeTimer)resumeTimer=setTimeout(()=>{resumeTimer=0;capture()},Math.ceil(remaining));
+   return
+  }
+  pending=true;
+  try{
+   // Some Chromium versions signal failures only via pointerlockerror.
+   canvas.requestPointerLock()?.catch(failed)
+  }catch{failed()}
+ }
+ function sync(){
+  if(mode==='menu')enabled=true;
+  if(!playing()||!enabled){release();return}
+  // A new journey first sets up the world and then enters its opening film.
+  // Wait until the final mode of this input has been selected before locking.
+  queueMicrotask(capture)
+ }
+ function toggle(){
+  if(locked()||pending||resumeTimer){
+   enabled=false;release();
+   note('鼠标已释放　·　按 '+bound('KeyV')+' 重新锁定',1.8)
+  }else{
+   enabled=true;capture()
+  }
+ }
+ document.addEventListener('pointerlockerror',failed);
+ document.addEventListener('pointerlockchange',()=>{
+  if(locked()){
+   pending=false;hint.hidden=true;
+   if(!playing()||!enabled){release();return}
+   held=true;cursor(true);
+   return
+  }
+  const lost=held;
+  held=false;releasing=false;cursor(false);
+  if(lost){
+   // Escape may be consumed by the browser. Never immediately recapture
+   // after a system unlock. A paused player can resume with a new gesture.
+   if(mode==='play'&&!closing){resumeAfter=performance.now()+1550;pauseToggle()}
+  }else if(playing()&&enabled)capture()
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   release();if(mode==='play'&&!closing)pauseToggle()
+  }
+ });
+ function mouseDown(){
+  const waiting=!hint.hidden;
+  capture();
+  return waiting
+ }
+ return {sync,capture,mouseDown,toggle,release,locked}
+})();
+
 const beamLabels=['关闭','柔和','标准','强烈'];
 let beamLevel=Number(readValue('ashmoon.shafts')??2);
 if(!Number.isInteger(beamLevel)||beamLevel<0||beamLevel>3)beamLevel=2;
@@ -18453,8 +18544,7 @@ function uiMode(){
  if(typeof uiSceneSound==='function')uiSceneSound(mode);
  pausedRender=false;mouseActive=false;mouseGuard=false;mouseCut=false;mouseHeavy=false;chainHeld=false;
  if(mode!=='play'){cutFx('rain');cutFx('sword')}
- if(mode!=='play'&&document.pointerLockElement)document.exitPointerLock();
- document.body.style.cursor=mode==='play'?'none':'default';
+ gameMouse.sync();
  $('home').hidden=mode!=='menu';$('hud').hidden=mode!=='play';$('modal').hidden=mode==='menu'||mode==='play';opts=[];
  $('horizon').hidden=mode!=='panorama';showAward();
  if(mode==='photo'){$('lens').hidden=false;$('modal').hidden=true;return}
@@ -18622,6 +18712,7 @@ addEventListener('keydown',e=>{
  if(mode==='atlas'&&chartKeys(n))return;
  if(mode==='tune'&&/^Digit[123]$/.test(n)){answerBell(Number(n[5])-1);return}
  if(n==='KeyN'&&quest&&['play','camp','pause'].includes(mode)&&!rain&&!closing){openBook();return}
+ if(mode==='play'&&(keyNames[n]||['KeyW','KeyA','KeyS','KeyD','KeyE','KeyR','KeyT','KeyB'].includes(n)))gameMouse.capture();
  if(mode==='play'||mode==='courierRace')keys[n]=true;
  if(n==='KeyH'&&['play','menu','panorama','settings'].includes(mode)){setBeam(beamLevel?0:lastBeam);return}
  if(mode==='panorama'){if(n==='Space'||n==='Enter')nextVista();else if(n==='Escape'||n==='Tab')overflight();return}
@@ -18630,11 +18721,7 @@ addEventListener('keydown',e=>{
  if(n==='KeyE'&&mode==='play'){changeStance();return}
  if(n==='KeyB'&&mode==='play'){cycleTarget();return}
  if(n==='KeyT'&&mode==='play'){toggleCompass();return}
- if(n==='KeyV'&&quest&&mode==='play'){
-  if(document.pointerLockElement)document.exitPointerLock();
-  else if(canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>note('请用方向键调整镜头'));
-  return
- }
+ if(n==='KeyV'&&mode==='play'){gameMouse.toggle();return}
  if(n==='Escape'||n==='KeyP'){navBack();return}
  if(mode==='play'){if(keyNames[n])push(keyNames[n]);return}
  if(n==='Tab')stepSelection(e.shiftKey?-1:1);
@@ -18644,7 +18731,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.code==='F1')showControls(false);keys[mode==='play'?gameCode(e.code):mode==='photo'?pageShortcut(e.code,'KeyO'):e.code]=false});
 addEventListener('mousemove',e=>{mouseActive=true;
  if(mode==='photo'&&e.buttons===1&&!lens.saving){lens.yaw-=e.movementX*.006; lens.pitch+=e.movementY*.004;applyPhoto();return}
- if(roaming()&&mode==='play'&&!isPad&&e.target===canvas){
+ if(roaming()&&mode==='play'&&!isPad&&e.target===canvas&&(gameMouse.locked()||!canvas.requestPointerLock)){
   if(e.movementX)P.crossingView=null;
   freeYaw-=clamp(e.movementX,-55,55)*.0041*lookSpeed;look=clamp(look-clamp(e.movementY,-50,50)*.0028*lookSpeed*(invertY?-1:1),-.72,.22)
  }
@@ -18652,7 +18739,17 @@ addEventListener('mousemove',e=>{mouseActive=true;
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointercancel',()=>{mouseCut=mouseGuard=mouseHeavy=chainHeld=false});
 addEventListener('pointerup',e=>{if(e.button===0)mouseCut=false;if(e.button===1)mouseGuard=false;if(e.button===2)mouseHeavy=false});
-addEventListener('pointerdown',e=>{if(!window.ready)return;audioStart();usePad(false);if(e.target===canvas&&mode==='play'){e.preventDefault();if(e.button===0)mouseCut=true;if(e.button===1)mouseGuard=true;if(e.button===2)mouseHeavy=true;if(e.button<=2)push(['light','guard','heavy'][e.button])}});
+addEventListener('pointerdown',e=>{
+ if(!window.ready)return;
+ audioStart();usePad(false);
+ if(e.target!==canvas||mode!=='play')return;
+ e.preventDefault();
+ if(e.pointerType==='mouse'&&gameMouse.mouseDown()&&e.button===0)return;
+ if(e.button===0)mouseCut=true;
+ if(e.button===1)mouseGuard=true;
+ if(e.button===2)mouseHeavy=true;
+ if(e.button<=2)push(['light','guard','heavy'][e.button])
+});
 let padOwner=null,padNeutral=false,padBlur=false;
 function clearPad(wait=false){
  if(prevButtons[10])showControls(false);
@@ -18660,7 +18757,7 @@ function clearPad(wait=false){
  padNeutral=wait
 }
 addEventListener('focus',()=>{padBlur=false});
-addEventListener('blur',()=>{padBlur=true;clearPad(padOwner!==null||padNeutral);showControls(false);keys={};mouseCut=mouseGuard=mouseHeavy=chainHeld=false;if(filmActive()&&!reel.paused)pauseReel();if(mode==='play'&&!closing)pauseToggle()});
+addEventListener('blur',()=>{padBlur=true;gameMouse.release();clearPad(padOwner!==null||padNeutral);showControls(false);keys={};mouseCut=mouseGuard=mouseHeavy=chainHeld=false;if(filmActive()&&!reel.paused)pauseReel();if(mode==='play'&&!closing)pauseToggle()});
 addEventListener('resize',()=>{pausedRender=false});
 const padId=p=>String(p.index??0)+'/'+(p.id||'');
 const downPad=b=>b.pressed||b.value>.479;

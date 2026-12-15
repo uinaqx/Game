@@ -72,8 +72,7 @@ function uiMode(){
  if(typeof uiSceneSound==='function')uiSceneSound(mode);
  pausedRender=false;mouseActive=false;mouseGuard=false;mouseCut=false;mouseHeavy=false;chainHeld=false;
  if(mode!=='play'){cutFx('rain');cutFx('sword')}
- if(mode!=='play'&&document.pointerLockElement)document.exitPointerLock();
- document.body.style.cursor=mode==='play'?'none':'default';
+ gameMouse.sync();
  $('home').hidden=mode!=='menu';$('hud').hidden=mode!=='play';$('modal').hidden=mode==='menu'||mode==='play';opts=[];
  $('horizon').hidden=mode!=='panorama';showAward();
  if(mode==='photo'){$('lens').hidden=false;$('modal').hidden=true;return}
@@ -241,6 +240,7 @@ addEventListener('keydown',e=>{
  if(mode==='atlas'&&chartKeys(n))return;
  if(mode==='tune'&&/^Digit[123]$/.test(n)){answerBell(Number(n[5])-1);return}
  if(n==='KeyN'&&quest&&['play','camp','pause'].includes(mode)&&!rain&&!closing){openBook();return}
+ if(mode==='play'&&(keyNames[n]||['KeyW','KeyA','KeyS','KeyD','KeyE','KeyR','KeyT','KeyB'].includes(n)))gameMouse.capture();
  if(mode==='play'||mode==='courierRace')keys[n]=true;
  if(n==='KeyH'&&['play','menu','panorama','settings'].includes(mode)){setBeam(beamLevel?0:lastBeam);return}
  if(mode==='panorama'){if(n==='Space'||n==='Enter')nextVista();else if(n==='Escape'||n==='Tab')overflight();return}
@@ -249,11 +249,7 @@ addEventListener('keydown',e=>{
  if(n==='KeyE'&&mode==='play'){changeStance();return}
  if(n==='KeyB'&&mode==='play'){cycleTarget();return}
  if(n==='KeyT'&&mode==='play'){toggleCompass();return}
- if(n==='KeyV'&&quest&&mode==='play'){
-  if(document.pointerLockElement)document.exitPointerLock();
-  else if(canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>note('请用方向键调整镜头'));
-  return
- }
+ if(n==='KeyV'&&mode==='play'){gameMouse.toggle();return}
  if(n==='Escape'||n==='KeyP'){navBack();return}
  if(mode==='play'){if(keyNames[n])push(keyNames[n]);return}
  if(n==='Tab')stepSelection(e.shiftKey?-1:1);
@@ -263,7 +259,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.code==='F1')showControls(false);keys[mode==='play'?gameCode(e.code):mode==='photo'?pageShortcut(e.code,'KeyO'):e.code]=false});
 addEventListener('mousemove',e=>{mouseActive=true;
  if(mode==='photo'&&e.buttons===1&&!lens.saving){lens.yaw-=e.movementX*.006; lens.pitch+=e.movementY*.004;applyPhoto();return}
- if(roaming()&&mode==='play'&&!isPad&&e.target===canvas){
+ if(roaming()&&mode==='play'&&!isPad&&e.target===canvas&&(gameMouse.locked()||!canvas.requestPointerLock)){
   if(e.movementX)P.crossingView=null;
   freeYaw-=clamp(e.movementX,-55,55)*.0041*lookSpeed;look=clamp(look-clamp(e.movementY,-50,50)*.0028*lookSpeed*(invertY?-1:1),-.72,.22)
  }
@@ -271,7 +267,17 @@ addEventListener('mousemove',e=>{mouseActive=true;
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointercancel',()=>{mouseCut=mouseGuard=mouseHeavy=chainHeld=false});
 addEventListener('pointerup',e=>{if(e.button===0)mouseCut=false;if(e.button===1)mouseGuard=false;if(e.button===2)mouseHeavy=false});
-addEventListener('pointerdown',e=>{if(!window.ready)return;audioStart();usePad(false);if(e.target===canvas&&mode==='play'){e.preventDefault();if(e.button===0)mouseCut=true;if(e.button===1)mouseGuard=true;if(e.button===2)mouseHeavy=true;if(e.button<=2)push(['light','guard','heavy'][e.button])}});
+addEventListener('pointerdown',e=>{
+ if(!window.ready)return;
+ audioStart();usePad(false);
+ if(e.target!==canvas||mode!=='play')return;
+ e.preventDefault();
+ if(e.pointerType==='mouse'&&gameMouse.mouseDown()&&e.button===0)return;
+ if(e.button===0)mouseCut=true;
+ if(e.button===1)mouseGuard=true;
+ if(e.button===2)mouseHeavy=true;
+ if(e.button<=2)push(['light','guard','heavy'][e.button])
+});
 let padOwner=null,padNeutral=false,padBlur=false;
 function clearPad(wait=false){
  if(prevButtons[10])showControls(false);
@@ -279,7 +285,7 @@ function clearPad(wait=false){
  padNeutral=wait
 }
 addEventListener('focus',()=>{padBlur=false});
-addEventListener('blur',()=>{padBlur=true;clearPad(padOwner!==null||padNeutral);showControls(false);keys={};mouseCut=mouseGuard=mouseHeavy=chainHeld=false;if(filmActive()&&!reel.paused)pauseReel();if(mode==='play'&&!closing)pauseToggle()});
+addEventListener('blur',()=>{padBlur=true;gameMouse.release();clearPad(padOwner!==null||padNeutral);showControls(false);keys={};mouseCut=mouseGuard=mouseHeavy=chainHeld=false;if(filmActive()&&!reel.paused)pauseReel();if(mode==='play'&&!closing)pauseToggle()});
 addEventListener('resize',()=>{pausedRender=false});
 const padId=p=>String(p.index??0)+'/'+(p.id||'');
 const downPad=b=>b.pressed||b.value>.479;

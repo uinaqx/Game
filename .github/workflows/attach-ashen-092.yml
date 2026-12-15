@@ -1,0 +1,31 @@
+# One public playtest, one fixed release ID. Never publish or replace an asset.
+name: Attach Ashen Moon 0.9.2 EXE
+on:
+  push:
+    branches: [ashen-moon-v0.9.2]
+    paths: ['outputs/AshenMoon.exe']
+permissions:
+  contents: write
+jobs:
+  upload:
+    if: github.repository == 'uinaqx/Game' && github.event.repository.private == false && startsWith(github.event.head_commit.message, 'Windows 0.9.2 | ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          lfs: false
+      - name: Verify the signed-in target, resolve LFS and attach the exact binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release="repos/$GITHUB_REPOSITORY/releases/483181439"
+          gh api "$release" | jq -e '.draft and .prerelease and .tag_name=="v0.9.2-playtest" and (.assets|length)==0'
+          git lfs pull --include="outputs/AshenMoon.exe" --exclude=""
+          cd outputs
+          grep -E '^[0-9a-f]{64}  AshenMoon\.exe$' Windows.sha256 > AshenMoon.exe.sha256
+          sha256sum --check AshenMoon.exe.sha256
+          test "$(stat -c%s AshenMoon.exe)" -gt 100000000
+          gh release upload v0.9.2-playtest AshenMoon.exe AshenMoon.exe.sha256 --repo "$GITHUB_REPOSITORY"
+          gh api "$release" | jq -e --arg digest "sha256:$(cut -d' ' -f1 AshenMoon.exe.sha256)" 'any(.assets[]; .name=="AshenMoon.exe" and .state=="uploaded" and .digest==$digest)'

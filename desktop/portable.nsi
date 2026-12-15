@@ -15,8 +15,8 @@ XPStyle on
 ShowInstDetails nevershow
 AutoCloseWindow true
 AllowSkipFiles off
-VIProductVersion "0.9.1.0"
-VIAddVersionKey /LANG=2052 "FileVersion" "0.9.1"
+VIProductVersion "0.9.2.0"
+VIAddVersionKey /LANG=2052 "FileVersion" "0.9.2"
 VIAddVersionKey /LANG=2052 "ProductName" "烬月 · 墨海绘卷"
 VIAddVersionKey /LANG=2052 "FileDescription" "烬月 · 万家灯火  |  便携版"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "See included engine and font notices."

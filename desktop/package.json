@@ -1,6 +1,6 @@
 {
   "name": "ashen-moon-distribution",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "Offline desktop packaging for 烬月 · 墨海绘卷",
   "scripts": {

@@ -35,7 +35,7 @@ module.exports=async page=>withStandardPad(page,async()=>{
 
   toMenu();page('help');tap(4);
   const rows=[...document.querySelectorAll('.manualKeys [role="row"]')];
-  const lock=rows.find(b=>b.firstElementChild?.textContent==='锁定鼠标');
+  const lock=rows.find(b=>b.firstElementChild?.textContent==='锁定 / 释放鼠标');
   check(lock&&!lock.lastElementChild.textContent.includes('右摇杆'),'Right stick mislabeled as pointer lock');
 
   // Use a replay so A+B cannot accidentally pass because there was a saved journey.

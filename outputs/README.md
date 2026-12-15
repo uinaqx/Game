@@ -1,12 +1,14 @@
 # 烬月 · 墨海绘卷　万家灯火
 
-**0.9.1 私人试玩版**　·　Windows x64 和桌面浏览器　·　单人离线
+**0.9.2 试玩版**　·　Windows x64 和桌面浏览器　·　单人离线
 
-[前往 GitHub Release 下载 AshenMoon.exe](https://github.com/uinaqx/Game/releases/tag/v0.9.1-playtest)
+[前往 GitHub Release 下载 AshenMoon.exe](https://github.com/uinaqx/Game/releases/tag/v0.9.2-playtest)
+
+探索和战斗时自动锁定鼠标，按 **V** 临时释放或重新锁定。暂停、打开舆图或留影时可自由使用光标。若浏览器需要一次用户操作，单击画面即可。
 
 按 **T** 显示任务和下一站，**E** 切换听潮和写意。左右键分别轻击、重击，也可用数字 1、2。**Q** 在一至两段时消耗一段发动飞瀑，三段全满时发动万剑归潮。首次遇敌时有分步引导，可暂停跳过或重看。在游戏设置中可切换漫画和写实风格。
 
-登录有权访问此仓库的 GitHub 账号，点下表中的文件，再点右上角的下载图标 **Download raw file**。只需选一种版本。
+点下表中的文件，再点右上角的下载图标 **Download raw file**。只需选一种版本。
 
 | 选择 | 默认私测版 | 去除旧录音版 | 打开方式 |
 | --- | --- | --- | --- |
@@ -16,7 +18,7 @@
 
 Windows 构建未签名。两套 Windows 版共用本机存档，浏览器存档可以通过游戏内的旅程备份迁移。默认版与源工程保留原项目九段第三方录音，仅用于私人试玩。
 
-![0.9.1 断桥初战与三段能量](AshenMoon-Guide.jpg)
+![断桥初战与三段能量](AshenMoon-Guide.jpg)
 
 ## 工程与资料
 
@@ -26,9 +28,9 @@ Windows 构建未签名。两套 Windows 版共用本机存档，浏览器存档
 
 ```sh
 git lfs install
-git clone --single-branch --branch ashen-moon-v0.9.1 https://github.com/uinaqx/Game.git
+git clone --single-branch --branch ashen-moon-v0.9.2 https://github.com/uinaqx/Game.git
 cd Game
 git lfs pull
 ```
 
-在 Windows 下载目录打开 PowerShell，运行 `Get-FileHash .\AshenMoon.exe -Algorithm SHA256`，将结果与清单中对应路径的值核对。若已拉取完整分支，可在 Git Bash 中运行 `cd outputs && sha256sum -c SHA256SUMS.txt` 校验所有 28 项。
+在 Windows 下载目录打开 PowerShell，运行 `Get-FileHash .\AshenMoon.exe -Algorithm SHA256`，将结果与清单中对应路径的值核对。若已拉取完整分支，可在 Git Bash 中运行 `cd outputs && sha256sum -c SHA256SUMS.txt` 校验所有 31 项。
