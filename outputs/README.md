@@ -1,6 +1,10 @@
 # 烬月 · 墨海绘卷　万家灯火
 
-**0.9.0 私人试玩版**　·　Windows x64 和桌面浏览器　·　单人离线
+**0.9.1 私人试玩版**　·　Windows x64 和桌面浏览器　·　单人离线
+
+[前往 GitHub Release 下载 AshenMoon.exe](https://github.com/uinaqx/Game/releases/tag/v0.9.1-playtest)
+
+按 **T** 显示任务和下一站，**E** 切换听潮和写意。左右键分别轻击、重击，也可用数字 1、2。**Q** 在一至两段时消耗一段发动飞瀑，三段全满时发动万剑归潮。首次遇敌时有分步引导，可暂停跳过或重看。在游戏设置中可切换漫画和写实风格。
 
 登录有权访问此仓库的 GitHub 账号，点下表中的文件，再点右上角的下载图标 **Download raw file**。只需选一种版本。
 
@@ -12,7 +16,7 @@
 
 Windows 构建未签名。两套 Windows 版共用本机存档，浏览器存档可以通过游戏内的旅程备份迁移。默认版与源工程保留原项目九段第三方录音，仅用于私人试玩。
 
-![标题画面、落日岬、舆图和暂停菜单](AshenMoon-Interface.jpg)
+![0.9.1 断桥初战与三段能量](AshenMoon-Guide.jpg)
 
 ## 工程与资料
 
@@ -22,7 +26,7 @@ Windows 构建未签名。两套 Windows 版共用本机存档，浏览器存档
 
 ```sh
 git lfs install
-git clone --single-branch --branch ashen-moon-v0.9.0 https://github.com/uinaqx/Game.git
+git clone --single-branch --branch ashen-moon-v0.9.1 https://github.com/uinaqx/Game.git
 cd Game
 git lfs pull
 ```
