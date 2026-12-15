@@ -1,0 +1,40 @@
+烬月 · 墨海绘卷
+商店与游戏库美术样张
+
+这套图供私人试玩和版面预览。四幅商店图与游戏库封面分别排镜。
+场景取自游戏中的落日岬。归火者、天上驮城的鲸、朱月与石桥使用游戏本身的模型和着色器。
+题字、鸦印、云气、浪花与宣纸纹理由本作的美术脚本绘制。无第三方游戏截图或商店标记。
+
+一　商店图
+
+store/capsule-header.png      920 × 430      商店头图
+store/capsule-small.png       462 × 174      商店小图
+store/capsule-main.png       1232 × 706      商店主图
+store/capsule-vertical.png    748 × 896      商店竖图
+
+二　游戏库
+
+library/library-capsule.png   600 × 900      竖向封面
+library/library-hero.png     3840 × 1240     无字横幅
+library/library-logo.png     1280 × 720      透明标识，浅金题字
+
+横幅中央留出归火者的面部与朱月。试排时建议把独立标识置于左下，避免压在脸上。
+vector 中的两件 SVG 分别用浅金和墨色题字。字形已转为矢量轮廓，无须安装字体。
+
+三　校样
+
+proofs/contact-sheet.jpg 是全套缩略图，附两种小图显示尺寸。
+proofs/placement.jpg 为横幅与标识叠加示意。两张校样均不作商店成图使用。
+metrics.json 记录尺寸、透明区域、标识边界与各原图的 SHA-256。
+SHA256SUMS.txt 可用于检查解压后的文件是否完整。
+
+四　复核
+
+本次没有向平台提交素材。制作环境未能直接读取 Steamworks 公开规范页面。
+以上为本次制作采用的像素尺寸。正式使用前请按当时页面核对尺寸、裁切、标识留白与内容规则。
+https://partner.steamgames.com/doc/store/assets
+https://partner.steamgames.com/doc/store/assets/standard
+https://partner.steamgames.com/doc/store/assets/libraryassets
+https://partner.steamgames.com/doc/store/assets/rules
+
+标题字形由 Zhi Mang Xing 和 Ma Shan Zheng 绘制。相应许可文本附在 licenses 文件夹。

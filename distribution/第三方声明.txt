@@ -1,0 +1,47 @@
+烬月 · 墨海绘卷    /    私测构建的素材与工具说明
+
+本版供本地开发及私人试玩使用。没有进行对外分发、商店提交或第三方素材商业权利核验。
+游戏情节及人物属虚构。以下列明工程中可以核对的来源。
+
+声音
+
+标准私测构建保留随原工程提供、原作说明标为《绝区零》音效的九段 MP3 录音。
+原始文件位于 work/sound/，分别是 fx_confirm、fx_crush、fx_cue、fx_end、fx_ex、
+fx_hit、fx_shot、fx_slash 和 fx_spark。权利归各自权利人所有。设置中切换为
+「墨海新声」会改变播放的音效组。只有构建时使用 --original-only 才会从游戏包中
+排除这九段录音。这个开关不会清除工程源文件，也不会替其他素材取得授权。
+
+原作的《余潮》《逐猎》《蚀日加冕》及本次新增的曲目由脚本合成。新音效组使用
+程序生成的声音。语音用 Kokoro-82M v1.1 中文模型的内置说话人离线合成，在制作时
+进行分角色语速、音高、均衡和空间混响处理。无真人演员署名或实时语音生成。
+模型来源 https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+离线推理与模型转换包 https://github.com/k2-fsa/sherpa-onnx
+模型包随附许可证的副本见 licenses/Kokoro-model-Apache-2.0.txt。
+模型权重、推理引擎和语音词典均未装入可玩包。游戏只加载已渲染的录音。
+工程里保留早期 Windows 合成语音的制作文件，当前对白由 work/chapters/voices.txt
+和 work/voices 下的成品提供。
+
+动作
+
+CMU Graphics Lab Motion Capture Database · Subject 09 · Trial 01
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was
+created with funding from NSF EIA-0196217.
+骨架 https://mocap.cs.cmu.edu/subjects/09/09.asf
+动作 https://mocap.cs.cmu.edu/subjects/09/09_01.amc
+运行时使用本工程的步态重定向与脚步修正。原始数据位于工程的 motion 目录。
+
+字形
+
+Zhi Mang Xing、Ma Shan Zheng、Barlow、Noto Sans CJK SC 及 Noto Serif CJK SC 的字形经子集化、重命名并打包
+为 WOFF2，遵守 SIL Open Font License 1.1。版权页与授权文本位于 licenses 目录。
+字形来源 https://github.com/google/fonts 与 https://github.com/notofonts/noto-cjk
+
+桌面运行时与网格
+
+Windows 运行时采用 Electron 45.7.0。对应的 Electron MIT 许可和 Chromium 第三方
+声明随程序以 LICENSE 和 LICENSES.chromium.html 提供。
+https://github.com/electron/electron
+Blender 用于建模与离线导出，meshoptimizer 用于生成远景网格，NSIS 用于组装
+单文件便携包。工程使用的 meshoptimizer MIT 许可副本保存在 licenses 目录。
+https://github.com/zeux/meshoptimizer
+https://nsis.sourceforge.io

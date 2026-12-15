@@ -1,0 +1,62 @@
+#kataDisplay{
+ position:absolute;left:4.7vw;top:37.1%;font-size:min(1.04em,1.56vw,2.51vh);
+ pointer-events:none;--tone:#f2d095;letter-spacing:.047em
+}
+#kataDisplay>div{
+ display:grid;grid-template-columns:max-content auto;align-items:baseline;
+ gap:.36em .88em;min-width:12.4em;padding:.44em 1.03em .68em;
+ color:var(--tone);background:linear-gradient(100deg,#041720e6,#06172399 74%,transparent);
+ border-inline-start:2px solid var(--tone)
+}
+#kataDisplay>.jade{--tone:#95efc9}
+#kataDisplay>.cold{--tone:#ace8ff}
+#kataDisplay b{font:normal 1.55em var(--brush);white-space:nowrap}
+#kataDisplay span{font:normal .97em var(--serif);color:#ffefd3}
+#kataDisplay>div>div{grid-column:1/-1;height:.25em;background:#b6e6f243;position:relative}
+#kataDisplay em{
+ display:block;width:100%;height:100%;background:var(--tone);transform-origin:left;
+ transform:scaleX(var(--progress));box-shadow:0 0 .46em var(--tone)
+}
+#kataDisplay i{
+ position:absolute;top:-.19em;height:.63em;background:#f0ac3c9c;border-inline:1px solid #ffe197
+}
+#kataDisplay i+em{transform:none;width:.26em;height:.91em;position:absolute;top:-.33em;left:calc(100% * var(--progress));background:white}
+#kataDisplay .gold i{background:#ffd36f;box-shadow:0 0 .73em #fd9526}
+#kataDisplay .gold i+em{background:#172029;outline:1px solid #fff1cf}
+#sheet:has(#lessons){width:71em;max-width:94vw;font-size:min(1.31vw,2.09vh);padding-block:1em}
+#sheet:has(#lessons) .eyebrow{margin-bottom:.58em}
+#sheet:has(#lessons) .rule{margin:1em auto}
+#sheet:has(#lessons) h2{font-size:2.94em}
+#lessons{grid-template-columns:repeat(3,minmax(0,1fr));gap:.66em;margin:1.11em auto 1.41em}
+#lessons button{gap:.85em;padding:.84em .85em}
+#lessons b{line-height:1.16}
+#lessons button.advanced{border-color:#8ec8b645;background:linear-gradient(110deg,#38626561,#2f484b1f)}
+#lessons button.advanced b:before{content:'进阶';display:inline-block;margin-right:.85em;font:normal .56em var(--serif);color:var(--jade);vertical-align:.17em}
+#lessons button.learned b{color:#ffe2a1}
+#lessons button.advanced.sel,#lessons button.advanced:hover{border-color:#9df3d0;background:#285b5391}
+#lessons .stamp{flex-shrink:0;width:2.46em;height:2.46em}
+#lessons .advanced .stamp{color:var(--jade)}
+#lessons small{min-height:3.1em;line-height:1.56em}
+#freeLab{gap:.79em}
+#freeLab h3{margin-inline-end:.27em}
+#sheet .labNote{margin-bottom:.66em}
+.labButtons{display:flex;justify-content:center}
+#sheet .labButtons .menuBtn{width:13em;margin:.24em .18em;font-size:1.13em}
+/* Ink belongs with the action readout. Keep it clear of long enemy names. */
+#inkStrip{
+ left:4.7vw;top:47.7%;bottom:auto;transform:none;letter-spacing:.118em;
+ background:linear-gradient(90deg,#061923dc 0 65%,transparent);padding:.41em 1.16em .41em .95em;
+ border-left:2px solid var(--jade);font-size:min(1.09em,1.63vw,2.57vh)
+}
+@media(max-width:880px){
+ #lessonTag{font-size:min(1.58vw,2.57vh);max-width:20em}
+ #chainDisplay{font-size:min(2.84vw,4.4vh);top:30.7%}
+ #kataDisplay{top:38.5%}
+}
+
+@media(max-height:420px){
+ #chainDisplay{top:34%;font-size:3.81vh}
+ #kataDisplay{top:40%}
+ #inkStrip{top:51.2%}
+ #lessonTag{top:13.2%}
+}

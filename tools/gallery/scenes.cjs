@@ -1,0 +1,19 @@
+// Keep the filename stem stable to support selective high resolution retakes.
+module.exports={
+ '01-Cape':['walk',0,[0,6.4],0,.006,0],
+ '02-Cloud-Whale':['reel','arrival',4,.227,.14],
+ '03-Frost-Hart':['duel',4,7.81,-.687,'frozen',50,'special',74],
+ '04-Atlas':['atlas',4,0],
+ '05-Autumn':['wild',2,3.104,[.149,1.081,.111],.347,-.113,3.982,.414],
+ '06-Wyrm':['duel',8,5.2,.29,'cinders',2,'dawn',43],
+ '07-Lanterns':['photo',16,2,[1.54,1.323,-4.546],[-.07,1.188,-.07],.367,1.219],
+ '08-Night-Market':['walk',31,[-3.51,-6.23],-.128,.084,35,0,.85,1.12,'SD'],
+ '09-Celadon':['walk',25,[1.32,8.3],-.17,.008,39,1,.87,8.97],
+ '10-Vixen':['duel',27,7.8,.12,'foxLeap',71,'guard',42],
+ '11-High-Tide':['duel',20,7.78,.18,'tuning',2,'ultimate',169,0,100],
+ '12-Firebird':['duel',30,9.6,.625,'skyDive',37,'ultimate',203,0,100],
+ '13-Courier':['fly',8,9,15],
+ '14-Library':['walk',38,[-1.31,6.91],-.32,.15,31],
+ '15-Ferry':['wild',7,2.426,[.563,.084,1.711],-.77,-.202,5.871,.374],
+ '16-Window':['book',0],
+}

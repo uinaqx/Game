@@ -1,0 +1,16 @@
+{
+  "name": "ashen-moon-distribution",
+  "version": "0.9.1",
+  "private": true,
+  "description": "Offline desktop packaging for 烬月 · 墨海绘卷",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "meshoptimizer": "1.3.0",
+    "resedit": "3.1.1",
+    "sharp": "0.34.5"
+  }
+}

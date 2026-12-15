@@ -108,7 +108,7 @@ function decodeMesh(packed, count, trees) {
 }
 
 function compactPage(page, packedBase64, count, trees) {
-  const source = "const raw=Uint8Array.from(atob(DATA),c=>c.charCodeAt(0)),out=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();";
+  const source = "const raw=await assetBytes(DATA),out=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();";
   if (!page.includes(source)) throw Error('Expected the standard build from work/build.py');
   const decoder = decodeMesh.toString().replace(/\r\n/g, '\n');
   const line = 'const raw = typeof Uint8Array.fromBase64 === "function" ? Uint8Array.fromBase64(DATA) : Uint8Array.from(atob(DATA), c => c.charCodeAt(0));\n' +
@@ -117,7 +117,8 @@ function compactPage(page, packedBase64, count, trees) {
              .replace(source, () => decoder + '\n ' + line);
 }
 
-const file = new URL('../outputs/烬月.html', import.meta.url);
+const file = process.argv[2] || new URL('../outputs/烬月.html', import.meta.url);
+const destination = process.argv[3] || file;
 const page = readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 const match = page.match(/const DATA="([A-Za-z0-9+/=]+)"/);
 if (!match || !page.includes("new DecompressionStream('gzip')")) {
@@ -129,5 +130,5 @@ if (!input.equals(Buffer.from(decodeMesh(packed, count, trees)))) {
   throw Error('Mesh failed the lossless round-trip check.');
 }
 const result = compactPage(page, Buffer.from(packed).toString('base64'), count, trees);
-writeFileSync(file, result, 'utf8');
+writeFileSync(destination, result, 'utf8');
 console.log('Repacked', count, 'vertices into', Buffer.byteLength(result), 'bytes of HTML.');

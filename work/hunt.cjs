@@ -5,7 +5,7 @@ module.exports=async(p,shot)=>{
  await shot('home');
  await p.getByText('雾海猎场',{exact:true}).click();
  await p.evaluate(()=>{window.first=readValue(saveKey);window.second=readValue(kingKey);render()});await shot('shelf');
- await p.locator('#tides button').last().click();
+ await p.locator('#tides button').nth(3).click();
  await p.evaluate(async()=>{await decoded;check(Object.keys(samples).filter(k=>k.startsWith('fx_')).length===9,'all recordings');opening=0;B.wait=10;cameraStep(0,true);P.pos[2]=2.8;sim(.39)});
  await shot('watcher');
  await p.evaluate(()=>{B.hp=B.maxhp*.44;checkBoss();sim(1.756)});await shot('watcher2');
@@ -13,7 +13,7 @@ module.exports=async(p,shot)=>{
  await p.keyboard.press('Escape');await p.keyboard.press('Escape');
  await p.evaluate(()=>{
   check(mode==='menu'&&first===readValue(saveKey)&&second===readValue(kingKey),'independent encounters');
-  for(let i=0;i<4;i++){
+  for(let i=0;i<huntBook.length;i++){
    startHunt(i);sim(2.5);pauseToggle();check(mode==='pause','pause');retryHunt();
    P.hp=0;vanish(P);sim(3.3);check(mode==='report'&&!hunt.won,'defeat');huntReturn();backPage();
   }
@@ -30,6 +30,6 @@ module.exports=async(p,shot)=>{
   toMenu();openKing(true);P.hp=11;P.pos[0]=5;push('heal');sim(.77);check(P.hp===78,'persist +16');toMenu();
   page('settings');render()
  });await shot('settings');
- console.log('9 decoded recordings. 4 hunt retries, isolated saves, defeat, campaign unlock, single award, persistence and healing passed.');
+ console.log('9 decoded recordings. 10 hunt retries, isolated saves, defeat, campaign unlock, single award, persistence and healing passed.');
  if(err.length)throw Error(err.join(' / '))
 }

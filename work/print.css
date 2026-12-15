@@ -1,33 +1,4 @@
-
-/* 刊首 · ink black, unbleached paper and vermilion */
-body{--paper:#fff3d6;--red:#e63924;--ink:#101923;--brush:"STXingkai","华文行楷","KaiTi",var(--serif)}
-#home{isolation:isolate;text-shadow:none;background:linear-gradient(0deg,rgba(10,18,26,.76),transparent 16%);overflow:hidden}
-#home:before,#home:after{content:"";position:absolute;inset:-1% auto -1% -1%;pointer-events:none;width:45%;background:var(--ink);z-index:-1;
- clip-path:polygon(0 0,100% 0,88% 6%,95% 3%,78% 15%,91% 8%,81% 16%,94% 11%,79% 22%,83% 21%,73% 32%,86% 22%,75% 34%,81% 31%,74% 38%,78% 37%,72% 46%,79% 40%,72% 51%,75% 49%,68% 61%,78% 52%,67% 66%,72% 64%,63% 77%,77% 62%,68% 75%,73% 70%,64% 83%,67% 81%,56% 97%,66% 88%,60% 96%,62% 96%,57% 100%,0% 100%)}
-#home:before{background:linear-gradient(150deg,#25374690,#0c171ce8),radial-gradient(#405764 23%,#121f30 30%) 0 0/5px 5px}
-#home:after{background:repeating-linear-gradient(129deg,#142732b0 0 2px,transparent 3px 4px,#111f2b8a 6px 8px,transparent 9px 16px),radial-gradient(#16263199 21%,transparent 29%) 0 0/6px 6px;transform:translate(5%,1%);z-index:-2}
-#home #title{left:2.6vw;top:46.7%;width:25.8vw;transform:translateY(-50%);align-items:center}
-#home .crest{display:none}
-#title h1{position:relative;width:max-content;font-family:var(--brush);font-size:min(13.7vw,22vh);font-weight:400;line-height:1;letter-spacing:-.093em;text-indent:-.089em;margin:0 0 .09em;color:var(--paper);-webkit-text-stroke:.018em;text-shadow:.023em .031em #09141f,.043em .038em #be2a1a;transform:skew(-7deg) rotate(-6deg)}
-#title h1:before{content:"";position:absolute;z-index:-1;top:12%;right:-4%;height:92%;aspect-ratio:1;transform:skew(7deg);border-radius:50%;background:repeating-linear-gradient(176deg,#f44625 0 16px,#df321c 17px 19px);outline:.015em solid #da321c;outline-offset:.025em}
-#home .eng{display:flex;align-items:center;justify-content:center;gap:1.04em;color:#ffe4b3;font:600 min(1.53vw,2.75vh) var(--serif);transform:rotate(-3deg);letter-spacing:.35em;text-indent:.35em;white-space:nowrap;margin:0 auto}
-#home .eng:before,#home .eng:after{content:"";width:1.784em;height:1.5px;background:currentColor;transform:skew(-44deg)}
-#home .eng:after{margin-left:-.35em}
-#title .rule{display:none}
-#menu{margin-top:min(5.8vh,3.25vw);gap:min(.66vh,.44vw);min-width:80%;width:80%;margin-left:-1.7vw}
-#home #title #menu button{font:600 min(1.615vw,3.05vh) var(--serif);padding:.31em 1.07em .34em;line-height:1.42;color:#fff2da;letter-spacing:.21em;text-indent:.21em;text-align:center;transform:rotate(-2deg);isolation:isolate;filter:none}
-#home #menu button:hover,#home #menu button.sel{background:none;color:white}
-#home #menu button:before{content:"";position:absolute;inset:0;width:100%;height:auto;transform:none;background:var(--red);z-index:-1;color:white;clip-path:polygon(0 12%,21% 8%,10% 3%,63% 3%,94% 0,89% 8%,100% 6%,94% 22%,99% 16%,92% 47%,95% 42%,88% 80%,100% 79%,86% 88%,91% 90%,65% 95%,84% 98%,14% 95%,3% 100%,8% 82%,0 88%,9% 41%,5% 45%,13% 18%);opacity:0;transition:opacity .12s}
-#home #menu button:hover:before,#home #menu button.sel:before{opacity:1}
-#home #menu button.sel:after,#home #menu button:hover:after{content:"";position:absolute;top:50%;left:15%;width:.92em;height:1.14em;background:#ffe49f;box-shadow:none;clip-path:polygon(50% 0,61% 40%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 40%);transform:translateY(-50%)}
-#home .bottom{bottom:4.4%;left:3.7%;font-size:min(1vw,1.86vh);color:#fff4dc;text-shadow:0 1px 3px black}
-#home .bottom div{background:#111b25e0;transform:skew(-10deg);padding:.4em 1.2em}
-#home .bottom div button{transform:skew(10deg)}
-kbd{border-radius:0;border:1px solid #fff2c5bb;background:#111b25;color:var(--paper);box-shadow:0 1px #d6be95}
-#home kbd{color:var(--ink);font-weight:700;background:var(--paper);text-shadow:none}
-#loading{background:radial-gradient(#172637 18%,transparent 19%) 0 0/4px 4px,#101822;color:var(--paper)}
-#modal{background:linear-gradient(114deg,#06111ce8,#13202ad9),radial-gradient(#12222c 21%,transparent 23%) 0 0/5px 5px;backdrop-filter:blur(3px)}
-#sheet h2{font-family:var(--brush);font-size:min(4.9vw,8vh);text-shadow:2px 2px #cb3822;transform:rotate(-2deg)}
+/* Ink effects. */
 #hud{background:linear-gradient(180deg,#0813217d,transparent 20%,transparent 76%,#03081366)}
 .bar,#qRail{border:1px solid #ffe3b4;outline:2px solid #0c1017;box-shadow:2px 3px 0 #0d141d99;background:#132431}
 #pFill,#eFill{background:linear-gradient(180deg,#ff8d4a 0 18%,#ee3621 19% 74%,#a6121d 75%)}
@@ -43,9 +14,3 @@ kbd{border-radius:0;border:1px solid #fff2c5bb;background:#111b25;color:var(--pa
 #hint{background:#0d1a28d1;padding:.35em 1.1em}
 #health.charged #skillRead{color:#ffe4a2;text-shadow:none}
 #toast:not(:empty){background:linear-gradient(90deg,transparent,#071021c9 15% 85%,transparent);padding:.33em 1.51em}
-@media(max-aspect-ratio:13/10){
- #home #title{width:34vw;left:2%}#home:before,#home:after{width:58%}
- #home #title #menu button{font-size:2.2vw}#title h1{font-size:17vw}
- #home .bottom{font-size:1.34vw}#home .eng{font-size:2vw}
-}
-

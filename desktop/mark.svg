@@ -1,0 +1,14 @@
+<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="moon" x1=".4" x2=".8" y2="1"><stop stop-color="#ff6336"/><stop offset="1" stop-color="#ad1224"/></linearGradient>
+ <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fffad4"/><stop offset="1" stop-color="#edb060"/></linearGradient>
+</defs>
+<rect x="7" y="7" width="242" height="242" rx="57" fill="#0b1b28" stroke="#ddad62" stroke-width="6"/>
+<circle cx="128" cy="128" r="91" fill="url(#moon)"/>
+<path d="M53 86A85 85 0 1 1 160 209A88 88 0 0 0 53 86" fill="#ffeabb"/>
+<path d="M40 67L94 96L127 81L162 96L217 67L198 147L168 180L127 227L86 180L59 147Z" fill="#091925"/>
+<path fill="url(#gold)" d="M42 57L110 102L120 160L84 136L99 156L125 175L126 218L74 155ZM214 57L146 102L136 160L172 136L157 156L131 175L130 218L182 155Z"/>
+<path d="M57 86L108 124L112 142L71 120ZM199 86L148 124L144 142L185 120Z" fill="#1b2635"/>
+<path fill="#cf1c21" d="M76 122L100 133L106 141L86 134ZM180 122L156 133L150 141L170 134Z"/>
+<path d="M128 30L134 76L155 82L134 88L128 142L122 88L101 82L122 76Z" fill="#fff4c9"/>
+</svg>

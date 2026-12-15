@@ -1,0 +1,42 @@
+/* A brass needle on the same indigo cloth as the atlas. Its heading follows
+   the view, leaving the character and the central parry cues unobstructed. */
+#hud.guiding :is(#journey,#lessonTag){display:none}
+#hud.guiding #eclipseReadout{top:26%}
+#wayfinder{
+ position:absolute;top:4.25%;right:var(--edgeX);width:19.8em;max-width:26.7vw;
+ font:normal 1em/1.46 var(--sans);color:#fff2d1;letter-spacing:.034em;text-shadow:none;
+ padding:.93em 1.18em 1.05em 1.3em;isolation:isolate;pointer-events:none;
+ filter:drop-shadow(0 .23em .38em #00111c52);animation:floatGuide .21s var(--curve)
+}
+#wayfinder:before{
+ content:'';position:absolute;inset:0;z-index:-1;background:var(--cloth);clip-path:var(--torn);opacity:.94
+}
+#wayfinder:after{
+ content:'';position:absolute;inset:0 0 0 auto;z-index:-1;width:.56em;background:var(--cinnabar);
+ clip-path:polygon(25% 0,83% 6%,64% 15%,100% 11%,72% 74%,98% 66%,53% 100%,13% 93%,30% 77%,0 80%)
+}
+@keyframes floatGuide{from{transform:translateX(.8em);opacity:0}}
+#wayfinder header{display:flex;align-items:center;gap:.65em;white-space:nowrap}
+#routeLeaf{color:#fff2cc;background:var(--cinnabar);font:normal 1em/1.55 var(--brush);padding:0 .38em;letter-spacing:.08em}
+#routePlace,#routeStop{font:normal 1.42em/1.23 var(--brush);letter-spacing:.064em;color:#ffe2a3}
+#wayfinder header small{margin-left:auto;color:#f3e1c0;font-size:.87em}
+#view #hud #routeKeyCap{margin:0;font-size:1em;padding:0 .25em;min-width:1.35em}
+#routeOrder{margin-top:.4em;line-height:1.53;text-wrap:pretty}
+#wayfinder footer{position:relative;display:flex;align-items:center;gap:.9em;padding-top:.63em;margin-top:.62em}
+#wayfinder footer:before{
+ content:'';height:1px;position:absolute;inset:0 0 auto;
+ background:linear-gradient(90deg,#efd2938f,#efd29361 58%,transparent)
+}
+#wayfinder footer div{display:grid;gap:.11em}
+#wayfinder footer svg{width:3.24em;height:3.24em;color:#ffe19a;overflow:visible;flex:none}
+#routeStop{font-size:1.2em}
+#routeHeading{font:normal 1em/1.35 var(--digits),var(--sans);color:#ffefcd}
+#routeCheck,#wayfinder.arrived #routeNeedle,#wayfinder[data-mode="fight"] footer{display:none}
+#wayfinder.arrived #routeCheck{display:block}
+#wayfinder.arrived #routeStop{color:#9bedd1}
+body[data-hud="0"] #wayfinder{top:9%}
+@media(max-aspect-ratio:3/2){
+ #wayfinder{font-size:.91em;max-width:28.7vw}
+ #wayfinder header{gap:.38em}
+ #routePlace{font-size:1.29em}
+}

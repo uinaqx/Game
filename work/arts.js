@@ -39,7 +39,8 @@ function spline(keys,t){
  return A.map((x,i)=>x*v*v*(1+2*u)+B[i]*u*u*(1+2*v)+.82*u*v*(b-a)*(v*(B[i]-C[i])/(b-c)-u*(D[i]-x)/(d-a)))
 }
 function choreography(a){
- if(a===P&&(a.type==='sweep'||a.type==='surge'))return specialShape(a);
+ if(a===P&&a.kata)return kataShape(a);
+ if(a===P&&a.type==='surge')return specialShape(a);
  let t=a.t,w=a.wind,d=a.dur,name=resolvePose(a),from=(a.from||neutral).slice();
  if(a.type==='dawn'){
   const idx=a.swingIndex||0; name=chainHits[idx][1];let start=idx===0?0:chainHits[idx-1][0]+.06;
@@ -54,6 +55,7 @@ function choreography(a){
  let spin=swing?TAU*smooth((t-w*.13)/(.87*w)):0;
  if(large)v[12]=.8*sin(PI*clamp((t-w*.115)/(w*.885)));
  if(a.type==='dawn')v[12]*=.5;
+ if(a===P&&strokeNames[a.type])spin=shapeInk(a,t,w,d,v);
  if(a!==P&&a.type!=='slam'&&a.type!=='nova')v[12]*=.11;
  if(a.type==='vault')v[12]=2.22*sin(PI*clamp((t/w-.19)/.81));
  a.arcTime=t-w;a.stroke=name;
@@ -71,34 +73,38 @@ function attackFrame(a,clip){
  for(let i of [-1,1]){
   let r=i>0,k=r?'R':'L',p=meshes[a.skin+'_thigh'+k].p;
   let hip=xf(M.body,...p);
-  // Plant each boot on the stone. Solve the knee flexion from the animated hip-to-ankle span.
-  let off=xf(root,i*(.17+.104*abs(step)),-.865-rise-(r?.23:.4)*jump,-i*step*.63);
-  let rel=xf(ry(-a.yaw-spin),...sub(off,hip)).map(x=>x/s);
-  let len=clamp(hypot(...rel),.31,.802),knee=2*Math.acos(clamp(len/.803));
-  let flex=atan2(-rel[2],-rel[1])+.49*knee;
-  M['thigh'+k]=chain(move(...hip),ry(a.yaw+spin),scale(s),rz(atan2(rel[0],-rel[1])),rx(flex));
-  add('shin'+k,'thigh'+k,rx(-knee));add('foot'+k,'shin'+k,rx(knee-flex-.027),ry(-.19*i));
+  if(a===P&&a.kata)kataLeg(a,k,i,hip,step,jump,spin);
+  else{
+   // Plant each boot on the stone. Solve the knee flexion from the animated hip-to-ankle span.
+   let off=xf(root,i*(.17+.104*abs(step)),-.865-rise-(r?.23:.4)*jump,-i*step*.63);
+   let rel=xf(ry(-a.yaw-spin),...sub(off,hip)).map(x=>x/s);
+   let len=clamp(hypot(...rel),.31,.802),knee=2*Math.acos(clamp(len/.803));
+   let flex=atan2(-rel[2],-rel[1])+.49*knee;
+   M['thigh'+k]=chain(move(...hip),ry(a.yaw+spin),scale(s),rz(atan2(rel[0],-rel[1])),rx(flex));
+   add('shin'+k,'thigh'+k,rx(-knee));add('foot'+k,'shin'+k,rx(knee-flex-.027),ry(-.19*i));
+  }
   add('arm'+k,'body',rz(r?side:-.36-.37*abs(tw)),rx(r?arm:left));
   add('fore'+k,'arm'+k,rx(r?elbow:.49+.29*abs(lean)))
  }
  let hand=xf(M.foreR,0,-.293,0);
  M.blade=chain(move(...hand),ry(a.yaw+spin+by),rx(bp),rz(br),scale(s))
 }
-function empower(amount){P.fire=min(100,(P.fire||0)+amount)}
+function empower(amount){P.fire=min(100,(P.fire||0)+amount*(bonus.includes('paper')?1.3:1)*(seaCurse()===3?.5:1)*(jade(8)?1.35:1))}
 function startArt(type){
  const [w,d,damage,post,dl,reach,cost]=arts[type];
- let stamina=cost||type==='riposte'||type==='counter'?0:['heavy','split'].includes(type)?24:12;
+ let stamina=kataMoves[type]?.cost??(cost||type==='riposte'||type==='counter'?0:['heavy','split','knot','flareInk'].includes(type)?24:12);
  if(P.st<stamina){note('体力不足',.52);return}
  if(P.fire<cost){note('月华不足　·　命中或弹反可积攒',1.03);return}
  let from=P.curve||neutral;
  P.fire-=cost;spend(stamina);
  P.yaw=roaming()?P.yaw:face(P,B);
- act(P,'strike',d);P.scored=false;P.flight=0;
+ act(P,'strike',d);P.special=null;P.scored=false;P.flight=0;
  Object.assign(P,{type,from,wind:w,damage,break:post,lunge:dl,reach,swingIndex:0,arcTime:-w,stroke:resolvePose(P)});
+ skillSetup(type);kataBegin(type);
  if(type==='riposte'){speak('shout',false);P.inv=d;B.dur=max(B.dur,B.t+.62)}
  if(type==='blink'){P.inv=.21;wave(P.pos,ice,1.72);sfx('dash')}
  if(type==='dawn'){P.inv=d;slow=0;wave(P.pos,amber,3);speak('final',false);sfx('change')}
- if(cost){P.comboT=0;note(({blink:'踏 影',tide:'潮 生',dawn:'长 夜 尽'})[type],.64)}
+ if(cost){P.comboT=0;note(strokeNames[type]||({blink:'踏 影',tide:'潮 生',dawn:'长 夜 尽'})[type],.64)}
 }
 function strikeUpdate(dt,aim){
  let a=P,t=a.t,ult=a.type==='dawn',blink=a.type==='blink',idx=a.swingIndex;
@@ -120,6 +126,7 @@ function strikeUpdate(dt,aim){
  }
  if(!a.done&&t>=a.wind){
   a.done=true;
+  inkStartHit();
   let color=arts[a.type][8],big=['heavy','eclipse','tide'].includes(a.type)||ult&&idx===4;
   if(big||blink||ult)wave(a.pos,color,big?3.25:1.83,.37);
   if(a.type==='counter'){wave(a.pos,seaFoam,3.39,.35);burst(a.heart,seaFoam,19,.77)}
@@ -130,17 +137,17 @@ function strikeUpdate(dt,aim){
 }
 function slashFX(o){
  let isMe=o===P,style=isMe?arts[o.type]:null,t=o.t-o.wind;
- if(!style&&isMe||!isMe&&o.fade>.7)return;
+ if(!style&&isMe||!isMe&&o.fade>.7||o.type==='stillWater')return;
  let c=isMe?style[8]:o.unblock?ruby:o.color;
- let boost=isMe&&o.type==='surge',flat=isMe&&(o.type==='sweep'||boost&&o.swingIndex!==2);
+ let boost=isMe&&o.type==='surge',flat=boost&&o.swingIndex!==2;
  if(boost)c=[seaFoam,whiteFire,sunGold][o.swingIndex];
  if(t<-.112||t>.256)return;
  let total=(t+.112)/.368,alpha=sin(total*PI),s=o.size;
  let vertical=['lark','eclipse','lance'].includes(o.stroke),rev=['silk','storm'].includes(o.stroke)?-1:1;
- let broad=['wheel','storm','draw'].includes(o.stroke),ranged=o.type==='tide';
- let span=flat?(boost?5.79:3.74):broad?4.39:3.23,ang=o.yaw;
+ let broad=['wheel','storm','draw'].includes(o.stroke),ranged=o.type==='tide'||o.type==='imprint';
+ let span=flat?5.79:broad?4.39:3.23,ang=o.yaw;
  let head=smooth((t+.111)/.224)*span,tail=span*smooth((t+.049)/.297);
- let size=(flat?(boost?4.14:3.1):boost?3.38:ranged?3.78:broad?2.81:2.31)*s*(.95+total*.17);
+ let size=(flat?4.14:boost?3.38:ranged?3.78:broad?2.81:2.31)*s*(.95+total*.17);
  let advance=ranged?clamp((t+.105)*87,0,10):0;
  let center=plus(o.pos,[-sin(ang)*advance,1.14*s+(isMe?o.flight||0:0),-cos(ang)*advance]);
  let matx=chain(move(...center),ry(ang),rz(flat?rev*.069:vertical?(o.stroke==='lark'?1.14:-1.27):rev*(o.stroke==='storm'?.58:-.22)));

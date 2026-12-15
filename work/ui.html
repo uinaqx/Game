@@ -5,20 +5,9 @@
 *{box-sizing:border-box}body{margin:0;background:#05090f;color:#fff5db;overflow:hidden;user-select:none;font:16px "Microsoft YaHei",sans-serif;--gold:#e5be79;--light:#fff3d0;--f:clamp(13px,1.14vw,24px);--serif:"STKaiti","KaiTi","Songti SC","SimSun",serif}
 #scene,#view,#veil,#loading,#hud,#modal,#home{position:fixed;inset:0;width:100%;height:100%}
 #scene{touch-action:none}#view{pointer-events:none;font-size:var(--f);text-shadow:0 2px 5px #000a}button,input{pointer-events:auto;font:inherit;color:inherit;background:none;border:none;cursor:pointer;outline:0;transition:background .23s,color .23s,filter .21s,opacity .23s}button{padding:.53em 1em;letter-spacing:.16em;position:relative}button:focus-visible,button.sel,button:hover{color:#ffdea2;filter:drop-shadow(0 0 9px #ffbc5280)}
-[hidden]{display:none!important}#home{background:linear-gradient(90deg,#04101be8 0%,#081423ac 23%,#10162450 41%,transparent 60%),linear-gradient(0deg,#020912c7,transparent 23%,transparent 86%,#07111e4f)}
-#title{width:34vw;position:absolute;left:5.1%;top:48.2%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center}
-.crest{width:min(14.6vw,26vh);height:auto;display:block;color:var(--gold);filter:drop-shadow(0 0 12px #fcb33b54)}
-h1{font-family:var(--serif);font-size:min(11.6vw,20.9vh);font-weight:400;margin:-.04em 0 .025em;line-height:1.1;letter-spacing:.048em;white-space:nowrap;text-indent:.054em;color:#fff0c6;text-shadow:0 .03em .12em #020c15a6,0 0 .32em #f9cf7824;-webkit-text-stroke:.01em #fff1cd}
-.eng{font:500 min(1.224vw,2.254vh) Georgia,serif;letter-spacing:.556em;text-indent:.556em;color:#e8c989;white-space:nowrap}
+[hidden]{display:none!important}.crest{width:min(14.6vw,26vh);height:auto;display:block;color:var(--gold);filter:drop-shadow(0 0 12px #fcb33b54)}
 .rule{height:1px;width:82%;margin:1.397em auto;background:linear-gradient(90deg,transparent,#f8cb7d90 22%,#f5d087ba 50%,#f8cb7d90 78%,transparent);position:relative}
 .rule:before,.rule:after{content:"";position:absolute;left:50%;top:50%;width:.52em;height:.52em;border:1px solid #e9c581;transform:translate(-50%,-50%)rotate(45deg);background:#19232a}.rule:after{width:.21em;height:.21em;background:#ffdf9e;border:none}
-#menu{display:flex;flex-direction:column;min-width:82%;align-items:center;margin-top:.54em;gap:.39em}
-#menu button,.menuBtn{width:100%;font-family:var(--serif);font-size:min(1.78vw,3.44vh);letter-spacing:.26em;text-indent:.26em;line-height:1.38;padding:.32em 1em;color:#eee6d8;white-space:nowrap}
-#menu button.sel,#menu button:hover,.menuBtn.sel,.menuBtn:hover{background:linear-gradient(90deg,transparent,#e3ad522e,transparent);color:#ffdc98}
-#menu button.sel:before,#menu button.sel:after,.menuBtn.sel:before,.menuBtn.sel:after{content:'✦';position:absolute;left:16%;font-size:.65em;top:50%;transform:translateY(-50%);color:#ffda8d}
-#menu button.sel:after,.menuBtn.sel:after{left:auto;right:16%}
-.bottom{position:absolute;bottom:4.3vh;left:3.7vw;right:3.7vw;display:flex;align-items:center;justify-content:space-between;font-size:.89em;color:#e8e0cf;letter-spacing:.109em}
-.bottom div{display:flex;gap:1.5em;align-items:center}.bottom button{padding:.31em 0;letter-spacing:.119em}
 kbd{display:inline-block;font:500 .85em Georgia,"Microsoft YaHei",sans-serif;line-height:1.33;padding:.105em .41em;min-width:1.66em;text-align:center;border:1px solid #f2e5c66b;border-radius:.24em;color:#fff3d3;letter-spacing:0;margin-right:.42em;background:#0c171e54;vertical-align:.07em}
 #loading,#modal{display:grid;place-items:center;text-align:center;background:#070e17}
 #loading{z-index:9;letter-spacing:.223em;color:#e8cf98;font-size:1.06em}#loading .crest{margin:0 auto 1.2em;animation:breathe 1.65s infinite alternate}@keyframes breathe{to{opacity:.45}}
@@ -61,9 +50,7 @@ p{line-height:1.8;margin:.64em 0 1.12em;color:#e7dfce;letter-spacing:.058em}
 #tele.ready{color:#a4edff}#tele.gold{color:#ffe49b;text-shadow:0 0 .6em #ffa31d,0 1px 5px #000}#tele{top:14%;font:1.41em var(--serif);letter-spacing:.102em;background:linear-gradient(90deg,transparent,#100d10af,transparent);padding:.42em 2.5em}
 #pauseTag{position:absolute;right:3.1%;top:4.12%;font-size:.866em}
 #stats{display:flex;gap:2.6em;margin:1.51em auto 2.1em;justify-content:center}#stats b{display:block;font:2.19em Georgia;color:var(--gold);margin:.3em auto}
-@media (max-aspect-ratio: 13/10){#title{left:5%;width:40%}#menu button{font-size:2.412vw}#health{left:8vw}#hint{font-size:.7em}#sheet{font-size:1.362vw}#enemy{width:72%;left:14%}}
-#home .eng{font-family:var(--serif);font-size:min(1.75vw,3vh);letter-spacing:.57em}
-#title{top:47%}#title .rule{margin:1.06em auto}#menu{gap:.14em}#menu button{font-size:min(1.7vw,3.31vh);padding:.242em 1em}
+@media (max-aspect-ratio: 13/10){#health{left:8vw}#hint{font-size:.7em}#sheet{font-size:1.362vw}#enemy{width:72%;left:14%}}
 #meter{width:72%;height:.37em;margin-top:.38em}#energy{background:linear-gradient(90deg,#5897c1,#bdedff,#ffddb1)}
 #flask{margin-top:.93em}
 #journey,#moves,#speech,#travel,#interact,#trailNames{position:absolute;text-shadow:0 2px 5px black,0 0 12px #000}
@@ -101,7 +88,7 @@ p{line-height:1.8;margin:.64em 0 1.12em;color:#e7dfce;letter-spacing:.058em}
 #skillRead{margin-top:.63em;gap:.45em;font-size:.85em;color:#e6e1d0;letter-spacing:.083em}
 #skillRead b{font-weight:400}#skillRead em{font:1em Georgia;letter-spacing:.03em}
 #health.charged #skillRead{color:#ffe095;text-shadow:0 0 8px #ff982b,0 2px 5px #030407}
-#stamina:after{content:"";position:absolute;left:70%;top:-.19em;width:2px;height:.75em;box-shadow:0 0 5px #1d1f24;background:#fff2c6}
+
 #health.charged #sFill{background:linear-gradient(90deg,#539f8c,#a0d8a4 65%,#ffdc85 72%,#ffae47)}
 #health.charged #stamina{box-shadow:0 0 .7em #ffae4580}
 #flask{margin-top:.44em}
@@ -136,9 +123,23 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
 #tides svg{width:100%}
 #sheet:has(#tides){font-size:min(1.32vw,2.18vh);padding-block:1em}
 #sheet:has(#options){font-size:min(1.4vw,2.15vh)}
-#title:has(#menu button:nth-child(6)){top:48%}
-#title:has(#menu button:nth-child(6)) #menu button{font-size:min(1.64vw,3.06vh)}
 /*print*/
+/*folio*/
+/*kataCSS*/
+/*courierUI*/
+/*eclipseUI*/
+/*fieldguideUI*/
+/*daylight*/
+/*postAir*/
+/*odysseyAir*/
+/*atlasAir*/
+/*folioAir*/
+/*travelAir*/
+/*binding*/
+/*motionAir*/
+/*horizon*/
+/*compassRoute*/
+/*firstFightUI*/
 </style></head><body>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="emblem" viewBox="0 0 240 86">
@@ -151,20 +152,85 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
 </defs></svg>
 <canvas id="scene"></canvas>
 <div id="view">
- <div id="loading"><div><svg class="crest"><use href="#emblem"/></svg><span id="status">正 在 唤 醒 遗 迹</span></div></div>
+ <div id="loading"><div><svg class="crest"><use href="#emblem"/></svg><span id="status">正在唤醒遗迹</span><button id="retryRenderer" onclick="reenter()" hidden>重试</button></div></div>
+ <span id="performance" hidden></span>
  <div id="home" hidden>
+  <svg id="tidewood" aria-hidden="true" viewBox="0 0 504 166" preserveAspectRatio="xMinYMax meet">
+   <defs>
+    <g id="whitecap" fill="none" stroke="currentColor">
+     <path d="M-11 97C41 71 43 12 89 11Q119 10 120 36Q114 30 108 34Q95 13 79 36C73 44 91 57 100 39M90 31Q74 38 90 43M69 28Q38 73 8 84M69 35Q50 70 19 88M70 41Q53 78 24 91M32 95Q64 79 72 46M75 49Q64 83 39 96M78 53Q70 82 48 97M83 57Q71 89 56 97M88 61Q77 91 63 97"/>
+     <path d="M-19 91C48 47 28 23 70 6Q98 -6 121 12L117 6Q128 14 127 29Q120 17 112 23Q104 13 91 19Q79 13 67 19C26 42 48 58-19 91Z" fill="currentColor"/>
+     <path d="M38 26Q46 6 67 2M37 22Q43 11 52 7M113 44q14-5 15 9M102 32q0 9-9 13M17 54l14-12M-15 75l21-12M11 60l9-10" stroke-width="2"/>
+    </g>
+   </defs>
+   <path fill="currentColor" d="M0 16 12 23 25 19 46 28 67 55 86 45 128 71 165 75 236 102 270 97 278 101 309 97 401 125 461 106 500 123V166H0Z" opacity=".28"/>
+   <use href="#whitecap" transform="translate(-46 66) scale(1.26)"/>
+   <use href="#whitecap" transform="translate(182 99) scale(-.74 .74)"/>
+   <use href="#whitecap" transform="translate(115 121) scale(.56)"/>
+   <use href="#whitecap" transform="translate(197 139) scale(.37)"/>
+   <use href="#whitecap" transform="translate(249 131) scale(.57)"/>
+   <use href="#whitecap" transform="translate(374 114) scale(-.67 .67)"/>
+  </svg>
+  <div id="flotsam" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div id="title">
-   <svg class="crest" viewBox="0 0 240 86"><use href="#emblem"/></svg>
-   <h1>烬月</h1><div class="eng">墨海绘卷</div>
-   <div class="rule"></div><div id="menu"></div>
+   <div id="brand">
+    <svg viewBox="0 0 320 192" class="moon" aria-hidden="true">
+     <g fill="none" stroke="#ae783a">
+      <circle cx="156" cy="93" r="80" opacity=".62" stroke-dasharray="44 8 78 5 137 42 35 5 160"/>
+      <path d="M74 125A88 88 0 0 1 224 37M229 41l3 5m-4 88q-8 15-26 26M63 79q-1 8 0 16" stroke-width="1.2"/>
+      <path d="M118 18q11-8 39-9M68 49l7-12M72 42l3-10M79 38Q96 12 118 8" stroke-width="2" opacity=".65"/>
+     </g>
+     <g fill="#ab2c1e" transform="translate(43 12)"><path d="M215 6q13 2 15 0l20 1 1 37-35 1Z"/><path d="M212 5v43h41V4Zm1 1 39-.5V47h-39Z" fill-rule="evenodd"/></g>
+     <g fill="#935c29" transform="translate(-7 -14)" opacity=".82">
+      <path d="M24 57q9-4 20 0 11-11 24-9-17 4-23 15-7-6-21-6ZM23 67q6-1 12 2 6-7 14-6-11 5-13 10-4-4-13-6ZM36 40q6-4 12 0 7-8 13-7-9 4-13 12-5-4-12-5Z"/>
+     </g>
+    </svg>
+    <i class="sealFour" aria-hidden="true">万家<br>灯火</i>
+    <h1>烬月</h1><div class="eng">墨海绘卷</div>
+   </div>
+   <nav id="menu" aria-label="游戏模式"></nav>
   </div>
-  <div class="bottom"><span id="prompt"></span><div><button id="audioBtn" onclick="toggleSound()"></button><button onclick="fullscreen()"><kbd>F</kbd>全屏</button></div></div>
+  <nav id="harborDock" aria-label="档案与设置"></nav>
+  <div class="bottom"><span id="prompt"></span><div>
+   <button id="guideHome" onclick="page('help')"></button><button id="audioBtn" onclick="toggleSound()"></button>
+   <button id="fillHome" onclick="fullscreen()"></button><button id="homeExit" onclick="openExit()" hidden></button>
+  </div></div>
  </div>
  <div id="hud" hidden>
-  <div id="enemyTags"></div><div id="health">
-   <div class="bar"><i class="ghost" id="pGhost"></i><i id="pFill"></i></div>
+  <div id="strikeText"></div><div id="lessonTag" hidden></div><div id="chainDisplay"></div><div id="inkStrip" hidden></div><div id="enemyTags"></div><div id="health">
+   <svg id="medal" viewBox="0 0 94 91" aria-hidden="true">
+    <defs><linearGradient id="maskGilt" x1=".1" y1="0" x2=".4" y2="1"><stop stop-color="#ffefba"/><stop offset=".5" stop-color="#efb649"/><stop offset="1" stop-color="#95602b"/></linearGradient>
+     <g id="maskWing" stroke-linejoin="round">
+      <path d="m28 30-16-24 5 27 6 9L9 34l6 14 9 7L13 53l8 10 20 8 6-5V23l-7-6Z" fill="#1c2536" stroke="#0e151d" stroke-width="3"/>
+      <path d="M43 23 37 21l-9 10L13 8l6 24 10 10-8-14 12 8Z" fill="#e9e7d4"/>
+      <path d="M18 18 26 33 19 29Z" fill="#bc892b"/>
+      <path d="M18 33 33 42 47 44 38 31l-7 1Z" fill="#e5603e"/>
+      <path d="M18 33 38 43l9 1-8-6Z" fill="#971b1a"/>
+      <path d="m28 32 8-7 11-3v19l-6-6-7-4Z" fill="#faf2d6"/>
+      <path d="m31 43 13 5-3 2-7-2Z" fill="#ffe789"/>
+      <path d="m23 47 11 8 13-3-9 12Z" fill="#e64925"/>
+      <path d="m29 54 10 10 8 1V51l-7 8Z" fill="#899ba5"/>
+      <path d="M8 35 26 52l-9-3Z" fill="#f4e2b5"/>
+      <path d="m15 55 17 6-12-1Z" fill="#af7126"/>
+      <path d="m22 68 15-6 10 6v11l-19-4Z" fill="#a5211d" stroke="#20222a" stroke-width="2.1"/>
+      <path d="m23 67 10-2 9 8Z" fill="#e44f2a"/>
+     </g>
+    </defs>
+    <circle cx="47" cy="46" r="40" fill="#2a2b2b" stroke="#23211e" stroke-width="3.3"/>
+    <circle cx="47" cy="46" r="38.5" fill="#682c1b" stroke="url(#maskGilt)" stroke-width="2.6"/>
+    <circle cx="47" cy="46" r="32" fill="#aa412a" stroke="#ebad4178" stroke-width="1.7"/>
+    <circle cx="47" cy="46" r="35" fill="none" stroke="#ffdd8999" stroke-width="3.5" stroke-dasharray="1.2 4.1"/>
+    <use href="#maskWing"/><use href="#maskWing" transform="translate(94 0) scale(-1 1)"/>
+    <path d="M47 18 52 24 47 31 42 24Z" fill="url(#maskGilt)" stroke="#412414" stroke-width="1.1"/>
+    <path d="M47 40 54 48 47 53 40 48Z" fill="#fff6d9"/>
+    <path d="M42 48 47 52 52 48 47 58Z" fill="#281c1a"/>
+    <path d="m16 67 13 2 18 10 19-10 13-2-32 21Z" fill="url(#maskGilt)" stroke="#472614" stroke-width="1.3"/>
+    <path d="M47 74 53 81 47 88 41 81Z" fill="#ae241d" stroke="#ffd283" stroke-width="2"/>
+   </svg>
+   <div id="vitals"><span id="bodyTitle">归火者</span><span id="lifeRead"></span></div>
+   <div class="bar" id="lifeRail"><i class="ghost" id="pGhost"></i><i id="pFill"></i></div>
    <div class="bar" id="stamina"><i id="sFill"></i></div>
-   <div class="bar" id="meter"><i id="energy"></i></div><svg id="medal"  viewBox="0 0 54 57"><path d="M27 1 52 27 27 55 2 27Z" fill="#10151b" stroke="#e6c088"/><circle cx="27" cy="27" r="17" stroke="#d2b577" fill="#452121"/><circle cx="27" cy="27" r="13" stroke="#fbc35a" fill="#0c141c"/><path d="M27 5 30 23 44 27 30 31 27 49 24 31 10 27 24 23Z" fill="#ffda86"/></svg>
+   <div class="bar" id="meter"><i id="energy"></i></div>
    <div id="skillRead"><span id="skillKey"></span><b id="skillTitle"></b><em id="stNumber"></em></div>
    <div id="flask"><span id="flaskKey"></span><span id="drops"></span></div>
   </div>
@@ -172,16 +238,34 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
   <div id="stageTitle"></div><div id="tele"></div><div id="toast"></div>
   <div id="enemy"><div id="bossName"></div><div class="bar"><i id="eGhost" class="ghost"></i><i id="eFill"></i></div><div id="posture"><i id="post"></i></div></div>
   <div id="hint"></div><div id="trailNames"></div><div id="moves"></div>
-  <div id="finisher"><div id="finGlyph"><svg viewBox="0 0 80 86" fill="none" stroke="currentColor">
-  <path d="M40 1 76 43 40 85 4 43Z" fill="#071523db"/><path d="M40 8 69 43 40 78 11 43Z" opacity=".65"/>
-  <circle cx="40" cy="43" r="31" stroke-dasharray="2 3"/>
-  <path d="M40 14 44 48 58 43 44 54 40 70 36 54 22 43 36 48Z" fill="currentColor"/><path d="M30 28 32 47 22 35 M50 28 48 47 58 35" stroke-width="2"/>
-  </svg></div><div id="finWords"><div id="finLine"><span id="qKey"></span>万剑归潮 <b id="finNumber"></b></div>
-  <div id="qRail"><i id="qFill"></i></div><span id="finHint"></span></div></div>
+  <div id="finisher">
+   <svg id="finGlyph" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle cx="50" cy="50" r="42" fill="#12212ad9" stroke="#10161f" stroke-width="6"/>
+    <circle cx="50" cy="50" r="46" stroke="#ffe8a9b3" stroke-width="1"/>
+    <circle cx="50" cy="50" r="38" stroke="#fdd878a1" stroke-width="1.6" stroke-dasharray="110 6 39 5 58 8"/>
+    <circle id="finPulse" cx="50" cy="50" r="42" stroke-width="5" pathLength="100" stroke-dasharray="100 100" stroke-linecap="round" transform="rotate(90 50 50)"/>
+    <path d="M50 10 55 33 52 56 64 55 55 61 52 61 50 75 48 61 45 61 36 55 48 56 45 33Z" fill="currentColor"/>
+    <path d="M26 24 28 39 39 54 43 53 36 36ZM74 24 72 39 61 54 57 53 64 36Z" fill="currentColor" stroke-width="1.3"/>
+    <path d="M21 51Q27 65 39 67L27 57M79 51Q73 65 61 67L73 57M27 67Q40 72 46 79M73 67Q60 72 54 79" stroke-width="2.1"/>
+    <path d="M50 82 57 92 50 99 43 92Z" fill="currentColor" stroke="#281e19"/>
+   </svg>
+   <div id="finWords"><div id="finLine"><span id="qKey"></span><span id="finName">万剑归潮</span> <b id="finNumber"></b></div>
+   <div id="qRail"><i id="qFill"></i></div><span id="finHint"></span></div>
+  </div>
   <div id="crowd"></div>
   <div id="journey"><div id="bearing"></div><div id="region"></div><div id="errand"></div><div id="counter"></div></div>
-  <div id="travel"></div><div id="interact" hidden></div>
+  <div id="travel"></div><div id="interact" hidden></div><div id="firstSteps" hidden></div>
  </div>
+ <div id="lens" hidden><div id="lensGrid" hidden></div><div id="lensTool"></div>
+ <div id="photoActions"><button onclick="photoKey('Digit1')">色彩</button><button onclick="photoKey('Digit2')">天气</button><button onclick="snapPhoto()"><kbd>Enter</kbd>保存</button><button onclick="exitPhoto()"><kbd>Esc</kbd>返回</button></div></div>
+ <div id="film" hidden>
+  <div id="filmTop"><div id="filmName"></div><div id="filmCount"></div></div>
+  <div id="letterbox"></div>
+  <div id="filmCaptions"><div id="filmVoice"></div><div id="filmLine"></div></div>
+  <div id="filmControls"><button id="filmBack" onclick="endReel()">返回放映室</button><button id="filmLanguage" onclick="nextCaption()">字幕</button><button id="filmPause" onclick="pauseReel()">暂停</button><button onclick="cutNext()"><kbd>Space</kbd>下句</button><button onclick="endReel()"><kbd>Esc</kbd>跳过</button></div>
+  <div id="filmProgress"><i id="filmBar"></i></div>
+ </div>
+ <div id="storageWarning" hidden></div><div id="statusToast" hidden></div><div id="honor" hidden></div>
  <div id="horizon" hidden></div><div id="speech" hidden></div><div id="modal" hidden><div id="sheet"></div></div>
 </div>
 <script>
@@ -190,7 +274,9 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
 /*lighting*/
 /*engine*/
 /*inksea*/
+/*archive*/
 /*audio*/
+/*subtitle*/
 /*anim*/
 /*game*/
 /*arts*/
@@ -202,5 +288,31 @@ body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
 /*stride*/
 /*mantle*/
 /*hunt*/
+/*southern*/
+/*undertow*/
+/*director*/
+/*keepsakes*/
+/*saga*/
+/*prism*/
+/*book*/
+/*chart*/
+/*compass*/
+/*afterlight*/
+/*school*/
+/*kata*/
+/*voyage*/
+/*performance*/
+/*atmosphere*/
+/*options*/
+/*handbook*/
+/*eclipse*/
+/*fieldguide*/
+/*citizens*/
+/*courier*/
+/*focus*/
+/*portal*/
+/*sightline*/
+/*flourish*/
+/*firstFight*/
 /*main*/
 </script></body></html>

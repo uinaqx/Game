@@ -1,0 +1,18 @@
+{
+  "name": "ashen-moon-ink-sea",
+  "version": "0.9.1",
+  "private": true,
+  "description": "Offline validation tools for 烬月 · 墨海绘卷",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build": "python work/build.py",
+    "check": "python tests/audit.py",
+    "test": "python tests/verify.py smoke",
+    "test:all": "python tests/verify.py all",
+    "dist:win": "node desktop/build.mjs",
+    "dist:source": "python work/package.py"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

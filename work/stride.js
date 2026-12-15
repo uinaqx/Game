@@ -16,7 +16,7 @@ function heroStride(dt){
  let a=P;if(!a)return;
  // Only the displacement resolved by terrain collision drives the stride.
  let travel=a.travel||[0,0,0];a.travel=null;
- let speed=a.act==='idle'?min(8.68,hypot(travel[0],travel[2])/max(.00001,dt)):0;
+ let speed=a.act==='idle'?min(a.windRush?12.3:8.68,hypot(travel[0],travel[2])/max(.00001,dt)):0;
  if(a.gait===undefined)Object.assign(a,{gait:.914,drive:0,sprint:0,dirX:0,dirF:1,bank:0,
    stride:4.121,lengthY:0,feet:{},carry:roaming()?1:0,stopped:1});
  let moving=speed>.26;
@@ -32,7 +32,7 @@ function heroStride(dt){
   let k=a.drive<.071?1:1-exp(-dt*23);
   a.dirX=mix(a.dirX,x,k);a.dirF=mix(a.dirF,z,k);
   a.bank=mix(a.bank,roaming()?turnIn:-x*.21,1-exp(-dt*10));
-  let hz=clamp(1.07+.1165*speed,1.03,2.1);
+  let hz=clamp(1.07+.1165*speed,1.03,a.windRush?2.66:2.1);
   a.stride=speed/hz;a.lengthY=clamp(travel[1]/len,-.31,.31);
   a.gait+=len/a.stride;a.stopped=0
  }else{
@@ -151,6 +151,11 @@ function heroStand(a){
  M.body=chain(move(...hip),ry(twist),rx(lean),rz(bank),move(0,.08,0));
  const point=(k,parent)=>xf(M[parent],...meshes['hero_'+k].p);
  M.head=chain(move(...point('head','body')),ry(twist*.149+steer*.349),rz(bank*.227),rx(-.091+.211*sip+.158*lean+.016*osc));
+ // In the living title portrait the gaze follows the moving lights above the harbour.
+ if(a.portrait&&document.body.dataset.motion!=='low'&&!systemMotion.matches){
+  const look=smooth((sin(menuTime*.54)+.41)*.71);
+  M.head=chain(M.head,ry(.126*look-.037),rx(-.074*look),rz(.009*sin(menuTime*.772)))
+ }
  M.cape=chain(move(...point('cape','body')),ry(twist*.25-.193*open-.079*w+.19*steer+.146*a.dirX*w),
    rx(-.087-.274*w-.28*dash+.11*R[6]*w-.161*g-.041*osc),rz(-.13*steer-.025*open+.046*w*L[6]));
  for(let b of feet){

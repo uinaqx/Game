@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src data:; img-src 'self' file:; media-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>听潮室 · 烬月 · 墨海绘卷 游戏原声集</title>
+<style>
+@font-face{font-family:Brush;src:url('@@Brush.woff2@@') format('woff2');font-display:swap}
+@font-face{font-family:Song;src:url('@@Song.woff2@@') format('woff2');font-display:swap}
+:root{
+ --ink:#202f34;--paper:#fff3d5;--wood:#80562e;--red:#92291b;--gold:#e6b46b;
+ --song:Song,"Noto Serif CJK SC",SimSun,serif;--brush:Brush,"STKaiti",KaiTi,var(--song);
+ color-scheme:dark;font-family:var(--song);font-variant-numeric:tabular-nums
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;position:relative;
+ background:radial-gradient(ellipse at 39% 45%,#1025341a 15%,#03121da8 85%),#112736 url('Art/indigo.webp') repeat;
+ color:var(--paper);padding:clamp(20px,5vh,62px) 5vw}
+body:before,body:after{content:"";position:absolute;inset:13px;pointer-events:none;border:1px solid #dcaf645c}
+body:after{inset:17px;border-style:solid none;border-color:#dcaf6438}
+button,input{margin:0;padding:0;font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:active{transform:translateY(1px)}svg{display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+h1,h2,p{margin:0;font-weight:400}
+main{width:min(1090px,90vw);display:grid;grid-template-columns:.93fr 1.07fr;align-items:center;gap:clamp(26px,5.4vw,90px)}
+#deck{display:flex;flex-direction:column;align-items:center;min-width:0;justify-self:center;
+ width:min(100%,clamp(302px,58vh,473px))}
+#cover{display:block;width:min(100%,clamp(225px,100vh - 302px,473px));height:auto;box-shadow:0 11px 22px #010913a6,0 0 0 1px #ac8141a1}
+#now{margin-top:clamp(12px,2.2vh,24px);padding-inline:1px;display:flex;align-items:center;gap:13px;justify-content:center;text-align:center;flex-wrap:wrap}
+#name{font:clamp(31px,4.6vh,44px)/1.08 var(--brush);letter-spacing:.042em}
+#scene{color:#edcd97;font-size:clamp(14px,1.08vw,16px);line-height:1.5;letter-spacing:.02em}
+#scene:before{content:"";display:inline-block;width:5px;height:5px;background:var(--gold);vertical-align:middle;transform:rotate(45deg);margin:-.18em 13px 0 0}
+#transport,.timeline,.options{width:100%;display:flex;align-items:center;justify-content:center}
+.timeline{gap:12px;margin-top:13px;color:#efdbb9;font:15px/1.4 Georgia,serif}
+.timeline output,.timeline time{min-width:34px;text-align:center}
+#transport{gap:clamp(21px,2.8vw,34px);margin:6px 0}
+#transport button,.options button{display:grid;place-items:center;min-width:38px;min-height:38px;color:#f2d9a4;transition:color .2s,filter .2s}
+#transport button:hover,.options button:hover{color:#fff8e4;filter:brightness(1.17)}
+#transport svg{width:28px;height:28px}
+#transport #play{width:57px;height:57px;border-radius:50%;background:#a43023 url('Art/redlake.webp');box-shadow:0 0 0 1px #efc47b,inset 0 0 0 3px #821c13,inset 0 0 0 4px #eec382bc,0 4px 8px #020c14ab;color:#fff1cd}
+#play svg{margin-left:2px}#play .pause,#play.playing .start,#mute .silent,#mute.off .loud{display:none}
+#play.playing .pause,#mute.off .silent{display:block}
+.options{justify-content:space-between;gap:18px;font-size:14px}
+.options #mode{display:flex;gap:8px;letter-spacing:.045em}
+.options svg{width:21px;height:21px}
+.volume{display:flex;align-items:center;gap:2px}
+input[type=range]{--value:0%;width:100%;height:28px;min-width:0;appearance:none;
+ background:linear-gradient(to right,#eec678 var(--value),#efbf7942 var(--value)) no-repeat center/100% 2px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:10px;height:10px;transform:rotate(45deg);background:#f6d288;border:1px solid #a77a3c;box-shadow:0 0 0 2px #102736}
+input[type=range]::-moz-range-thumb{width:9px;height:9px;transform:rotate(45deg);background:#f6d288;border:1px solid #a77a3c;border-radius:0}
+#gain{width:85px}
+#message{color:#ffcf8a;font-size:15px;max-width:36em;line-height:1.7}
+#message:empty{display:none}
+#book{position:relative;padding:clamp(24px,3.7vh,39px) clamp(25px,3.2vw,47px) clamp(20px,3.2vh,34px) clamp(38px,4vw,63px);
+ background:linear-gradient(90deg,#af7d3b8c,#f6e0b636 9%,#fff6dd1c 83%,#d5a36327),#f5e5c6 url('Art/vellum.webp');
+ color:var(--ink);box-shadow:-3px 0 0 #8a532e,1px 3px 0 #b19264,2px 5px 0 #efe2b9,3px 8px 0 #997343,6px 11px 0 #b29260,10px 17px 13px #0004,0 14px 48px #01090f7a}
+#book:before,#book:after{position:absolute;content:"";pointer-events:none}
+#book:before{inset:10px 11px 11px 20px;border:1px solid #b78c59a8;outline:1px solid #9e744333;outline-offset:3px}
+#book:after{left:0;top:4%;bottom:4%;width:14px;border-right:1px solid #825633;
+ background:repeating-linear-gradient(transparent 0 9%,#332017 9.1% 9.25%,#bf713d 9.3% 9.52%,transparent 9.6% 20%)}
+.heading{display:flex;align-items:center;gap:12px;padding-bottom:clamp(11px,1.9vh,19px);
+ border-bottom:3px double #94744c}
+h1{font:clamp(32px,4.8vh,50px)/1.05 var(--brush);letter-spacing:.06em}
+.seal{font:17px/1 var(--brush);color:#fff1d2;writing-mode:vertical-rl;padding:5px 3px;letter-spacing:.05em;
+ background:#982c22 url('Art/redlake.webp');box-shadow:0 0 0 1px #fff4cf,0 0 0 2px #982c22;transform:rotate(3deg)}
+.legend{margin-left:auto;text-align:right;font-size:clamp(13px,1.05vw,16px);line-height:1.62;color:#604830}
+.legend span{letter-spacing:.08em;color:#823f26}
+#rows{margin:9px 0 0;padding:0;list-style:none}
+#rows button{position:relative;display:grid;grid-template-columns:26px minmax(88px,.84fr) 1.2fr 42px;align-items:center;text-align:left;
+ width:100%;gap:9px;color:var(--ink);min-height:clamp(33px,5.2vh,49px);border-bottom:1px solid #875a2b35;transition:background-color .2s,color .2s}
+#rows button:focus-visible{outline-color:#a03a25;outline-offset:-2px}
+#rows button:hover{color:var(--red);background-color:#bc713318}
+#rows button[aria-current=true]{background:linear-gradient(90deg,#be432225,#c44f2324 77%,transparent);color:var(--red)}
+#rows button[aria-current=true]:before{content:"";position:absolute;left:-4px;top:12%;bottom:12%;width:3px;background:#a53221;clip-path:polygon(0 3%,100% 0,79% 100%,24% 94%)}
+.count,.length{font:15px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.length{text-align:right;padding-right:2px}.count{color:var(--wood);text-align:center}
+.track{letter-spacing:.07em;font:clamp(18px,2.6vh,25px)/1.2 var(--brush);white-space:nowrap}
+.place{font-size:clamp(13px,1.06vw,16px);color:#60503e;white-space:nowrap}
+#rows button[aria-current=true] .place{color:var(--red)}
+[aria-current=true] .count{display:flex;gap:3px;justify-content:center;align-items:center}
+.count i{background:#95291d;width:2px;height:12px;transform-origin:center;animation:bridge .83s ease-in-out infinite alternate;animation-play-state:paused}
+.count i:nth-child(2){height:18px;animation-delay:-.53s}.count i:nth-child(3){height:8px;animation-delay:-.19s}
+body.live .count i{animation-play-state:running}
+@keyframes bridge{to{transform:scaleY(.23)}}
+#note{margin-top:clamp(10px,1.8vh,18px);min-height:5.25em;font:clamp(14px,1.09vw,16px)/1.75 var(--song);text-wrap:pretty}
+#note strong{font:1.25em/1 var(--brush);color:var(--red);margin-right:.5em;white-space:nowrap}
+@media(max-width:1000px){main{width:92vw;gap:3.8vw;grid-template-columns:.91fr 1.09fr}body{padding:29px 4vw}
+ #book{padding:25px 23px 22px 34px}
+ #rows button{grid-template-columns:21px minmax(82px,.87fr) 1fr 38px;gap:6px}
+ #now{gap:7px} #scene:before{margin-right:8px}
+ #name{font-size:30px}h1{font-size:34px}}
+@media(min-width:761px) and (max-height:635px){
+ body{padding-top:24px;padding-bottom:29px}
+ #book{padding-top:19px;padding-bottom:16px}
+ .heading{padding-bottom:8px}#rows{margin-top:5px}
+ #rows button{min-height:clamp(28px,5.07vh,33px)}
+ #note{margin-top:8px;min-height:5.1em;line-height:1.68}
+}
+@media(max-width:760px){
+ body{padding:32px 6vw 40px}main{width:88vw;grid-template-columns:100%;gap:21px;justify-items:center}
+ #deck{width:min(100%,410px)}#cover{width:min(84%,360px)}
+ #book{width:min(100%,500px);padding:24px 22px 21px 32px}
+ #rows button{min-height:43px}.heading{gap:6px}.legend{font-size:13px}
+ .track{font-size:20px}.place{font-size:13px}
+ #name{font-size:31px}#now{row-gap:5px;margin-top:16px}
+}
+@media(max-width:420px){
+ #book{padding-left:28px;padding-right:17px}h1{font-size:29px}
+ .legend{font-size:12px}.seal{font-size:14px}
+ #rows button{grid-template-columns:19px 82px 1fr 34px;gap:4px}.track{font-size:18px}
+ .place{font-size:12px}.length,.count{font-size:14px}.options{padding:0 6px}
+}
+@media(max-width:359px){#rows button{grid-template-columns:19px 1fr 33px}.place,.seal,#scene:before{display:none}#now{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+ <section id="deck" aria-label="播放器">
+  <img src="Cover.jpg" alt="《烬月 · 墨海绘卷》游戏原声封面" width="2160" height="2160" id="cover">
+  <div id="now" aria-live="polite" aria-atomic="true"><h2 id="name"></h2><span id="scene"></span></div>
+  <div class="timeline">
+   <output id="elapsed" aria-live="off">0:00</output>
+   <input id="seek" type="range" min="0" step="0.05" value="0" aria-label="曲目进度">
+   <time id="duration"></time>
+  </div>
+  <div id="transport">
+   <button id="prev" aria-label="上一曲" title="上一曲　Page Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7z"/></svg></button>
+   <button id="play" aria-label="播放" title="播放　空格"><svg viewBox="0 0 24 24" aria-hidden="true">
+    <path class="start" fill="currentColor" stroke="none" d="M6 3.5 20 12 6 20.5z"/>
+    <path class="pause" stroke-width="3.6" stroke-linecap="square" d="M7 6v12m8-12v12"/>
+   </svg></button>
+   <button id="next" aria-label="下一曲" title="下一曲　Page Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7z"/></svg></button>
+  </div>
+  <div class="options">
+   <button id="mode" title="切换播放顺序　R">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="modeIcon"/></svg><span id="modeText"></span>
+   </button>
+   <div class="volume">
+    <button id="mute" title="静音　M" aria-label="静音">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5z"/><path class="loud" d="M15 9q3 3 0 6M18 5q6 7 0 14"/><path class="silent" d="m15 9 6 6m-6 0 6-6"/></svg>
+    </button>
+    <input id="gain" type="range" min="0" max="100" step="1" value="82" aria-label="音量">
+   </div>
+  </div>
+  <p id="message" role="alert"></p>
+  <audio id="music" preload="auto"></audio>
+ </section>
+ <section id="book" aria-label="唱片曲目单">
+  <header class="heading"><h1>听潮室</h1><span class="seal">雅乐</span>
+   <p class="legend">烬月 · 墨海绘卷<br><span>十一曲　@@TOTAL@@</span></p></header>
+  <ol id="rows"></ol>
+  <p id="note"><strong>听记</strong><span id="text"></span></p>
+ </section>
+</main>
+<noscript>请用音乐播放器打开同一目录里的「全曲.m3u8」。</noscript>
+<script>
+'use strict';
+const tracks=@@TRACKS@@;
+const $=id=>document.getElementById(id),music=$('music'),seek=$('seek'),gain=$('gain');
+const clock=seconds=>{const n=Math.round(seconds);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+const modes=[
+ ['顺序播放','M3 6h17m-17 6h17M3 18h11m3-3 4 3-4 3'],
+ ['全曲循环','M3 11V9q0-3 3-3h14m-4-4 4 4-4 4m5 3v2q0 3-3 3H4m4 4-4-4 4-4'],
+ ['单曲循环','M3 11V9q0-3 3-3h14m-4-4 4 4-4 4m5 3v2q0 3-3 3H4m4 4-4-4 4-4m3-7 1-.8v5']
+];
+let index=0,mode=0,revision=0,finished=false;
+const buttons=tracks.map((t,i)=>{
+ const item=document.createElement('li'),b=document.createElement('button');
+ for(const [cls,label] of [['count',''],['track',t.title],['place',t.scene.split(' · ')[0]],['length',clock(t.length)]]){
+  const span=document.createElement('span');span.className=cls;span.textContent=label;b.append(span)
+ }
+ b.setAttribute('aria-label','播放第'+(i+1)+'曲　'+t.title);
+ b.addEventListener('click',()=>select(i,true));
+ item.append(b);$('rows').append(item);return b
+});
+function paint(input){
+ input.style.setProperty('--value',(Number(input.value)*100/Number(input.max))+'%')
+}
+function position(){
+ const t=music.currentTime||0;
+ seek.value=String(t);paint(seek);
+ $('elapsed').textContent=clock(t);
+ seek.setAttribute('aria-valuetext',clock(t)+' / '+clock(tracks[index].length))
+}
+function live(){
+ const yes=!music.paused&&!music.ended,word=yes?'暂停':'播放';
+ $('play').setAttribute('aria-label',word);$('play').title=word+'　空格';
+ $('play').classList.toggle('playing',yes);document.body.classList.toggle('live',yes)
+}
+async function start(){
+ const ticket=revision;
+ try{await music.play();if(ticket===revision)$('message').textContent=''}
+ catch(err){
+  if(ticket!==revision||err.name==='AbortError')return;
+  $('message').textContent=err.name==='NotAllowedError'?'请点播放键继续。':'请先完整解压，或用音乐播放器打开「全曲.m3u8」。'
+ }
+}
+function select(i,autoplay){
+ revision++;finished=false;index=(i+tracks.length)%tracks.length;
+ const t=tracks[index];
+ $('name').textContent=t.title;$('scene').textContent=t.scene;$('text').textContent=t.note;
+ $('duration').textContent=clock(t.length);$('message').textContent='';seek.max=t.length;
+ document.title=t.title+' · 听潮室 · 烬月';
+ buttons.forEach((b,j)=>{
+  const c=b.firstElementChild;
+  if(j===index){b.setAttribute('aria-current','true');c.innerHTML='<i></i><i></i><i></i>'}
+  else{b.removeAttribute('aria-current');c.textContent=String(j+1).padStart(2,'0')}
+ });
+ music.src=t.src;
+ if('mediaSession' in navigator&&'MediaMetadata' in window){
+  navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:'烬月 · 墨海绘卷',
+   album:'烬月 · 墨海绘卷 游戏原声集',artwork:[{src:'Cover.jpg',sizes:'2160x2160',type:'image/jpeg'}]})
+ }
+ position();if(autoplay)start();else live()
+}
+function toggle(){if(finished){select(0,true);return}if(music.paused)start();else music.pause()}
+function changeMode(step){
+ mode=(mode+step)%modes.length;
+ $('modeText').textContent=modes[mode][0];$('modeIcon').setAttribute('d',modes[mode][1]);
+ $('mode').setAttribute('aria-label',modes[mode][0]+'，切换为'+modes[(mode+1)%3][0])
+}
+function volume(){
+ const silent=music.muted||music.volume===0,word=silent?'恢复音量':'静音';
+ $('mute').setAttribute('aria-label',word);$('mute').title=word+'　M';$('mute').classList.toggle('off',silent);
+ gain.value=silent?0:Math.round(music.volume*100);paint(gain);gain.setAttribute('aria-valuetext',gain.value+'%')
+}
+function mute(){if(music.volume===0){music.volume=.82;music.muted=false}else music.muted=!music.muted;volume()}
+function jump(t){
+ if(music.readyState<1)return;
+ finished=false;music.currentTime=Math.max(0,Math.min(music.duration,t));position()
+}
+music.addEventListener('ended',()=>{
+ if(!music.ended)return;
+ if(mode===2){music.currentTime=0;start()}
+ else if(index<tracks.length-1||mode===1)select(index+1,true);
+ else{finished=true;live()}
+});
+music.addEventListener('timeupdate',position);
+music.addEventListener('volumechange',volume);
+for(const event of ['playing','play','pause'])music.addEventListener(event,live);
+music.addEventListener('error',()=>{$('message').textContent='请先完整解压，或用音乐播放器打开「全曲.m3u8」。';live()});
+$('prev').onclick=()=>select(index-1,true);$('next').onclick=()=>select(index+1,true);
+$('play').onclick=toggle;$('mode').onclick=()=>changeMode(1);$('mute').onclick=mute;
+gain.oninput=()=>{music.volume=Number(gain.value)/100;music.muted=false;volume()};
+seek.oninput=()=>jump(Number(seek.value));
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ const control=e.target.matches('input,button');
+ if(e.code==='Space'&&!control){e.preventDefault();if(!e.repeat)toggle()}
+ if(e.code==='KeyM'&&!e.repeat)mute();
+ if(e.code==='KeyR'&&!e.repeat)changeMode(1);
+ if(e.code==='PageUp'||e.code==='PageDown'){e.preventDefault();select(index+(e.code==='PageUp'?-1:1),true)}
+ if(e.target.matches('input'))return;
+ if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();jump(music.currentTime+(e.code==='ArrowRight'?5:-5))}
+});
+if('mediaSession' in navigator){
+ for(const [event,handler] of Object.entries({play:()=>finished?select(0,true):start(),pause:()=>music.pause(),
+  nexttrack:()=>select(index+1,true),previoustrack:()=>select(index-1,true),seekto:t=>jump(t.seekTime)})){
+  try{navigator.mediaSession.setActionHandler(event,handler)}catch{}
+ }
+}
+music.volume=.82;volume();changeMode(0);select(0,false);
+</script>
+</html>

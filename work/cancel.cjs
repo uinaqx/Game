@@ -43,11 +43,11 @@ module.exports=async p=>{
   check(P.act==='guard'&&!queue,'L1/R1 interference');pad.buttons[4].pressed=pad.buttons[5].pressed=false;gamepad();delete navigator.getGamepads;
   return {total,windups,impacts,recoveries,parries}
  });console.log(result);
- for(const input of ['Space','g','l','middle']){
+ for(const input of ['Space','g','middle']){
   await p.evaluate(()=>{
    spawn(0);opening=0;B.wait=3;P.pos=[0,0,1];B.pos=[0,0,-1];standard=true;uiMode()
   });
-  await p.keyboard.press('k');
+  await p.keyboard.press('2');
   await p.evaluate(()=>{
    tick(.008);for(let i=0;i<52;i++)tick(.008);
    if(!ordinaryAttack()||freeze<=0)throw Error('setup needs heavy hitstop');

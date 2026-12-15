@@ -1,0 +1,131 @@
+/* The system pages use a split plate, hand-cut paper edges and plain text for values. */
+#sheet:has(.preferenceLeaf #options),#sheet:has(#restScroll){
+ width:69.4em;max-width:94vw;max-height:94vh;padding:0;
+ font:normal min(1.32vw,2.12vh)/1.5 var(--sans);text-align:left;overflow:auto
+}
+.preferenceLeaf,#restScroll{display:grid;grid-template-columns:20.35em 1fr;align-items:stretch;min-height:36.82em}
+:is(.preferenceLeaf,#restScroll) aside{
+ display:flex;isolation:isolate;position:relative;flex-direction:column;justify-content:space-between;
+ padding:2.7em 2.07em 2.4em;color:#fff2cb;overflow:hidden;background:var(--cloth);
+ clip-path:polygon(0 0,99.3% 0,100% 9%,99% 11%,99.7% 29%,99% 32%,99.7% 51%,99.2% 57%,99.75% 74%,99.1% 82%,99.7% 100%,0 100%)
+}
+:is(.preferenceLeaf,#restScroll) aside img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:55% center}
+:is(.preferenceLeaf,#restScroll) aside:after{
+ content:'';position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(170deg,#06141de6,transparent 29%),linear-gradient(0deg,#0e2029 0%,#11242df7 19%,transparent 59%)
+}
+#sheet :is(.preferenceLeaf,#restScroll) h2{
+ font:normal 2.62em/1.21 var(--brush);letter-spacing:.09em;text-indent:0;text-shadow:0 .09em .19em #24160f94;
+ color:#fff3d1;margin:0;transform:none
+}
+.preferenceLeaf aside h2{writing-mode:vertical-rl;align-self:flex-start}
+.preferenceLeaf aside h2:after{content:'印';font:normal .38em/1.47 var(--brush);padding:.1em .056em .17em;background:var(--cinnabar);color:#ffedc6;outline:1px solid #ffdda2a3;margin-top:.61em}
+#sheet :is(.preferenceLeaf,#restScroll) aside p{font:normal 1em/1.79 var(--sans);color:#fff2d5;margin:.78em 0 0;letter-spacing:.029em;text-shadow:0 .1em .26em #10212d}
+.preferenceLeaf aside strong{font:normal 1.64em/1.3 var(--brush);color:#ffd887}
+#sheet .preferenceLeaf aside p{min-height:7.23em}
+.preferenceLeaf section,#restScroll section{padding:2em 2.58em 1.85em 2.12em;display:flex;flex-direction:column;justify-content:center}
+.settingTitle{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--goldLine);padding-bottom:.76em}
+.settingTitle b{font:normal 1.67em/1.24 var(--brush);color:var(--ink);letter-spacing:.063em}
+#adjustTip{font:normal .975em var(--digits),var(--sans);color:var(--muted)}
+#sheet #options{display:grid;grid-template-columns:repeat(2,1fr);gap:.31em 1.83em;margin:1.1em 0 .79em;font:normal 1.04em/1.6 var(--sans)}
+#options>div{padding:.19em 0;border-bottom:1px solid var(--line)}
+#options>div span{color:var(--ink);letter-spacing:.033em;white-space:nowrap}
+#options>div:has(button:is(.sel,:hover)) span{color:var(--sea)}
+#sheet #options button{
+ display:flex;align-items:center;justify-content:space-between;min-width:8.46em;
+ padding:.405em .59em;font:600 .97em/1.58 var(--sans);letter-spacing:.027em;color:var(--celadon);
+ background:linear-gradient(91deg,#decda459,#ead9b4ac,#e4d0a257);border:none
+}
+#options button:before,#options button:after{content:'';width:.43em;height:.43em;display:block;border-bottom:1px solid;border-left:1px solid;transform:rotate(45deg)}
+#options button:after{transform:rotate(-135deg)}
+#sheet #options button:is(.sel,:hover),#sheet #keyRows button:is(.sel,:hover){
+ color:#fff4d3;background:var(--cinnabar);clip-path:var(--torn);box-shadow:none
+}
+#sheet #options button#showKeys:before{visibility:hidden}
+#sheet .preferenceLeaf #diffText{
+ margin:.22em 0 0;min-height:3.21em;font:normal .957em/1.64 var(--sans);letter-spacing:.012em;color:var(--muted)
+}
+#sheet .preferenceLeaf .flatButtons{margin:.53em 0 0;gap:1.14em}
+#sheet .flatButtons button.menuBtn{font:600 1.01em/1.6 var(--sans);padding:.53em 1.6em;border:1px solid var(--goldLine);letter-spacing:.062em}
+#sheet:has(#keyRows){width:65.3em;max-width:94vw;font-size:min(1.342vw,2.096vh);padding:1.89em 2.5em}
+#sheet #keyRows{gap:.29em .89em}
+#sheet #keyRows button{
+ border:none;border-bottom:1px solid var(--line);padding:.508em .86em;
+ background:linear-gradient(90deg,#ffeecc42,#fff9e580);font:normal 1em/1.3 var(--sans);color:var(--ink)
+}
+#sheet #keyRows button kbd{color:var(--celadon);font-size:1em;align-self:center;line-height:1.27;padding:.16em .53em;background:#fff7df;border-color:#9574407d}
+#sheet #keyRows button.waiting{color:#ffda8a;background:var(--cloth)}
+#sheet #keyRows button.waiting kbd{box-shadow:0 0 .49em #ffd68b}
+#sheet #bindHelp{color:var(--sea)}
+#sheet:has(#volumes){width:65em;max-width:94vw;padding:2.24em 2.8em 1.87em;font-size:min(1.36vw,2.28vh)}
+#sheet:has(#volumes) .rule{margin:.92em auto 1.64em}
+#volumes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.13em}
+#sheet #volumes .folio{
+ display:block;position:relative;min-width:0;padding:.35em;border:1px solid var(--goldLine);
+ background:#fffbec69;box-shadow:0 .26em .52em #5d37111f;color:var(--ink);letter-spacing:.032em
+}
+#volumes .folio>div{position:relative;height:13.86em;overflow:hidden;isolation:isolate;display:flex;align-items:flex-end;padding:1.2em}
+.folio>div img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .39s var(--curve)}
+.folio>div:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#091924eb,transparent 53%)}
+#volumes .folio i{position:absolute;left:1.19em;top:0;background:var(--cloth);padding:.64em .44em .89em;clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);color:#ffdf9e;font:normal 1.43em var(--brush)}
+#volumes .folio.chosen i{background:var(--cinnabar)}
+#volumes .folio em{position:absolute;right:.92em;top:.97em;color:#fff0c0;background:var(--cinnabar);font:normal .97em/1.47 var(--brush);letter-spacing:.062em;padding:.19em .54em;outline:1px solid #fff3bfad;transform:rotate(4deg)}
+#volumes .folio.virgin img{opacity:.31;filter:sepia(.75) grayscale(.52)}
+#volumes .folio b{font:normal 2.13em/1.23 var(--brush);color:#fff3cc;letter-spacing:.09em;text-shadow:0 .08em .21em #140f0a;margin:0}
+#volumes .folio>span{display:flex;align-items:center;justify-content:space-between;padding:1.12em 1.06em 0;font:normal .976em var(--digits),var(--sans);color:var(--muted)}
+#volumes .folio strong{font:600 1.14em/1.47 var(--digits),var(--sans);color:var(--ink)}
+#volumes .folio small{display:block;margin:.52em 0 1em;padding:0 1.08em;font:normal .94em/1.49 var(--sans);color:var(--muted)}
+#sheet #volumes .folio:is(.sel,:hover){outline:2px solid var(--sea);outline-offset:2px;transform:translateY(-.23em)}
+#sheet #volumes .folio.chosen{border-color:var(--sea);background:#cd883819}
+#volumes .folio:is(.sel,:hover) img{transform:scale(1.044)}
+#slotActions{display:flex;justify-content:center;gap:.83em;margin:1.73em auto .39em}
+#sheet #slotActions .menuBtn,#sheet #slotActions .menuBtn:last-child{width:auto;min-width:7.42em;padding:.6em 1.28em;font-size:1.035em;margin-inline:0;border:1px solid var(--line)}
+#sheet #slotActions button:not(.sel):not(:hover):first-child{background:var(--cloth);color:#fff4d7}
+#sheet #ioMessage{color:var(--muted);font:normal .987em/1.68 var(--sans)}
+#sheet:has(#restScroll){width:54em;font-size:min(1.49vw,2.35vh)}
+#restScroll{grid-template-columns:24.9em 1fr;min-height:31em}
+#restScroll section{padding:1.98em 2.46em 1.67em 2.12em;text-align:center}
+#restScroll aside{justify-content:flex-end;padding:2.44em}
+#restScroll aside:after{background:linear-gradient(0deg,#101b22fb,#102332df 26%,transparent 77%)}
+#restScroll aside span{color:#ffda91;font:normal 1em/1.49 var(--sans);letter-spacing:.048em}
+#sheet #restScroll aside h2{margin-top:.3em;font-size:2.49em}
+#restScroll footer{display:flex;justify-content:space-between;padding-top:.88em;border-top:1px solid #f9db9d88;margin-top:1.19em}
+#sheet #restScroll section h2{color:var(--ink);text-shadow:none;font-size:2.32em}
+#restScroll .rule{margin:.85em auto .92em}
+#restScroll section small{margin-top:.78em;color:var(--muted);font:normal .94em var(--sans)}
+#sheet #restLinks .menuBtn{font-size:1.108em;margin:.13em 0 .23em;padding:.385em 1em;width:100%}
+#sheet #restLinks .menuBtn:not(.sel):not(:hover){background:linear-gradient(90deg,transparent,#a67c3912 47%,transparent)}
+#giftRow{justify-content:center;align-items:stretch;gap:1.15em}
+#sheet #giftRow button{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:.7em;
+ min-height:15em;width:15em;justify-content:center;padding:1.68em 1.01em;color:var(--ink);border:1px solid var(--goldLine);
+ background:linear-gradient(156deg,#f7eedb42,#e4d3ae8f)
+}
+#giftRow button i{color:var(--sea);font-size:2.75em}
+#giftRow button b{font:normal 1.97em/1.28 var(--brush);color:var(--ink);margin:0}
+#giftRow button small{font-size:.989em;letter-spacing:.052em;line-height:1.58}
+#sheet #giftRow button:is(.sel,:hover){color:#fff3cb;transform:translateY(-.3em);background:var(--cinnabar);box-shadow:var(--shadow)}
+#giftRow button:is(.sel,:hover) :is(b,i){color:#fff0bc}
+#sheet #stats{gap:2.1em;color:var(--muted)}
+#sheet #stats b{color:var(--sea);font:normal 1.91em var(--digits),var(--sans)}
+#sheet:has(.practiceCard){width:56em;max-width:92vw;font-size:min(1.53vw,2.36vh)}
+#sheet .practiceCard{gap:2em;align-items:stretch;margin:.82em auto 1.46em;text-align:left}
+#sheet .practiceCard b{font:normal 1.47em var(--brush);color:var(--sea)}
+#sheet .practiceCard img{clip-path:var(--torn);height:100%;width:100%;min-height:14.14em;max-height:22em;object-fit:cover}
+#sheet .practiceCard p{color:var(--ink);line-height:1.74;margin:.48em 0 1.2em}
+#sheet .practiceCard p:last-child{margin-bottom:0}
+#sheet #noticeList{
+ display:grid;grid-template-columns:15em minmax(0,1fr);gap:1.76em;
+ overflow:hidden;height:100%;min-height:0;color:var(--ink)
+}
+#noticeList nav{display:flex;flex-direction:column;gap:.34em}
+#sheet #noticeList nav button{
+ color:var(--ink);text-align:left;padding:.81em 1em;border-bottom:1px solid var(--line);letter-spacing:.013em;
+ font:normal 1.01em/1.5 var(--sans)
+}
+#sheet #noticeList nav button[aria-pressed="true"]{color:var(--sea);font-weight:600}
+#sheet #noticeList nav button:is(.sel,:hover){background:var(--cinnabar);clip-path:var(--torn);color:#fff2ce}
+#library #noticeList #folioCredits{
+ white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;user-select:text;
+ font:normal .996em/1.57 var(--sans);letter-spacing:0;min-height:0;padding:0 1.2em 0 0
+}

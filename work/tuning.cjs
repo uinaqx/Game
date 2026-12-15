@@ -20,7 +20,8 @@ module.exports=async(p,shot)=>{
  console.log(await p.evaluate(()=>{
   station();attackEnemy('crown');go(B.wind-.136);push('guard');go(.32);
   station();push('light');go(.275);station();push('heavy');go(.72);station();push('tide');go(.531);
-  station();P.st=34;push('special');go(.331);station();push('special');go(1.6);
+  station();changeStance();go(.24);
+  station();P.q=Q_SEGMENT;P.st=0;push('ultimate');go(.331);station();P.q=2*Q_SEGMENT;push('ultimate');go(1.83);
   station();push('ultimate');go(.58);push('guard');go(2.59);ck(!rain&&P.q===0&&B.hp===5000&&!Array.from(activeFx).some(x=>x.group==='rain'),'interrupt cancels audio');
   station();push('ultimate');go(2.59);ck(B.hp===4604,'finisher');sfx('nav');snap();
   let hits=Array.from(new Set(heard.map(x=>x[0])));ck(hits.length===9,'samples '+hits);

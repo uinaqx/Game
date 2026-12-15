@@ -1,0 +1,34 @@
+/* Folded ink slip beside the lock-on. Leave the gold cue at the centre. */
+#hud #firstFight{
+ position:absolute;top:29%;right:var(--edgeX);width:18.7em;max-width:26vw;
+ padding:.91em 1.32em .92em;color:#fff0d0;pointer-events:none;
+ background:linear-gradient(112deg,#091925cc,#142831ab),var(--soot) center / 20em;
+ clip-path:var(--torn);text-shadow:var(--shade);
+ font:normal min(1.28vw,2.28vh)/1.56 var(--sans)
+}
+#firstFight header{
+ display:flex;align-items:center;gap:.55em;
+ font:normal 1.29em/1.31 var(--brush);color:#ffda99;letter-spacing:.1em
+}
+#firstFight header b{
+ padding:.13em .38em;background:var(--cinnabar);clip-path:var(--torn);
+ color:#fff5da;font:normal .92em var(--brush);transform:rotate(-3deg)
+}
+#firstFight header span{display:flex;margin-left:auto;gap:.52em;padding-right:.16em}
+#firstFight header i{width:.42em;height:.42em;transform:rotate(45deg);border:1px solid #d5bf8dae}
+#firstFight header i.now{background:#ffdb80;box-shadow:0 0 .46em #ffb44366;border-color:#ffdc96}
+#firstFight header i.done{background:#82dfce;border-color:#97dfcb}
+#hud #firstFight p{margin:.49em 0 .22em;font:500 1.12em/1.51 var(--sans);color:#fff6de}
+#firstFight div{color:#f2e6cd}
+#firstFight small{
+ display:block;margin-top:.62em;padding-top:.4em;
+ border-top:1px solid #ebcd885b;font:normal .91em/1.45 var(--sans);color:#dccfb3
+}
+#view #hud #firstFight p kbd{
+ display:inline-block;text-shadow:none;color:#2b231a;
+ background:#ffe7b5;border-color:#ffefc9;font:600 .94em/1.37 var(--digits),var(--sans)
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-motion="full"] #firstFight header{animation:inkLesson .2s ease-out}
+ @keyframes inkLesson{from{opacity:.68;transform:translateX(.42em)}}
+}

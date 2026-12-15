@@ -1,0 +1,84 @@
+/* A second leaf of the observatory. The portrait and stamp are shared with
+   ordinary hunts. The double border identifies the independent challenges. */
+#sheet:has(#tides),#sheet:has(#eclipseCards){
+ width:77em;max-width:94vw;font-size:min(1.188vw,1.99vh);padding:1.21em 2.31em 1.43em
+}
+#tides .hunterShot{height:4.41em}
+#sheet:has(#tides) .huntButtons,#sheet:has(#eclipseCards) .eclipseButtons{
+ margin-top:.78em;gap:.72em;white-space:nowrap
+}
+#sheet:has(#tides) .huntButtons .menuBtn:first-child,#sheet:has(#eclipseCards) .eclipseButtons .menuBtn:first-child{
+ color:#ffdaa4;background:linear-gradient(118deg,#ae462e88,#73352850);border-color:#e8905f91
+}
+#sheet:has(#tides) .huntButtons .menuBtn:first-child:is(:hover,.sel),
+#sheet:has(#eclipseCards) .eclipseButtons .menuBtn:first-child:is(:hover,.sel){
+ background:#b34629a1;border-color:#ffdaa4;color:white
+}
+#sheet:has(#eclipseCards){
+ font-size:min(1.165vw,1.937vh);width:79em;
+ background:radial-gradient(ellipse at 91% -25%,#a7503c59,transparent 57%),linear-gradient(135deg,#172834,#091822)
+}
+#sheet:has(#eclipseCards) h2{font-size:2.71em;line-height:1.1}
+#sheet:has(#eclipseCards) .rule{margin:.66em auto}
+#sheet:has(#eclipseCards) .eyebrow{margin-bottom:.56em}
+#eclipseSummary,.eclipseRun{display:flex;justify-content:space-between;align-items:center;color:var(--muted)}
+#eclipseSummary{margin:.77em auto .66em;gap:1.73em}
+#eclipseSummary span,.eclipseRun span{font:normal .946em/1.62 var(--serif);letter-spacing:.078em}
+#eclipseSummary b{font:normal 1.04em var(--serif);color:#ffc982;letter-spacing:.11em}
+.eclipseRun{margin-top:.7em;padding-top:.51em;border-block-start:1px solid var(--edge)}
+.eclipseRun span:first-child{color:#e8d3ad}
+#eclipseCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.51em .95em}
+#eclipseCards button{
+ display:grid;grid-template-columns:7.38em minmax(0,1fr) 4.24em;
+ padding:.389em .51em;gap:.81em;align-items:center;text-align:left;letter-spacing:.06em;
+ border:1px solid #d7ad7042;background:linear-gradient(107deg,#1b425841,#1b344338);
+ color:var(--tone);font:normal 1em var(--serif)
+}
+#eclipseCards button:is(.sel,:hover){background:linear-gradient(102deg,#86422367,#bb845222);border-color:var(--tone)}
+#eclipseCards button:is(.sel,:hover):before{
+ content:"";position:absolute;inset:-.16em auto -.16em -.16em;width:.2em;background:var(--tone)
+}
+#eclipseCards .hunterShot,#eclipseReport .hunterShot{
+ position:relative;overflow:hidden;height:4.23em;display:block;background:#14202b
+}
+#eclipseCards .hunterShot img,#eclipseReport .hunterShot img{
+ filter:contrast(1.09) saturate(.79);transform:scale(1.08)
+}
+#eclipseCards button:is(.sel,:hover) img{filter:none}
+#eclipseCards .hunterShot svg,#eclipseReport .hunterShot svg{
+ position:absolute;bottom:.057em;left:.094em;width:2.54em;color:var(--tone,#f9db99);
+ background:#0c1e29bf;border-radius:50%
+}
+#eclipseCards strong{font:normal 1.54em/1.27 var(--brush);display:flex;align-items:center;gap:.66em}
+#eclipseCards small{display:block;font:normal .886em/1.61 var(--serif);color:#e3dacc;margin-top:.205em}
+#eclipseCards strong small{font-size:.596em;letter-spacing:.13em;color:var(--tone);margin:0}
+#eclipseCards em{font:normal .91em/1.38 var(--serif);color:#bfae95;text-align:center;letter-spacing:.095em}
+#eclipseCards em.ranked{font:normal 1.47em var(--brush);color:#ffda98}
+#eclipseCards em small{font:normal .594em Georgia,serif;letter-spacing:.031em}
+#sheet:has(#eclipseReport),#sheet:has(#eclipsePause){width:48em;font-size:min(1.375vw,2.15vh);padding-block:1.51em}
+#eclipseReport .eclipseSeal{margin:1.46em 0;display:grid;grid-template-columns:11.8em auto;align-items:center;gap:1.63em;text-align:left;background:#27435457;padding:.54em}
+#eclipseReport .eclipseSeal b{font:normal 1.61em/1.55 var(--brush);color:#ffe1ad}
+#eclipseReport .eclipseSeal small{display:block;font:normal .97em/2 var(--serif);letter-spacing:.177em}
+#eclipseReport .hunterShot{height:6.61em}
+#eclipseReport #stats{gap:2.66em;font-size:.94em;margin:1.71em auto}
+#eclipseReport .eclipseGoals{display:flex;gap:1.94em;justify-content:center;margin-top:.88em;color:#a69c86;font:normal 1.04em var(--serif)}
+#eclipseReport .earned{color:var(--jade)}
+#eclipseReport p.gold,#eclipsePause p.gold{color:#f5ca8d}
+#eclipseReadout{
+ position:absolute;right:3.65%;top:11.83%;width:20.4em;pointer-events:none;
+ font:normal min(1.25vw,2.133vh)/1.38 var(--serif);letter-spacing:.088em
+}
+#eclipseReadout>div{
+ --accent:#98eacd;display:grid;gap:.52em;padding:.69em .87em .79em 2.64em;
+ border-right:2px solid var(--accent);background:linear-gradient(90deg,transparent,#0a1b28ca 15%,#061923ea);text-align:right
+}
+#eclipseReadout .threat{--accent:#ff9d72;background:linear-gradient(90deg,transparent,#331d1adc 15%,#351416ee)}
+#eclipseReadout header{font:normal 1.33em var(--brush);display:flex;align-items:center;justify-content:space-between;color:#ffe4a7}
+#eclipseReadout em{font:normal .806em var(--serif);color:var(--accent);letter-spacing:.119em}
+#eclipseReadout span{color:#fff2db;font-size:.977em}
+.eclipseMeter{height:.237em;background:#a5846b6e}
+.eclipseMeter i{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(var(--eclipseProgress))}
+@media(max-height:460px){
+ #eclipseReadout{top:14.24%}
+ #sheet:has(#eclipseCards){font-size:min(1.16vw,1.9vh)}
+}

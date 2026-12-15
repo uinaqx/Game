@@ -1,92 +1,105 @@
-// Special arts and the independent finishing gauge.
-let rain=null,ruptures=[],subtleInk=readValue('ashmoon.subtle')==='1';
+// Q uses the existing 0..100 voyage resource; each segment is exactly one third.
+let rain=null,ruptures=[];
+// 0 and 1 preserve the old preference. Level 2 also suppresses the
+// screen-wide hit tint and parry flash while leaving danger cues visible.
+let inkPulse=Math.floor(setting('subtle',0,0,2)),subtleInk=inkPulse>0;
 const seaFoam=[.23,.94,1],whiteFire=[1,.93,.63],violet=[.5,.44,1];
 const forwardAt=a=>[-sin(a),0,-cos(a)],rightAt=a=>[cos(a),0,-sin(a)];
 const localPt=(p,a,x,y,z)=>[p[0]+x*cos(a)-z*sin(a),p[1]+y,p[2]-x*sin(a)-z*cos(a)];
 const between=(a,b,k)=>a.map((x,i)=>mix(x,b[i],k));
-function toggleInk(){subtleInk=!subtleInk;writeValue('ashmoon.subtle',subtleInk?'1':'0');optionsText()}
+function toggleInk(dir=1){
+ inkPulse=(inkPulse+3+dir)%3;subtleInk=inkPulse>0;
+ writeValue('ashmoon.subtle',String(inkPulse));optionsText()
+}
+const Q_SEGMENT=100/3;
+function qSegments(value=P.q){
+ // The epsilon absorbs rounding when two thirds are spent one at a time.
+ return clamp(Math.floor(value/Q_SEGMENT+1e-9),0,3)
+}
 function chargeQ(n){
  if(rain||roaming()||mode!=='play')return;
- let before=P.q;P.q=min(100,P.q+n);
- if(before<100&&P.q===100){sfx('rest');burst(P.heart,whiteFire,18,.71)}
+ const before=qSegments();
+ P.q=min(100,P.q+n*(jade(3)?1.24:1)*(seaCurse()===3?.5:1));
+ const now=qSegments();
+ if(now===3)P.q=100;
+ if(now<=before)return;
+ if(now===3){sfx('rest');burst(P.heart,whiteFire,18,.71)}
+ else burst(P.heart,seaFoam,8,.39)
 }
 const specialTimes=[.203,.494,1.152];
-arts.sweep=[.202,.497,36,19,1.05,3.33,0,'reed',sunGold];
 arts.surge=[specialTimes[0],1.504,37,19,0,4.33,0,'silk',seaFoam];
-function specialPress(){
- // Reserve the mode at the input edge, before another simulation step can refill stamina.
- const strong=P.st>=70;
- if(P.act==='strike'&&['surge','sweep','dawn','riposte'].includes(P.type))return;
- if(P.act==='hurt'||P.act==='heal'||P.act==='roll'){
-  queue={type:'special',strong,time:.28};return
- }
- startSpecial(strong)
+function meterTarget(){
+ return !roaming()&&B.hp>0&&B.act!=='change'&&B.fade<=.7
 }
-function startSpecial(strong){
+function specialPress(){
+ const segments=qSegments();
+ if(!segments){note('未满一段　·　命中、弹反或极限闪避蓄能',1.14);return}
+ if(!meterTarget()){note('等待锁定可攻击的目标',.9);return}
+ if(segments===3){startRain();return}
+ if(P.act==='strike'&&['surge','dawn','deluge','riposte'].includes(P.type)||
+     P.act==='hurt'||P.act==='heal'||P.act==='roll'){
+  // An early tap must neither steal an execution nor debit a cancelled input.
+  if(P.dur-P.t<=.28&&queue?.type!=='guard'&&queue?.type!=='execute')queue={type:'special',time:.32};
+  return
+ }
+ startSpecial()
+}
+function startSpecial(){
+ if(!qSegments()||!meterTarget())return;
+ P.q=max(0,P.q-Q_SEGMENT);
+ if(P.q<1e-8)P.q=0;
  queue=null;chainHeld=false;slow=freeze=0;P.comboT=0;
- let name=strong?'surge':'sweep',from=(P.curve||neutral).slice();
- let prepYaw=strong?forms.silk[0][7]:-2.75;from[7]=prepYaw+turn(prepYaw,from[7]);
+ const from=(P.curve||neutral).slice(),prepYaw=forms.silk[0][7];
+ from[7]=prepYaw+turn(prepYaw,from[7]);
  if(P.act==='strike')stopAttack();
- spend(strong?70:min(16,P.st));
- let yaw=roaming()?P.yaw:face(P,B);
- let [wind,duration,damage,post,dl,reach]=arts[name];
+ const yaw=face(P,B),[wind,duration,damage,post,dl,reach]=arts.surge;
  act(P,'strike',duration);
- Object.assign(P,{type:name,from:from||neutral,wind,damage,reach,lunge:dl,break:post,scored:false,yaw,
-  swingIndex:0,stroke:strong?'silk':'reed',arcTime:-wind,flight:0,
-  special:{home:P.pos.slice(),yaw,advance:roaming()?(strong?3.4:1.12):clamp(dist()-1.53,0,strong?5.94:1.05),after:-1}});
- sfx(strong?'surging':'spark');
- if(strong){P.inv=wind+.394;wave(P.pos,seaFoam,1.91,.37);burst(P.heart,seaFoam,18,.53)}
+ Object.assign(P,{type:'surge',from,wind,damage,reach,lunge:dl,break:post,scored:false,yaw,
+  swingIndex:0,stroke:'silk',arcTime:-wind,flight:0,
+  special:{home:P.pos.slice(),yaw,advance:clamp(dist()-1.53,0,5.94),after:-1}});
+ sfx('surging');P.inv=wind+.394;wave(P.pos,seaFoam,1.91,.37);burst(P.heart,seaFoam,18,.53);
  pose(P,false)
 }
 function specialShape(a){
- let t=a.t,v;
- if(a.type==='sweep'){
-  v=spline([[0,a.from],[.078,[-.19,-1.22,-.15,-.16,1.38,1.1,.56,-2.75,.15,1.55,-.47,-.87,0]],
-    [.202,forms.reed[1]],[.322,[-.163,1.52,-.17,.216,1.41,-1,.3,2.74,-.077,1.6,.52,.75,0]],[.497,neutral]],t)
- }else{
-  v=spline([[0,a.from],[.073,forms.silk[0]],[.203,forms.silk[1]],[.317,forms.silk[2]],
+ const t=a.t;
+ const v=spline([[0,a.from],[.073,forms.silk[0]],[.203,forms.silk[1]],[.317,forms.silk[2]],
    [.38,forms.reed[0]],[.494,forms.reed[1]],[.598,forms.reed[2]],
    [.676,[-.32,.64,-.48,.21,.3,-.36,.54,1.53,-.39,.48,.42,.23,0]],
    [.849,[-.081,-.98,.14,-.3,1.82,.48,.61,-1.46,1.44,.35,-.63,1.35,0]],
    [1.027,[-.104,-.41,.31,-.16,2.44,.08,.77,-.09,2.48,.16,.41,1.76,0]],
    [1.152,[-.314,.08,-.58,.06,1.26,-.1,.32,0,-.73,.05,.71,1.36,0]],
    [1.253,[-.361,.21,-.62,.18,.89,-.33,.15,.05,-.99,.15,.51,1.22,0]],[1.504,neutral]],t);
-  v[12]=a.flight||0
- }
- a.arcTime=t-a.wind;a.stroke=a.type==='sweep'?'reed':['silk','reed','eclipse'][a.swingIndex];
+ v[12]=a.flight||0;
+ a.arcTime=t-a.wind;a.stroke=['silk','reed','eclipse'][a.swingIndex];
  return {v,spin:0}
 }
 function specialStep(dt){
- let a=P,t=a.t,e=a.special,boost=a.type==='surge';
- let hitIndex=boost?(t<.342?0:t<.68?1:2):0;
+ const a=P,t=a.t,e=a.special;
+ const hitIndex=t<.342?0:t<.68?1:2;
  if(hitIndex!==a.swingIndex){
   a.swingIndex=hitIndex;a.wind=specialTimes[hitIndex];a.done=false;a.whoosh=false;a.scored=false;
   if(hitIndex===1){a.damage=41;a.break=19;sfx('dash')}
   else {a.damage=121;a.break=57;a.reach=5.63;a.inv=max(a.inv,.502);sfx('launch')}
  }
- let sidestep=0,advance=smooth(t/a.wind);
- if(boost){
-  sidestep=-2.29*smooth(t/.207)+4.58*smooth((t-.252)/.247)-2.29*smooth((t-.566)/.423);
-  advance=.49*smooth(t/.211)+.28*smooth((t-.252)/.252)+.23*smooth((t-.573)/.486);
-  let u=clamp((t-.663)/.489);
-  a.flight=3.59*(1-(1-u)**3)*(1-u**5);
-  if(t>.6&&t<1.153&&a.inv<=.018)a.inv=.1
- }
+ const sidestep=-2.29*smooth(t/.207)+4.58*smooth((t-.252)/.247)-2.29*smooth((t-.566)/.423);
+ const advance=.49*smooth(t/.211)+.28*smooth((t-.252)/.252)+.23*smooth((t-.573)/.486);
+ const u=clamp((t-.663)/.489);
+ a.flight=3.59*(1-(1-u)**3)*(1-u**5);
+ if(t>.6&&t<1.153&&a.inv<=.018)a.inv=.1;
  let dest=localPt(e.home,e.yaw,sidestep,0,e.advance*advance),delta=sub(dest,P.pos);
  if(hypot(delta[0],delta[2])>.000001)slide(a,atan2(-delta[0],-delta[2]),hypot(delta[0],delta[2]));
  if(!roaming()&&t<a.wind-.035)a.yaw+=turn(a.yaw,face(a,B))*min(1,dt*19);
- if(boost&&t<1.16&&t-e.after>.049){ghosts.push({skin:'hero',mats:a.mats,life:.331});e.after=t}
+ if(t<1.16&&t-e.after>.049){ghosts.push({skin:'hero',mats:a.mats,life:.331});e.after=t}
  if(!a.whoosh&&t>a.wind-.117){a.whoosh=true;if(hitIndex===2)sfx('crush')}
  if(!a.done&&t>=a.wind){
   a.done=true;
   if(hitIndex===2){
    a.flight=0;quake(a.pos,5.69,amber);sfx('slam');shake=.149;flash=.182
   }else{
-   wave(a.pos,boost?seaFoam:amber,boost?3.5:1.83,.315);
-   if(boost)burst(a.heart,hitIndex?sunGold:seaFoam,24,.83)
+   wave(a.pos,seaFoam,3.5,.315);
+   burst(a.heart,hitIndex?sunGold:seaFoam,24,.83)
   }
   sweepTargets();
-  if(hitIndex===2){shake=.14;freeze=max(freeze,.073)}
  }
 }
 function quake(p,size,c){
@@ -117,8 +130,7 @@ function quakeFX(){
 // All summoned blades are visual. The collapse is a single combat event per target.
 const DROP=2.315,RAIN_END=3.43;
 function startRain(){
- if(P.q<100){note('终结能量 '+Math.floor(P.q)+' / 100',.7);return}
- if(roaming()||B.hp<=0||B.act==='change'||B.fade>.7){note('等待锁定可攻击的目标',.9);return}
+ if(qSegments()!==3||!meterTarget())return;
  if(P.act==='dead'||rain)return;
  let yaw=face(P,B),start=P.pos.slice(),dir=forwardAt(yaw);
  // Reserve landing room in the same playable polygon, even at an arena edge.
@@ -135,7 +147,7 @@ function startRain(){
  }
  let mark=B.pos.slice(),near=localPt(mark,yaw,0,0,-clamp(rangeXZ(start,mark),2.3,5.2));
  if(bridge)bridgeClip(near,near[0],near[2]);
- P.q=0;P.counter=0;P.inv=RAIN_END;queue=null;chainHeld=false;P.comboT=0;P.trail=[];slow=freeze=0;
+ P.impact=null;P.q=0;P.counter=0;P.inv=RAIN_END;queue=null;chainHeld=false;P.comboT=0;P.trail=[];slow=freeze=0;
  P.special=null;P.flight=0;P.yaw=yaw;act(P,'rain',RAIN_END);camRigReset();signal=[0,0,0,0];
  let blades=[];
  for(let j=0;j<3;j++){
@@ -180,19 +192,25 @@ function collapse(){
  let q=rain;if(q.hit)return;
  q.hit=true;
  let victims=enemies().filter(a=>rangeXZ(a.pos,q.mark)<7.5);
- let d=Math.round(396*(1+(quest?.power||hunt?.owner?.power||0)*.105)*(bonus.includes('might')?1.22:1)*(standard?1:1.24));
+ let d=Math.round(boostedPower(396)*(1+(quest?.power||hunt?.owner?.power||0)*.105)*(bonus.includes('might')?1.22:1)*(standard?1:1.24));
  for(let a of victims)against(a,()=>{
-  B.hp=max(0,B.hp-d);B.hit=1;stats.hits++;B.trail=[];B.next='';
+  B.hp=max(0,B.hp-d);scoredHit(B,d);stats.hits++;B.trail=[];B.next='';
+  strikeContact(B,a===victims[0],true);
   if(B.hp===0)defeat(B);else{
    act(B,'hurt',.61);B.wait=.061;B.post=0;checkBoss()
   }
  });
  if(!B.hp&&!closing)focusEnemy(enemies()[0]);
  shake=.178;freeze=0;flash=0;sigils=[];quake(q.mark,7.54,whiteFire);quake(q.mark,5.29,seaFoam);
- stats.finals=(stats.finals||0)+1
+ stats.finals=(stats.finals||0)+1;award('torrent')
 }
 function tickRain(dt){
- let q=rain,prev=q.t,t=q.t+=dt;
+ let q=rain;
+ if(q.hold>0){
+  const held=min(q.hold,dt);q.hold-=held;
+  dt-=held;if(dt<1e-8)return
+ }
+ let prev=q.t,t=q.t+=dt;
  elapsed+=dt;clock+=dt;roundTime+=dt;P.t=t;P.inv=RAIN_END-t;noticeT=0;
  let hover=smooth((t-.245)/.657),descent=clamp((t-1.493)/.321);
  P.flight=(6.51+.11*sin(t*6))*hover*(1-descent**2.3);
@@ -248,9 +266,9 @@ function rainCamera(){
   aim=between(focus,plus(mark,[0,1.64,0]),.41);fov=.614;roll=-.24+.25*u
  }else{
   let u=clamp((t-1.862)/1.23),shock=t>DROP?sin((t-DROP)*81)*exp(-(t-DROP)*13):0;
-  eye=localPt(end,y,1.47+1.26*u,.91+.5*u+shock*.163,3.53+.73*u);
+  eye=localPt(end,y,1.47+1.26*u,.91+.5*u+shock*.163*shakes,3.53+.73*u);
   aim=localPt(end,y,-.21,1.38+sin(PI*u)*.42+.693*(1-smooth((t-2.23)/.251)),-1.26);
-  fov=.529+.038*u+.037*shock+.068*(1-smooth((t-2.23)/.241));roll=.027*shock
+  fov=.529+.038*u+.037*shock*shakes+.068*(1-smooth((t-2.23)/.241));roll=.027*shock
  }
  camera=look(eye,aim,fov,roll);
  if(t>2.97&&!closing){

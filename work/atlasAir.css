@@ -1,0 +1,441 @@
+/* Sea charts printed on a single sheet of paper. */
+#sheet:has(> #atlas){
+ width:min(95.5vw,178vh);height:min(92vh,65vw);max-width:96vw;max-height:94vh;
+ padding:0;overflow:hidden;font:400 clamp(12px,min(1.32vw,2.23vh),40px)/1.5 var(--sans)
+}
+#atlas{
+ --wash:#74989473;--tide:#46747252;--shore:#f8ecd6;
+ display:grid;grid-template-columns:minmax(0,2.14fr) minmax(0,1fr);grid-template-rows:100%;
+ position:relative;width:100%;height:100%;gap:0;letter-spacing:.044em;color:var(--ink);text-align:left
+}
+#atlas[data-sea="1"]{--wash:#83a28861;--tide:#80937150}
+#atlas[data-sea="2"]{--wash:#70859972;--tide:#35658755}
+#atlas article{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:4.59em minmax(0,1fr) 4.44em;
+ position:relative;background:transparent;padding:0;min-width:0;min-height:0;isolation:isolate
+}
+#atlas button{
+ display:inline-flex;align-items:center;justify-content:center;gap:.46em;white-space:nowrap;position:relative;
+ padding:.6em .88em;border:0;font:600 1em/1.5 var(--sans);letter-spacing:.06em;border-radius:.1em;
+ color:var(--ink);background:none;box-shadow:none;filter:none;text-shadow:none;transform:none
+}
+#atlas button:is(:hover,.sel):not(:disabled){color:var(--sea);background:linear-gradient(90deg,transparent,#94492218,transparent)}
+#atlas button:active:not(:disabled){transform:scale(.96)}
+#atlas button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+#atlas button:disabled{cursor:default;color:var(--muted)}
+#atlas svg{display:block;width:1.35em;height:1.35em;margin:0;max-height:none;border:0;background:none;font-family:var(--sans);flex:none}
+#atlas .coastalIcon{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.85}
+#atlas :is(.chartHead,.chartLayers){
+ display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1;
+ padding-inline:1.88em 1.16em
+}
+#atlas .chartHead{padding-top:.46em}
+#atlas .chartHead strong{display:flex;gap:.32em;align-items:center;font:400 1.91em/1.19 var(--brush);white-space:nowrap;letter-spacing:.04em}
+#atlas .chartHead strong svg{width:.86em;height:1.07em;transform:rotate(-5deg)}
+#atlas .chartHead nav{display:flex;gap:.3em}
+#atlas .chartHead nav button{color:var(--muted);font-size:1.06em;letter-spacing:.088em}
+#atlas .chartHead nav button[aria-pressed="true"]{color:var(--sea)}
+#atlas .chartHead nav button[aria-pressed="true"]:after{
+ content:"";position:absolute;left:10%;right:10%;bottom:.14em;height:.2em;background:var(--cinnabar);
+ clip-path:polygon(0 50%,11% 14%,36% 0,86% 10%,100% 63%,77% 62%,90% 82%,38% 95%,5% 92%,16% 60%);
+ animation:chartIn .18s var(--curve)
+}
+#atlas #chartHelp{padding:.5em .65em;color:var(--muted)}
+#atlas #chartHelp[aria-expanded="true"]{color:var(--sea)}
+#atlas .chartLayers{padding-block:0 .4em;padding-inline:1.73em 1.35em;gap:.24em}
+#atlas .chartLayers button{font-size:1em;gap:.44em;color:var(--muted);padding:.66em .72em}
+#atlas .chartLayers button span{font:500 1.02em/1 var(--digits);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#atlas .chartLayers button b{font:600 1.15em/1 var(--digits);color:var(--ink)}
+#atlas .chartLayers button[aria-pressed="true"],#atlas .chartLayers button[aria-pressed="true"] b{color:var(--sea)}
+#atlas .chartLayers button[aria-pressed="true"]:after{
+ content:'';position:absolute;left:3%;right:3%;bottom:.23em;height:1px;background:linear-gradient(90deg,transparent,var(--sea) 22% 78%,transparent)
+}
+#atlas :is(.chartLayers,.chartHead) button.sel:not([aria-pressed="true"]):before{
+ content:'';position:absolute;left:-.1em;top:calc(50% - .19em);width:.39em;height:.39em;background:var(--sea);transform:rotate(45deg)
+}
+
+/* Faded indigo on the outer shoals, warm paper in the island channels. */
+#atlas .chartSea{
+ position:relative;min-height:0;overflow:hidden;border-block:1px solid var(--goldLine);
+ margin-left:.52em;background:
+  radial-gradient(ellipse at 49% 43%,#fff2cf96,transparent 64%),
+  linear-gradient(141deg,var(--wash),#fff6d911 51%,var(--tide)),
+  radial-gradient(ellipse at 77% 65%,var(--wash),transparent 48%),
+  radial-gradient(ellipse at 13% 71%,var(--tide),transparent 48%);
+ box-shadow:inset 0 0 2.11em #86603224
+}
+#atlas #seaGraph{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#atlas #seaGraph :is(.atlasBanks,.bridgePaths){pointer-events:none}
+#atlas .atlasBanks{animation:chartIn .26s var(--curve)}
+#atlas .bridgePaths{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#atlas .bridgePaths .roadOpen{stroke:#896b42;stroke-width:4}
+#atlas .bridgePaths .bridgePlanks{stroke:#f4ddad;stroke-width:2.6;stroke-dasharray:1.2 4.45;stroke-linecap:butt}
+#atlas .bridgePaths .roadClosed{stroke:#ac3726;stroke-dasharray:6 6}
+#atlas .bridgePaths .roadBorder{stroke:#ffefc4cf;stroke-width:7.4}
+#atlas .bridgePaths .trackedLine{stroke:#b36208;stroke-width:6.8}
+#atlas .bridgePaths .previewLine{stroke:var(--celadon);stroke-width:6.7}
+#atlas #chartCourse .roadBorder{stroke:#fff2bf;stroke-width:10}
+#atlas #chartCourse .currentDots{stroke-dasharray:1 13;stroke-width:3.4;stroke:#fff2bd;animation:chartFlow 1.13s linear infinite}
+@keyframes chartFlow{to{stroke-dashoffset:-28}}
+@keyframes chartIn{from{opacity:.22}to{opacity:1}}
+#atlas :is(.mapWatch,.mapLock,.mapLoss){pointer-events:none;color:var(--sea)}
+#atlas :is(.mapLock,.mapLoss) circle{fill:#a03021;stroke:#fff1c6;stroke-width:1.95}
+#atlas .mapWatch circle{fill:#fff2cd;stroke:#923321;stroke-width:1.52}
+#atlas :is(.mapLock,.mapLoss) use{color:#fff2cd}
+#atlas .mapLoss>path{stroke:var(--sea);fill:none;stroke-width:2.7}
+#atlas .playerDot{fill:#173d56;stroke:#fff3cf;stroke-width:3.6;pointer-events:none}
+
+/* Stamp shapes, icon and silhouette identify a place even without colour. */
+#atlas .atoll{--pin:#2e5d48;cursor:pointer;outline:0;filter:none}
+#atlas .atoll.coral{--pin:#a53623}
+#atlas .atoll.amber{--pin:#a44f10}
+#atlas .atoll.violet{--pin:#64496b}
+#atlas .atoll.azure{--pin:#284d62}
+#atlas .atoll.quiet{--pin:#675440}
+#atlas .atoll .isleHit{fill:transparent}
+#atlas .atoll .badgeFace{fill:var(--pin);stroke:#ffeebe;stroke-width:1.93;stroke-linejoin:round}
+#atlas .atoll .markerShadow{fill:#47331891;stroke:#785328;stroke-width:2.6}
+#atlas .atoll .badgeArt{color:#fff6d9}
+#atlas .atoll.quiet .badgeArt{color:#765028}
+#atlas .atoll.quiet .badgeFace{fill:#ffefd1;stroke:#866438}
+#atlas .atoll :is(.choiceRing,.choiceHalo){fill:none;opacity:0;pointer-events:none}
+#atlas .atoll .choiceRing{stroke:#8f2116;stroke-linecap:round;stroke-width:3.25}
+#atlas .atoll .choiceHalo{stroke:#a43d24;stroke-width:1.55}
+#atlas .atoll .islandBadge{transition:transform .2s var(--curve)}
+#atlas .atoll .goalSign{display:none;fill:#ffbe51;stroke:#823816;stroke-width:2;stroke-linejoin:round}
+#atlas .atoll .goalSign path+path{fill:#fff9d2;stroke:none}
+#atlas .atoll.chartGoal .goalSign{display:block}
+#atlas .atoll .islandName{text-anchor:middle;white-space:nowrap}
+#atlas .atoll .islandName :is(text,.portalMark){pointer-events:none}
+#atlas .atoll .namePlate{fill:transparent}
+#atlas .atoll .portalMark{fill:none;stroke:#893a25;stroke-width:2.9;stroke-linecap:round;stroke-linejoin:round}
+#atlas .atoll text{
+ font:700 20px/1 var(--serif);fill:#282822;paint-order:stroke;stroke-linejoin:round;
+ stroke:#faedce;stroke-width:5;letter-spacing:.036em
+}
+#atlas .atoll.quietIsle:not([aria-selected="true"],.chartCurrent,.chartGoal,:hover) .islandBadge{opacity:.64;transform:scale(.78)}
+#atlas .atoll.quietIsle text{fill:#514939;font-weight:400}
+#atlas .atoll.chartCurrent .badgeFace{fill:#123d56;stroke:#ffe4a9;stroke-width:2.6}
+#atlas .atoll.chartCurrent .badgeArt{display:none}
+#atlas .atoll .youAreHere{color:#fff1c4}
+#atlas .atoll:hover .islandBadge{transform:scale(1.087)}
+#atlas .atoll:hover .namePlate{fill:#fff0c9}
+#atlas .atoll:hover text{stroke:none;fill:#8f2518}
+#atlas .atoll[aria-selected="true"] .namePlate{fill:#99291b}
+#atlas .atoll[aria-selected="true"] text{stroke:none;fill:#fff4d1;font-weight:700}
+#atlas .atoll[aria-selected="true"] .portalMark{stroke:#fff4d1}
+#atlas .atoll[aria-selected="true"] .choiceRing{opacity:1}
+#atlas .atoll[aria-selected="true"] .choiceHalo{opacity:.78;animation:mapPing 2.6s ease-out infinite}
+@keyframes mapPing{0%{opacity:.74;transform:scale(.97)}73%,100%{opacity:0;transform:scale(1.38)}}
+#atlas .chartLocate{display:flex;gap:.45em;position:absolute;bottom:.83em;left:.86em}
+#atlas :is(.chartLocate button,#chartFly,#chartClose){background:#fff3d6c9;color:#492f1c;clip-path:var(--torn);font-size:.96em}
+#atlas :is(#chartNow,#chartClose){padding:.59em;color:var(--ink)}
+#atlas #chartGo svg{color:#8f380e;fill:#f3b85a}
+#atlas #chartFly{position:absolute;bottom:.83em;right:.85em}
+#atlas :is(.chartLocate button,#chartFly,#chartClose):is(:hover,.sel):not(:disabled){background:var(--cinnabar);color:#fff4d6;transform:translateY(-.055em)}
+#atlas #chartGo:is(.sel,:hover) svg{color:#ffedb2}
+#atlas button#chartGo:disabled{color:var(--muted)}
+
+/* The selected island is illustrated with its original story print. */
+#atlas section.coast{
+ position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;
+ width:100%;height:100%;min-height:0;padding:0;border:0;border-left:1px solid var(--goldLine);
+ overflow:hidden;background:transparent;font-size:1em;box-shadow:-.3em 0 .97em #52361913
+}
+#atlas .chartArt{
+ position:relative;flex:0 0 42%;overflow:hidden;background:var(--cloth);
+ clip-path:polygon(0 0,100% 0,100% 97.7%,92% 98.5%,94% 99.2%,79% 98%,82% 99%,59% 97.8%,43% 99%,48% 99.3%,26% 99%,18% 97.6%,12% 98%,15% 98.6%,0 97.5%)
+}
+#atlas .chartArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%}
+#atlas .chartArt>div{
+ position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:1.43em 1.58em 1.62em;
+ background:linear-gradient(0deg,#131a21ea,rgba(24,24,27,.72) 29%,rgba(22,24,28,.14) 59%,transparent 73%);color:#fff0cc
+}
+#atlas #chartTitle{margin:.12em 0 0;font:400 2.98em/1.13 var(--brush);color:#fff2d0;letter-spacing:.07em;text-indent:0;text-shadow:0 .04em .27em #1216227d}
+#atlas #chartType{display:flex;gap:.48em;align-items:center;font-weight:600;letter-spacing:.064em;text-shadow:0 2px 5px #191715b0}
+#atlas .chartInfo{
+ display:flex;flex-direction:column;align-items:stretch;gap:.77em;flex:1 1 auto;
+ min-height:0;padding:1.26em 1.65em 1.88em 1.48em
+}
+#atlas #chartStatus{display:flex;align-items:center;gap:1.12em;color:var(--celadon);margin:0;font:600 .98em/1.6 var(--sans)}
+#atlas #chartStatus span,#atlas #chartNote{display:flex;align-items:center;gap:.41em}
+#atlas #chartText{font:400 1.08em/1.72 var(--sans);color:#372f25;min-height:0;margin:0;letter-spacing:.047em;text-wrap:balance}
+#atlas #chartNote{font:500 .97em/1.6 var(--sans);color:var(--muted)}
+#atlas #chartNote svg{color:#88522b}
+#atlas #chartNote:empty{display:none}
+#atlas #routeRead{
+ display:flex;align-items:center;gap:.83em;min-height:0;margin:auto 0 0;border:0;border-top:1px solid var(--goldLine);
+ padding:.89em 0 .21em;color:var(--celadon);font:600 1.09em/1.5 var(--sans)
+}
+#atlas #routeRead svg{width:1.71em;height:1.71em}
+#atlas #routeRead small{font:500 .839em/1.5 var(--sans);display:block;color:var(--muted);margin-bottom:.24em}
+#atlas #routeRead strong{font:600 1em/1.5 var(--sans)}
+#atlas #routeRead.routeLocked{color:var(--sea);font-size:1.01em}
+#atlas .chartActs{display:flex;gap:.65em}
+#atlas .chartActs button{
+ padding:.78em .53em;font-size:1.02em;flex:1 1 0;gap:.36em;background:var(--cinnabar);
+ color:#fff1cb;clip-path:var(--torn);letter-spacing:.055em
+}
+#atlas .chartActs button svg{width:1.23em;height:1.23em}
+#atlas .chartActs #jumpButton{background:var(--cloth)}
+#atlas .chartActs button[aria-pressed="true"]{background:var(--cloth)}
+#atlas .chartActs :is(button,#jumpButton):disabled{background:#67472012;color:#6b5e4e}
+#atlas .chartActs :is(button,#jumpButton):is(:hover,.sel):not(:disabled){
+ transform:translateY(-.08em);background:var(--cinnabar);color:#fff7d9;box-shadow:inset 0 0 0 .2em #f7ce81
+}
+#atlas #chartClose{position:absolute;top:1.27em;right:1.31em;background:var(--cloth);color:#ffedbd}
+#atlas #chartClose:is(:hover,.sel){background:var(--cinnabar);color:#fff4d0}
+#atlas #chartClose svg{width:1.4em;height:1.4em}
+
+/* The symbol key and device-specific controls are available on demand. */
+#atlas #chartGuide{
+ position:absolute;top:4.16em;right:1.19em;width:min(36em,94%);background:var(--silk);
+ box-shadow:0 .72em 2.6em #26190747,inset 0 0 0 .07em var(--bronze);z-index:2;
+ padding:1.18em 1.45em;color:var(--ink);font-size:1em;animation:airPanel .17s var(--curve)
+}
+#atlas #chartGuide strong{font:400 1.7em/1.13 var(--brush)}
+#atlas #chartGuide :is(.chartLegend,.chartLines,.chartKeyboard,.chartPad){display:grid;grid-template-columns:repeat(4,1fr);gap:.74em .47em;padding:.91em 0}
+#atlas #chartGuide .chartLines{grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line)}
+#atlas #chartGuide span{display:flex;align-items:center;gap:.43em;font-size:.95em}
+#atlas .chartLegend svg{color:var(--celadon)}
+#atlas .chartLegend :is(.mapSymbol-fire,.mapSymbol-goal) svg{color:#934b0e}
+#atlas .chartLegend :is(.mapSymbol-fort,.mapSymbol-boss,.mapSymbol-patrol,.mapSymbol-lock,.mapSymbol-loss) svg{color:var(--sea)}
+#atlas .chartLegend :is(.mapSymbol-bell,.mapSymbol-jewel,.mapSymbol-prism) svg{color:#64496b}
+#atlas .chartLines span:before{content:"";display:inline-block;width:2em;border-top:.24em solid #b36208}
+#atlas .chartLines span:nth-child(2):before{border-color:var(--celadon)}
+#atlas .chartLines span:nth-child(3):before{border-top-style:dashed;border-color:var(--sea)}
+#atlas #chartGuide .chartPad{grid-template-columns:repeat(3,1fr)}
+body:not([data-pad="1"]) #atlas #chartGuide .chartPad,body[data-pad="1"] #atlas #chartGuide .chartKeyboard{display:none}
+@media(max-aspect-ratio:3/2){
+ #sheet:has(> #atlas){font-size:clamp(12px,1.46vw,38px)}
+ #atlas{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ #atlas .chartArt{flex-basis:38%}
+ #atlas .chartHead nav button{padding-inline:.54em}
+ #atlas .chartLayers button{padding-inline:.41em}
+}
+@media(max-width:920px),(max-height:500px){
+ #atlas article{grid-template-rows:4.05em minmax(0,1fr) 3.92em}
+ #atlas :is(.chartHead,.chartLayers){padding-inline:1.65em .79em}
+ #atlas .chartHead strong{font-size:1.64em}
+ #atlas .chartHead nav button{padding-inline:.47em}
+ #atlas .chartLayers button{padding:.54em .43em;gap:.28em}
+ #atlas .chartInfo{padding:1.01em 1.33em 1.54em 1.2em;gap:.63em}
+ #atlas .chartArt{flex-basis:37%}
+ #atlas .chartArt>div{padding:1.32em}
+ #atlas #chartTitle{font-size:2.62em}
+ #atlas .atoll text{font-size:21px;letter-spacing:.01em}
+ #atlas #chartGuide{right:.88em;top:3.9em}
+}
+/* A small window still needs the full set of hit targets on the chart. */
+@media(max-width:799px),(max-height:459px){
+ #sheet:has(> #atlas){font-size:clamp(8px,min(1.73vw,3.07vh),12px)}
+ #atlas article{grid-template-rows:3.63em minmax(0,1fr) 3.46em}
+ #atlas .chartHead strong{font-size:1.69em}
+ #atlas :is(.chartHead,.chartLayers){padding-inline:1.42em .7em}
+ #atlas .chartHead nav button{padding-inline:.36em;letter-spacing:.052em}
+ #atlas .chartLayers button{padding-inline:.31em}
+ #atlas .chartArt{flex-basis:33%}
+ #atlas .chartArt>div{padding:1.04em}
+ #atlas #chartTitle{font-size:2.33em;white-space:nowrap}
+ #atlas #chartClose{top:.81em;right:1em;padding:.45em}
+ #atlas .chartInfo{padding:.8em 1.13em 1.4em 1em;gap:.49em}
+ #atlas #chartStatus{gap:.78em}
+ #atlas #chartText{line-height:1.51}
+ #atlas #routeRead{padding:.6em 0 .16em;gap:.53em}
+ #atlas #routeRead small{letter-spacing:.018em;word-spacing:-.11em;text-wrap:balance}
+ #atlas .chartActs{gap:.4em}
+ #atlas .chartActs button{padding:.63em .42em;letter-spacing:.031em}
+ #atlas #chartGuide{top:3.56em;right:.44em;width:97%;padding:1.12em 1.25em}
+ #atlas #chartGuide :is(.chartLegend,.chartLines,.chartKeyboard,.chartPad){padding:.7em 0;gap:.63em .35em}
+ #atlas #chartGuide .chartKeyboard{grid-template-columns:1fr 1.28fr .9fr .9fr}
+ #atlas #chartGuide span{white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){#atlas *,#atlas *:after{animation:none!important;transition:none!important}}
+body[data-motion="low"] #atlas *,body[data-motion="low"] #atlas *:after{animation:none!important;transition:none!important}
+
+/* Mirror case and chime score. A wooden rim, engraved heading and paper action strip. */
+#sheet:has(> #glassRoom),#sheet:has(> #bellRoom){
+ width:min(94vw,166vh);max-width:95vw;max-height:94vh;
+ padding:1.54em 1.96em;font:400 clamp(11.5px,min(1.31vw,2.18vh),40px)/1.5 var(--sans)
+}
+#sheet:has(> #bellRoom){width:min(86vw,140vh)}
+:is(#glassRoom,#bellRoom) .craftHead{
+ display:flex;align-items:center;gap:1.08em;min-height:3.42em;margin-bottom:.94em;text-align:left
+}
+:is(#glassRoom,#bellRoom) .craftHead>span{
+ font:400 1.26em/1.45 var(--brush);padding:.17em .52em;color:#fff2d1;
+ background:var(--cinnabar);clip-path:var(--torn);letter-spacing:.085em;white-space:nowrap;transform:rotate(-2deg)
+}
+#sheet :is(#glassRoom,#bellRoom) .craftHead h2{
+ font:400 2.72em/1.14 var(--brush);color:var(--ink);text-shadow:none;letter-spacing:.066em;
+ text-indent:0;margin:0;white-space:nowrap
+}
+:is(#glassRoom,#bellRoom) .craftHead>div{margin-left:auto}
+:is(#glassRoom,#bellRoom) .craftRow{
+ display:flex;justify-content:center;gap:.83em;margin:1.07em 0 0;position:relative
+}
+:is(#glassRoom,#bellRoom) .craftRow button{
+ min-width:7.8em;letter-spacing:.075em;text-indent:.075em;padding:.56em 1.25em;
+ color:var(--ink);font:600 1.08em/1.5 var(--sans);background:linear-gradient(90deg,transparent,#fff8de9e,transparent);
+ border:0;border-bottom:1px solid var(--goldLine);position:relative;filter:none
+}
+:is(#glassRoom,#bellRoom) .craftRow button:is([aria-pressed="true"],[aria-expanded="true"]){color:var(--sea);border-color:var(--sea)}
+:is(#glassRoom,#bellRoom) .craftRow button:is(.sel,:hover,:focus-visible):not(:disabled){
+ color:#fff2d1;background:var(--cinnabar);clip-path:var(--torn);border-color:transparent;transform:translateY(-.07em)
+}
+:is(#glassRoom,#bellRoom) .craftRow button:disabled{background:none;cursor:default;color:#756957;border-color:var(--line)}
+body[data-pad="1"] :is(#glassRoom,#bellRoom) .craftKeyboard,body:not([data-pad="1"]) :is(#glassRoom,#bellRoom) .craftPad{display:none}
+
+/* 折光镜匣 */
+#glassCount{display:flex;align-items:baseline;gap:1.54em;color:var(--muted);font:500 1.07em/1.5 var(--sans);white-space:nowrap;letter-spacing:.055em}
+#glassCount b{color:var(--sea);font:600 1.52em/1 var(--digits)}
+#glassRoom #mirrorframe{display:grid;grid-template-columns:minmax(0,2.77fr) minmax(0,1fr);gap:1.78em;margin:0;align-items:center}
+#glassRoom #mirrorframe aside{padding-right:.46em;color:var(--ink);font:400 1.14em/1.69 var(--sans);letter-spacing:.04em}
+#glassRoom #mirrorframe aside h3{font:400 2.04em/1.15 var(--brush);color:var(--ink);margin:0 0 .49em;letter-spacing:.076em}
+#glassRoom #mirrorframe aside p{color:#433428;font:inherit;letter-spacing:.04em;margin:.57em 0;text-wrap:pretty}
+#glassRoom #mirrorframe aside #glassTip{
+ color:var(--sea);font:600 .974em/1.61 var(--sans);min-height:4.1em;
+ padding:.89em 0 0;margin:1em 0 0;border-top:1px solid var(--goldLine)
+}
+#glassRoom[data-cause="lit"] #mirrorframe aside #glassTip{color:#164e42}
+#glassRoom #glassKeys p{font-size:.94em}
+#glassbox{
+ border:none;background:radial-gradient(ellipse at center,#26474470,#07121f75 93%),var(--cloth);
+ box-shadow:0 0 0 1px #392412,0 0 0 .16em #ca9a58,0 .21em .65em #412d1a22,inset 0 0 1.3em #030c15c4
+}
+#glassbox #lattice{overflow:hidden}
+#glassbox .glassPost text{font:600 11.6px/1 var(--sans);letter-spacing:1px;fill:#ffe6ab;text-anchor:middle}
+#glassbox .pearlRim{stroke:#998969}
+#glassbox .pearlClaws{fill:#b89761}
+#glassbox .pearlCore{fill:url(#pearlCold);stroke:#c4c9af}
+#glassbox .mirrorPearl.touched .pearlRim{stroke:#ffe489;stroke-width:1.7}
+#glassbox .mirrorPearl.touched .pearlCore{fill:url(#pearlWarm);stroke:#ffedb4}
+#glassbox .mirrorPearl.touched .pearlClaws{fill:#ffe58f}
+#glassbox :is(.pearlWash,.pearlFlash,.lanternHalo){opacity:0;transition:opacity .19s}
+#glassbox .mirrorPearl.touched :is(.pearlWash,.pearlFlash),#glassRoom[data-cause="lit"] .lanternHalo{opacity:1}
+#glassbox .mirrorPearl.touched .pearlFlash{animation:wakePearl .4s var(--curve)}
+@keyframes wakePearl{0%{transform:scale(.5)}42%{transform:scale(1.31)}100%{transform:scale(1)}}
+#glassbox .lanternCore{fill:#593728}
+#glassRoom[data-cause="dark"] .lanternCore{fill:#ab5e2d}
+#glassRoom[data-cause="lit"] .lanternCore{fill:url(#pearlWarm)}
+#glassRoom:is([data-cause="lit"],[data-cause="dark"]) #beamStop{display:none}
+#glassbox .rayTravel{animation:mirrorRay 1.16s linear infinite}
+@keyframes mirrorRay{to{stroke-dashoffset:-54}}
+#glassbox .turnPrism{
+ position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);
+ width:10.37%;height:18.3%;padding:0;outline:0;border:0;box-shadow:none;background:#5e472c27;filter:none
+}
+#glassbox .turnPrism:before{
+ content:'';position:absolute;inset:13%;border-radius:50%;border:1px solid #ba874673;
+ background:radial-gradient(closest-side,#1a282e2b 58%,#d59a4c26 62%,transparent 66%);pointer-events:none
+}
+#glassbox .turnPrism:after{
+ content:'';position:absolute;inset:0;opacity:.52;pointer-events:none;
+ background:
+  linear-gradient(currentColor 0 0) top left / 18% .1em no-repeat,linear-gradient(currentColor 0 0) top left / .1em 18% no-repeat,
+  linear-gradient(currentColor 0 0) top right / 18% .1em no-repeat,linear-gradient(currentColor 0 0) top right / .1em 18% no-repeat,
+  linear-gradient(currentColor 0 0) bottom left / 18% .1em no-repeat,linear-gradient(currentColor 0 0) bottom left / .1em 18% no-repeat,
+  linear-gradient(currentColor 0 0) bottom right / 18% .1em no-repeat,linear-gradient(currentColor 0 0) bottom right / .1em 18% no-repeat;
+ color:#efc584
+}
+#glassbox .turnPrism i{
+ position:relative;width:81%;height:13%;border-radius:.06em;
+ background:linear-gradient(#ffe3a3 0 25%,#dc9b46 30% 73%,#96542c 75%);
+ box-shadow:0 .08em .18em #14100c;transform:rotate(var(--angle));transition:transform .22s var(--curve);pointer-events:none
+}
+#glassbox .turnPrism i:before,#glassbox .turnPrism i:after{
+ content:'';position:absolute;height:128%;width:11%;top:-14%;left:-1%;
+ background:linear-gradient(90deg,#c6843c,#ffdf99 50%,#ba7735);box-shadow:0 0 0 1px #533417
+}
+#glassbox .turnPrism i:after{left:auto;right:-1%}
+#glassbox .turnPrism.lit i{box-shadow:0 0 .44em #ffbe42aa;background:linear-gradient(#fffdeb 0 26%,#ffda75 34% 67%,#e59445 72%)}
+#glassbox .turnPrism small{
+ bottom:1.6%;left:5%;color:#ffe1a2;font:600 .94em/1.1 var(--digits);text-shadow:0 1px 2px #000;pointer-events:none;letter-spacing:0
+}
+#glassbox .turnPrism:is(.sel,:hover,:focus-visible){background:#ce8e322a;box-shadow:inset 0 0 0 .115em #f5c66a}
+#glassbox .turnPrism:is(.sel,:hover,:focus-visible,.guiding):after{opacity:1;color:#fff2ba}
+#glassbox .turnPrism.guiding{background:#a03322aa;box-shadow:inset 0 0 0 .16em #fff0b0}
+#glassbox .turnPrism.guiding:before{border-color:#fff0ae;animation:hintMirror 1.34s ease-out infinite}
+@keyframes hintMirror{0%{opacity:1;transform:scale(.9)}80%,100%{opacity:0;transform:scale(1.37)}}
+
+/* 三地分钟 */
+#bellRoom .bellSong{padding-inline:1em .3em;font:600 1.18em/1.46 var(--serif);letter-spacing:.094em;color:var(--muted)}
+#bellStage{
+ position:relative;aspect-ratio:2.94/1;overflow:hidden;background:var(--cloth);
+ box-shadow:0 0 0 1px #482911,0 0 0 .15em #bb8845
+}
+#bellStage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:.88}
+#bellStage:after{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 43%,#17243245 22%,transparent 67%),linear-gradient(#121c27be 0,transparent 38%,#0d1c27cc 100%)
+}
+#bellStage .beamCarving{
+ position:absolute;z-index:1;left:4%;right:4%;height:7%;top:5%;
+ background:linear-gradient(#e3c18b 2%,#5c1f10 9%,#9f492d 16%,#64301b 67%,#d59242 72%,#fab964 78%,#69391c 84%,#3a1a0d 89%);
+ box-shadow:0 .28em .57em #150f0d7d
+}
+#bellStage .beamCarving:before,#bellStage .beamCarving:after{
+ content:'';position:absolute;top:-34%;left:1%;width:3.4%;height:157%;transform:skew(-8deg);
+ background:linear-gradient(90deg,#683917,#d59f50 16%,#ffda70 29%,#765025 48%,#d5934c 69%,#ffe188 75%,#60331d);
+ box-shadow:0 0 0 1px #382917
+}
+#bellStage .beamCarving:after{left:auto;right:1%;transform:skew(8deg)}
+#bellStage #keys3{
+ position:absolute;z-index:2;inset:7% 0 2.8%;display:flex;align-items:stretch;justify-content:center;gap:6.5%;margin:0
+}
+#bellStage #keys3 button{
+ position:relative;width:21.2%;height:100%;padding:0;border:0;display:flex;flex-direction:column;align-items:center;
+ justify-content:flex-start;gap:0;filter:none;outline:0;background:none;transform:none;box-shadow:none
+}
+#bellStage .bronzeBell{position:relative;z-index:1;height:88%;width:100%;display:block;overflow:visible;transform-origin:50% 2.7%;pointer-events:none}
+#bellStage .bronzeBell text{font:400 34px var(--brush);fill:#fff2bd}
+#bellStage #keys3 button span{
+ position:relative;z-index:1;color:#fff3cb;min-width:2.56em;padding:.11em .61em;
+ font:600 1.08em/1.48 var(--digits);background:#131c27d9;clip-path:var(--torn)
+}
+#bellStage #keys3:not(.demonstrating) button:is(.sel,:hover,:focus-visible) span{background:var(--cinnabar);color:#fff5ce;box-shadow:inset 0 0 0 .11em #ebbd7b}
+#bellStage #keys3:not(.demonstrating) button:is(.sel,:hover,:focus-visible) .bronzeBell{filter:drop-shadow(0 0 .24em #ffd286af)}
+#bellStage #keys3.demonstrating button.sel:not(.sounding) span{box-shadow:inset 0 0 0 .09em #ffdf89}
+#bellStage #keys3 button.sounding:before{
+ content:'';position:absolute;inset:2% 0 12%;pointer-events:none;
+ background:radial-gradient(closest-side,#ffed9c 36%,#ffe17eb8 60%,#ffb5275c 83%,transparent 100%);animation:tollHalo .61s ease-out
+}
+#bellStage #keys3 button.sounding span{background:#ffdf89;color:#482308}
+@keyframes tollHalo{from{transform:scale(.75);opacity:.24}45%{opacity:1}to{transform:scale(1);opacity:.74}}
+#bellRoom :is(#tuneScore,#tuneInstructions){min-height:6.93em;display:flex;flex-direction:column;justify-content:center;gap:.77em;padding-top:1.06em}
+#bellRoom #runes{display:flex;justify-content:center;align-items:center;gap:.77em}
+#bellRoom #runes i{
+ font:400 1.54em/1.64 var(--brush);height:1.64em;min-width:1.59em;padding:0 .13em;
+ color:#58351a;background:#98612e10;border-bottom:1px solid var(--bronze)
+}
+#bellRoom #runes i:is(.hit,.heard){background:var(--cloth);clip-path:var(--torn);color:#ffedc1;border:0}
+#bellRoom #runes i.heard{background:var(--cinnabar)}
+#bellRoom .tuningSignal{font:600 1.09em/1.6 var(--sans);color:var(--celadon);letter-spacing:.055em}
+#bellRoom #toneEcho.offKey{color:var(--sea)}
+#bellRoom #tuneReward:not(:empty){padding-left:.95em;color:#96331f}
+#bellRoom #tuneInstructions{gap:.17em}
+#bellRoom #tuneInstructions p{margin:0;font-size:1.06em;color:var(--ink);letter-spacing:.04em;text-wrap:balance}
+#bellRoom .craftRow{margin-top:.54em}
+@media(max-width:920px),(max-height:510px){
+ #sheet:has(> #glassRoom),#sheet:has(> #bellRoom){padding:1.44em 1.77em}
+ #glassRoom #mirrorframe{gap:1.41em;grid-template-columns:minmax(0,2.63fr) minmax(0,1fr)}
+ #glassRoom #mirrorframe aside{font-size:1.05em;line-height:1.56}
+ #glassRoom #mirrorframe aside h3{font-size:1.86em}
+ #glassRoom #mirrorframe aside #glassTip{font-size:1em}
+ :is(#glassRoom,#bellRoom) .craftRow{gap:.5em}
+ :is(#glassRoom,#bellRoom) .craftRow button{font-size:1.035em;min-width:7.34em;padding:.57em 1em}
+ #glassCount{font-size:1em;gap:.9em}
+ #bellRoom #tuneInstructions p{font-size:1em}
+}
+@media(max-width:799px),(max-height:459px){
+ #sheet:has(> #glassRoom),#sheet:has(> #bellRoom){font-size:clamp(8px,min(1.66vw,2.94vh),11.5px);padding:1.15em 1.62em}
+ :is(#glassRoom,#bellRoom) .craftHead{min-height:3em;gap:.79em;margin-bottom:.69em}
+ #sheet :is(#glassRoom,#bellRoom) .craftHead h2{font-size:2.4em}
+ #glassRoom .craftRow{margin-top:.8em}
+ #glassRoom #mirrorframe aside{font-size:1.07em;line-height:1.47}
+ #glassRoom #mirrorframe aside #glassTip{padding-top:.72em;margin-top:.72em;min-height:3.84em}
+ #glassbox .turnPrism small{font-size:1em}
+ #bellRoom :is(#tuneScore,#tuneInstructions){min-height:6.36em;padding-top:.76em}
+}
+@media(prefers-reduced-motion:reduce){:is(#glassRoom,#bellRoom) *{animation:none!important;transition:none!important}}
+body[data-motion="low"] :is(#glassRoom,#bellRoom) *{animation:none!important;transition:none!important}

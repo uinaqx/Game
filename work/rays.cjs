@@ -20,7 +20,7 @@ module.exports=async(p,shot)=>{
   if(!(await p.locator('#shafts').textContent()).includes(['关闭','柔和','标准','强烈'][n]))throw Error('label');
  }
  await p.reload();await p.waitForFunction(()=>window.ready);await check(3,'menu');
- await p.getByText('踏入王国',{exact:true}).click();await check(3,'play');
+ await p.getByText('踏入王国',{exact:true}).click();await check(3,'film');await p.keyboard.press('Escape');await check(3,'play');
  await p.keyboard.press('h');await check(0,'play');
  await p.keyboard.press('h');await check(3,'play');
  await p.keyboard.press('Escape');await p.locator('#sheet').getByText('游戏设置',{exact:true}).click();
@@ -29,7 +29,7 @@ module.exports=async(p,shot)=>{
  await p.evaluate(()=>{window.requestAnimationFrame=()=>1});
  await p.waitForTimeout(130);
  const result=await p.evaluate(()=>{
-  let frames=0;
+  writeValue('ashmoon.cuts','skip');let frames=0;
   function draw(){
    render();frames++;
    if(gl.isContextLost()||gl.getError())throw Error('WebGL at frame '+frames);
@@ -79,9 +79,9 @@ module.exports=async(p,shot)=>{
    for(let a=0;a<8;a++){freeYaw=a*Math.PI*.25;cameraStep(0,true);tick(1/120);draw()}
   }
   mode='panorama';
-  for(let s=0;s<4;s++){surveyT=s*8+3;skyView(0);draw()}
+  for(let s=0;s<panoramas.length;s++){surveyT=s*8+3;skyView(0);draw()}
   quest=null;
-  for(let j=0;j<4;j++){
+  for(let j=0;j<huntBook.length;j++){
    startHunt(j);
    for(let k=0;k<22;k++){for(let n=0;n<12;n++)tick(1/120);draw()}
   }

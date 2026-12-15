@@ -3,7 +3,7 @@ module.exports=async(p,shot)=>{
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.evaluate(()=>{window.requestAnimationFrame=()=>1});await p.waitForTimeout(120);
- await p.getByText('踏入王国',{exact:true}).click();
+ await p.getByText('踏入王国',{exact:true}).click();await p.keyboard.press('Escape');
  await p.evaluate(async()=>{
   await decoded;
   window.ck=(v,n)=>{if(!v)throw Error(n)};
@@ -22,35 +22,38 @@ module.exports=async(p,shot)=>{
    src.start=function(...args){for(let k of ['fx_hit','fx_cue'])if(src.buffer===samples[k])sampleLog.push(k);return run(...args)};
    return src
   };
-  stand(70,99)
+  stand(70,33)
  });
  await p.keyboard.press('q');
- await p.evaluate(()=>ck(!rain&&P.q===99&&P.act==='idle','Q before ready'));
- for(let k of ['e','right'])for(let st of [0,69.99,70,100]){
-  await p.evaluate(s=>stand(s),st);
-  if(k==='e')await p.keyboard.press(k);else await p.mouse.click(570,360,{button:k});
-  console.log(k,st,await p.evaluate(s=>{
-   let big=s>=70;
-   ck(P.type===(big?'surge':'sweep'),'special at '+s+' got '+P.type);
-   ck(P.st===Math.max(0,s-(big?70:16)),'cost');
+ await p.evaluate(()=>ck(!rain&&P.q===33&&P.act==='idle'&&notice.includes('一段'),'Q before ready'));
+ await p.keyboard.press('e');
+ await p.evaluate(()=>ck(P.stance===1&&P.q===33&&P.act==='idle','E changes stance'));
+ await p.mouse.click(570,360,{button:'right'});
+ await p.evaluate(()=>{steps(3);ck(P.type==='knot','right click is heavy')});
+ for(let st of [0,69.99,70,100]){
+  await p.evaluate(s=>stand(s,99),st);
+  await p.keyboard.press('q');
+  console.log('Q',st,await p.evaluate(s=>{
+   ck(P.type==='surge','special at '+s+' got '+P.type);
+   ck(P.st===s&&qSegments()===1&&abs(P.q-(99-Q_SEGMENT))<1e-8,'cost');
    let hp=B.hp,events=[],rise=0,x=[];
-   for(let i=0;i<349;i++){
+   for(let i=0;i<380;i++){
     tick(.005);rise=Math.max(rise,P.flight||0);
     if(B.hp!==hp){events.push(hp-B.hp);x.push(P.pos[0]);hp=B.hp;renderOnce()}
    }
-   ck(events.join()===(big?'37,41,121':'36'),'hit counts '+events);
-   ck(!big||(rise>2.9&&x[0]<-2&&x[1]>2&&Math.abs(x[2])<.1),'choreography '+rise+' '+x);
-   ck(P.q===(big?19:6),'energy after special '+P.q);
+   ck(events.join()==='37,41,121','hit counts '+events);
+   ck(rise>2.9&&x[0]<-2&&x[1]>2&&Math.abs(x[2])<.1,'choreography '+rise+' '+x);
+   ck(abs(P.q-(99-Q_SEGMENT))<1e-8,'energy after special '+P.q);
    return [events,rise.toFixed(2),P.q]
   },st))
  }
  await p.evaluate(()=>{
-  stand(70);push('special');steps(186);ck(P.flight>1,'before cancel')
+  stand(70,Q_SEGMENT);push('ultimate');steps(186);ck(P.flight>1,'before cancel')
  });
  await p.keyboard.press('Space');
  await p.evaluate(()=>{
   ck(P.act==='guard'&&!P.flight,'air guard');let hp=B.hp;steps(180);ck(hp===B.hp,'ghost slam');
-  stand(70);push('special');steps(81)
+  stand(70,Q_SEGMENT);push('ultimate');steps(81)
  });
  await p.keyboard.press('ShiftLeft');
  await p.evaluate(()=>{
@@ -84,9 +87,9 @@ module.exports=async(p,shot)=>{
   ck(duel&&enemies().length===3,'three soldiers');for(let a of enemies())a.hp=a.maxhp=700;
   window.locked=B
  });
- await p.keyboard.press('t');
+ await p.keyboard.press('b');
  console.log(await p.evaluate(()=>{
-  ck(B!==locked,'tab lock');push('ultimate');steps(472);renderOnce();
+  ck(B!==locked,'B target lock');push('ultimate');steps(472);renderOnce();
   ck(roster.every(a=>a.hp===304),'damage in group '+roster.map(a=>a.hp));steps(240);
   ck(roster.every(a=>a.hp===304),'repeat damage');
   let edge=0;

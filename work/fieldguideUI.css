@@ -1,0 +1,39 @@
+/* A spotter's field book and the corresponding live viewfinder. */
+#fieldNotice {
+ position:absolute;right:4.3%;top:7%;width:max-content;max-width:min(31vw,22em);
+ padding:.84em 1.21em .95em;pointer-events:none;
+ background:linear-gradient(117deg,#0b2131ee,#0c1d29d9);border:1px solid #e1b15c73;
+ color:var(--gold);box-shadow:0 .16em .83em #080e1424
+}
+#lens:has(#lensTool[hidden]) #fieldNotice{display:none}
+#fieldNotice div{display:flex;gap:.72em;align-items:center}
+#fieldNotice .stamp{height:1.51em;width:1.51em}
+#fieldNotice b{font:normal 1.36em var(--brush);letter-spacing:.093em;color:var(--paper)}
+#fieldNotice span{font:normal .89em var(--serif);letter-spacing:.055em}
+#fieldNotice em{font:normal .87em Georgia,serif;letter-spacing:.09em;margin-left:auto}
+#fieldNotice small{display:block;color:#ebd8bd;font:normal .92em/1.59 var(--serif);letter-spacing:.066em;margin-top:.334em}
+#fieldNotice[data-state=ready]{border-color:#79dac0;background:#0d3139ee;color:#7df6d9}
+#fieldNotice[data-state=ready] small{color:#94f4da}
+#fieldCollection{flex:1;min-height:0;display:grid;grid-template-columns:17.42em minmax(0,1fr);gap:1.36em;letter-spacing:.045em;color:var(--paper)}
+.fieldList{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:.65em;min-height:0}
+#library .fieldList button{
+ display:flex;align-items:center;gap:.827em;background:#0817208c;border:1px solid #b9936049;
+ text-align:left;letter-spacing:.091em;padding:.36em .83em .36em .36em
+}
+.fieldList button[aria-pressed=true]{background:linear-gradient(100deg,#79513250,#28414a4d)!important;border-color:#cdaf78!important}
+.fieldList i{display:block;width:5.64em;min-width:0;height:100%;max-height:4.5em;overflow:hidden}
+.fieldArt,.fieldList i{background:radial-gradient(at 44% 76%,#254551,#0c2330)}
+.fieldList i svg,.fieldArt img,.fieldArt svg{width:100%;height:100%;display:block}
+.fieldList button b,.fieldTitle b{display:block;font:normal 1.48em var(--brush);color:var(--paper)}
+.fieldList button small,.fieldTitle small,.fieldClue{font:normal .914em/1.55 var(--serif);color:#d4c298}
+.fieldList button .stamp{color:#a0eed9;margin-left:auto;width:1.52em;height:1.52em}
+.fieldLeaf{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;gap:.56em}
+.fieldArt{position:relative;min-height:0;overflow:hidden;border:1px solid #ddb4756a}
+.fieldArt img{object-fit:contain;background:#0a1720}
+.fieldArt small{position:absolute;top:.83em;right:1em;display:block;background:#a13520d9;border:1px solid #e69c78cb;color:#fef0cc;letter-spacing:.089em;font:normal 1em var(--brush);padding:.42em .28em;writing-mode:vertical-rl}
+.fieldTitle{display:flex;gap:.92em;align-items:center}
+.fieldTitle b{font-size:1.884em}
+.fieldTitle #fieldPin{display:flex;align-items:center;gap:.384em;color:var(--gold);border:1px solid #b585506d;margin-left:auto;padding:.34em .69em;font-size:.96em}
+#fieldPin svg{width:1.233em;height:1.233em}
+#fieldCollection p{font:normal 1.018em/1.68 var(--serif);color:#f4ead2;margin:0;text-align:left;letter-spacing:.043em}
+.fieldClue{border-top:1px solid #e6cfa833;padding:.594em 0 0;color:#baad93}
