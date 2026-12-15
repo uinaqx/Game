@@ -32,7 +32,9 @@
 python work/build.py
 ```
 
-输出文件为 `outputs/烬月.html`。如需导出完整工程压缩包，运行 `python work/package.py`，脚本将解压重建并核对游戏文件。
+这会生成标准版 `outputs/烬月.html`。如需导出完整工程压缩包，在标准版构建完成后运行 `python work/package.py`。脚本会将压缩包解压到临时目录，重新构建并逐字节核对游戏文件。
+
+仓库中可以直接下载的 HTML 使用了无损压缩。解码后的顶点数据与标准版逐字节相同，音频、顶点颜色、游戏逻辑和光影参数保持一致。要在本地复现这一版，可在标准版构建完成后用 Node.js 执行 `node tools/compact.mjs`。[压缩脚本](tools/compact.mjs) 会先验证解码结果，再将压缩版写回同一路径。再次执行 `python work/build.py` 即可恢复标准版。
 
 | 路径 | 内容 |
 | --- | --- |
