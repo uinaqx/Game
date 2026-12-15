@@ -1,7 +1,7 @@
 const actions={
  KeyW:'前进',KeyS:'后退',KeyA:'左移',KeyD:'右移',KeyJ:'轻击',KeyK:'重击',Space:'格挡 / 弹反',ShiftLeft:'翻滚 / 疾行',
  KeyE:'切换流派',KeyQ:'飞瀑 / 终结技',KeyZ:'踏影 / 引川',KeyX:'潮生 / 落印',KeyC:'长夜尽 / 天河倒悬',
- KeyB:'切换目标',KeyT:'目标指引',KeyR:'交互 / 恢复',KeyN:'旅人手记',KeyO:'留影模式',KeyV:'鼠标锁定'
+ KeyB:'切换目标',KeyT:'目标指引',KeyR:'交互 / 恢复',KeyN:'旅人手记',KeyO:'留影模式',KeyV:'锁定 / 释放鼠标'
 };
 const spareKey=code=>/^(Key[A-Z]|Digit[0-9]|Space|ShiftLeft)$/.test(code)&&!['KeyF','KeyM','KeyH','KeyG','KeyP'].includes(code);
 const controls=Object.keys(actions);

@@ -392,7 +392,7 @@ function renderHUD(){
  if(navTime<=0){navTime=.095;htmlIfChanged($('trailNames'),markers())}
  let action=nearby();$('interact').hidden=!action;
  if(action)htmlIfChanged($('interact'),key(isPad?'A':bound('KeyR'))+action);
- textIfChanged($('travel'),isPad?'左摇杆 移动　右摇杆 环视　视图键 舆图　↑ 引路　↓ 换式':['KeyW','KeyA','KeyS','KeyD'].map(bound).join('')+' 移动　 长按 '+bound('ShiftLeft')+' 疾行　 '+bound('KeyV')+' 锁定鼠标　 Tab 舆图　 '+bound('KeyN')+' 手记　 '+bound('KeyT')+' 引路');
+ textIfChanged($('travel'),isPad?'左摇杆 移动　右摇杆 环视　视图键 舆图　↑ 引路　↓ 换式':['KeyW','KeyA','KeyS','KeyD'].map(bound).join('')+' 移动　 长按 '+bound('ShiftLeft')+' 疾行　 '+bound('KeyV')+' 锁定 / 释放鼠标　 Tab 舆图　 '+bound('KeyN')+' 手记　 '+bound('KeyT')+' 引路');
  $('hint').style.opacity=duel?(explainKeys?1:clamp(guideT)):0;
  if(duel&&guideT>0)textIfChanged($('hint'),playHints());
  if(enterTime>0&&roaming()){

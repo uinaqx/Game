@@ -10,7 +10,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 SUITES={
     'smoke':['ship','navigation','focus','preferences','systems','refraction','work/ui'],
-    'controls':['flow','compass','first-fight','onboarding','first-route','pad-travel','pad-input','device-labels'],
+    'controls':['pointer-lock','pointer-recovery','flow','compass','first-fight','onboarding','first-route','pad-travel','pad-input','device-labels'],
     'world':['story','continuity','ledger','footpaths','work/journey','sea','maps','map-air','book','cuts','keepsakes','citizens','fieldguide','honors'],
     'combat':['meter','impact','balance','modifiers','styles','kata','recovery','flourish','guardians','work/roll','work/parry','work/aegis','work/cancel','work/tempest','work/combat','work/stress'],
     'modes':['voyage','tides','passage','work/hunt','eclipse','eclipse-route','courier','courier-camera'],

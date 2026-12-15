@@ -76,7 +76,7 @@ async function build(){
  R.Resource.IconGroupEntry.replaceIconsForResource(res.entries,1,1033,icon.icons.map(i=>i.data));
  const info=R.Resource.VersionInfo.fromEntries(res.entries)[0];
  const product='烬月 · 墨海绘卷';
- info.setFileVersion(0,9,1,0,1033);info.setProductVersion(0,9,1,0,1033);
+ info.setFileVersion(0,9,2,0,1033);info.setProductVersion(0,9,2,0,1033);
  info.setStringValues({lang:1033,codepage:1200},{CompanyName:'',ProductName:product,FileDescription:product+' | 万家灯火',InternalName:'AshenMoon',OriginalFilename:'AshenMoon.exe',LegalCopyright:'Engine notices: LICENSE and LICENSES.chromium.html'});
  info.outputToResourceEntries(res.entries);res.outputResource(exe);
  fs.writeFileSync(path.join(folder,'AshenMoon.exe'),Buffer.from(exe.generate()));
