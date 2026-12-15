@@ -40,7 +40,12 @@ const mouse=(...args)=>execFileSync('xdotool',args.map(String),{encoding:'utf8'}
    }
    console.log(m,locked?'locked':'free')
   }
-  const cursor=()=>app.evaluate(({screen})=>screen.getCursorScreenPoint());
+  // Read the X server directly. Electron's screen point may be cached while
+  // the pointer is outside its windows or the renderer is busy.
+  const cursor=()=>{
+   const pos=Object.fromEntries(mouse('getmouselocation','--shell').split('\n').map(line=>line.split('=')));
+   return {x:Number(pos.X),y:Number(pos.Y)}
+  };
   const inside=({x,y})=>x>=bounds.x&&y>=bounds.y&&x<bounds.x+bounds.width&&y<bounds.y+bounds.height;
   console.log('Window bounds',bounds);
   await expect('menu',false);
@@ -74,7 +79,11 @@ const mouse=(...args)=>execFileSync('xdotool',args.map(String),{encoding:'utf8'}
   console.log('Relative motion',result,'OS pointer',end);
   assert.ok(inside(end)&&result.locked);
   mouse('key','Escape');await expect('pause',false);
-  mouse('mousemove','8','8');assert.ok(!inside(await cursor()));
+  // The OS can finish restoring the old pointer position asynchronously.
+  // Move it outside, then check it stays free across several input events.
+  mouse('mousemove',8,8,'sleep',.12,'mousemove',22,18,'sleep',.1);
+  const free=cursor();console.log('Released OS pointer',free);
+  assert.deepEqual(free,{x:22,y:18});assert.ok(!inside(free));
   mouse('mousemove',bounds.x+120,bounds.y+145);
   mouse('key','Return');await expect('play',true);
   mouse('key','v');await expect('play',false);
