@@ -1,0 +1,8 @@
+# Preserve the exported files byte-for-byte, including mixed script line endings.
+* -text
+*.blend binary
+*.gz binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+outputs/*.html -diff linguist-generated=true

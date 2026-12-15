@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>烬月 ｜ 墨海绘卷</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05090f;color:#fff5db;overflow:hidden;user-select:none;font:16px "Microsoft YaHei",sans-serif;--gold:#e5be79;--light:#fff3d0;--f:clamp(13px,1.14vw,24px);--serif:"STKaiti","KaiTi","Songti SC","SimSun",serif}
+#scene,#view,#veil,#loading,#hud,#modal,#home{position:fixed;inset:0;width:100%;height:100%}
+#scene{touch-action:none}#view{pointer-events:none;font-size:var(--f);text-shadow:0 2px 5px #000a}button,input{pointer-events:auto;font:inherit;color:inherit;background:none;border:none;cursor:pointer;outline:0;transition:background .23s,color .23s,filter .21s,opacity .23s}button{padding:.53em 1em;letter-spacing:.16em;position:relative}button:focus-visible,button.sel,button:hover{color:#ffdea2;filter:drop-shadow(0 0 9px #ffbc5280)}
+[hidden]{display:none!important}#home{background:linear-gradient(90deg,#04101be8 0%,#081423ac 23%,#10162450 41%,transparent 60%),linear-gradient(0deg,#020912c7,transparent 23%,transparent 86%,#07111e4f)}
+#title{width:34vw;position:absolute;left:5.1%;top:48.2%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center}
+.crest{width:min(14.6vw,26vh);height:auto;display:block;color:var(--gold);filter:drop-shadow(0 0 12px #fcb33b54)}
+h1{font-family:var(--serif);font-size:min(11.6vw,20.9vh);font-weight:400;margin:-.04em 0 .025em;line-height:1.1;letter-spacing:.048em;white-space:nowrap;text-indent:.054em;color:#fff0c6;text-shadow:0 .03em .12em #020c15a6,0 0 .32em #f9cf7824;-webkit-text-stroke:.01em #fff1cd}
+.eng{font:500 min(1.224vw,2.254vh) Georgia,serif;letter-spacing:.556em;text-indent:.556em;color:#e8c989;white-space:nowrap}
+.rule{height:1px;width:82%;margin:1.397em auto;background:linear-gradient(90deg,transparent,#f8cb7d90 22%,#f5d087ba 50%,#f8cb7d90 78%,transparent);position:relative}
+.rule:before,.rule:after{content:"";position:absolute;left:50%;top:50%;width:.52em;height:.52em;border:1px solid #e9c581;transform:translate(-50%,-50%)rotate(45deg);background:#19232a}.rule:after{width:.21em;height:.21em;background:#ffdf9e;border:none}
+#menu{display:flex;flex-direction:column;min-width:82%;align-items:center;margin-top:.54em;gap:.39em}
+#menu button,.menuBtn{width:100%;font-family:var(--serif);font-size:min(1.78vw,3.44vh);letter-spacing:.26em;text-indent:.26em;line-height:1.38;padding:.32em 1em;color:#eee6d8;white-space:nowrap}
+#menu button.sel,#menu button:hover,.menuBtn.sel,.menuBtn:hover{background:linear-gradient(90deg,transparent,#e3ad522e,transparent);color:#ffdc98}
+#menu button.sel:before,#menu button.sel:after,.menuBtn.sel:before,.menuBtn.sel:after{content:'✦';position:absolute;left:16%;font-size:.65em;top:50%;transform:translateY(-50%);color:#ffda8d}
+#menu button.sel:after,.menuBtn.sel:after{left:auto;right:16%}
+.bottom{position:absolute;bottom:4.3vh;left:3.7vw;right:3.7vw;display:flex;align-items:center;justify-content:space-between;font-size:.89em;color:#e8e0cf;letter-spacing:.109em}
+.bottom div{display:flex;gap:1.5em;align-items:center}.bottom button{padding:.31em 0;letter-spacing:.119em}
+kbd{display:inline-block;font:500 .85em Georgia,"Microsoft YaHei",sans-serif;line-height:1.33;padding:.105em .41em;min-width:1.66em;text-align:center;border:1px solid #f2e5c66b;border-radius:.24em;color:#fff3d3;letter-spacing:0;margin-right:.42em;background:#0c171e54;vertical-align:.07em}
+#loading,#modal{display:grid;place-items:center;text-align:center;background:#070e17}
+#loading{z-index:9;letter-spacing:.223em;color:#e8cf98;font-size:1.06em}#loading .crest{margin:0 auto 1.2em;animation:breathe 1.65s infinite alternate}@keyframes breathe{to{opacity:.45}}
+#modal{background:radial-gradient(ellipse at center,#08121cbb,#050911dd);backdrop-filter:blur(6px);pointer-events:auto}
+#sheet{max-width:84vw;width:max-content;min-width:min(35vw,560px);max-height:95vh;overflow:auto;padding:1.4em 1.4em 2em}
+#sheet .eyebrow{font:.84em Georgia,serif;letter-spacing:.51em;color:var(--gold);margin-bottom:1.16em}
+h2{font:400 min(4.2vw,7.7vh) var(--serif);letter-spacing:.127em;text-indent:.127em;margin:.19em 0 .2em;color:var(--light)}
+p{line-height:1.8;margin:.64em 0 1.12em;color:#e7dfce;letter-spacing:.058em}
+#sheet .rule{max-width:29em}
+#sheet .menuBtn{font-size:1.34em;display:block;margin:.28em auto;width:15em}
+#sheet .death{color:#f0805b;font-size:min(7.83vw,13vh);letter-spacing:.422em;text-indent:.422em;text-shadow:0 0 .62em #bd311fcc}
+#options{margin:1.6em auto 2em;width:24em}#options>div{display:flex;align-items:center;justify-content:space-between;padding:.36em 0;border-bottom:1px solid #e8c6833b}
+#options button{color:var(--gold);min-width:10em;padding:.51em}
+#helpgrid{display:grid;grid-template-columns:1fr 1fr;gap:.45em 3.2em;text-align:left;margin:1.17em auto 1.68em}
+#helpgrid div{padding:.46em;border-bottom:1px solid #e8c68339}#helpgrid span{color:var(--gold);display:inline-block;width:6.7em}
+.gold{color:#ffda89}.danger{color:#ff9375}
+#giftRow{display:flex;align-items:stretch;justify-content:center;gap:1.5em;margin:2em auto}
+#giftRow button{width:15.5em;border:1px solid #f2dca44a;padding:1.6em 1em 1.9em;background:linear-gradient(#91652e10,#2c241511);letter-spacing:.08em}
+#giftRow button.sel,#giftRow button:hover{border-color:#e9bb6e;background:linear-gradient(#ebaf5924,#a5743910)}
+#giftRow b{display:block;font:1.829em var(--serif);margin:.61em 0;color:#ffe0a4}#giftRow i{font:normal 3.145em Georgia;color:var(--gold)}
+#hud{background:linear-gradient(180deg,#050d1659,transparent 19%,transparent 76%,#03081356)}
+#health{position:absolute;top:5.46%;left:5.63%;width:min(23vw,39vh);text-shadow:1px 1px 4px black}
+#medal{position:absolute;width:3.46em;left:-2.837em;top:-.85em;filter:drop-shadow(0 1px 3px black)}
+.bar{position:relative;height:.81em;box-shadow:0 1px .52em #000a,inset 0 0 .38em #000a;outline:1px solid #160f0a;background:#1a1920cf;border:1px solid #c2a879b8;transform:skew(-19deg)}
+.bar i{position:absolute;inset:0;display:block;transform-origin:left;transform:scaleX(1);background:linear-gradient(#ea8460,#bb392a 50%,#962d25)}
+.bar .ghost{background:#f7c35e}
+#stamina{width:82%;height:.49em;margin-top:.41em}#stamina i{background:linear-gradient(#a2e0c0,#46957e)}
+#flask{display:flex;align-items:center;gap:.56em;margin-top:1.12em;font-size:.89em;color:#fbe3ae}
+#drops{display:flex;gap:.38em}#drops i{display:inline-block;width:.783em;height:.783em;transform:rotate(45deg);background:#ffcb58;border-radius:0 55% 50% 55%;box-shadow:0 0 .92em #ff8c00bb;border:1px solid #ffeebf}#drops i.empty{box-shadow:none;background:#0e151955;border-color:#d9c79b8a}
+#enemy{position:absolute;bottom:6.31%;width:56.2%;left:21.9%;text-align:center}
+#bossName{font:1.497em var(--serif);letter-spacing:.132em;margin-bottom:.516em;text-shadow:0 2px 5px black,0 0 14px black}
+#enemy .bar{height:.686em;transform:none}#eFill{background:linear-gradient(#e38054,#a52e26 54%,#671f20)}
+#enemy .bar:before,#enemy .bar:after{content:"";position:absolute;width:.73em;height:.73em;transform:rotate(45deg);background:#34291e;border:1px solid var(--gold);left:-.674em;top:-.19em;z-index:2}#enemy .bar:after{right:-.674em;left:auto}
+#posture{margin:.479em auto 0;background:#0d101ab0;width:60%;height:.303em}#post{display:block;height:100%;background:#ffc562;box-shadow:0 0 .53em #ff923578;transform-origin:center}
+#hint,#toast,#stageTitle,#tele{position:absolute;text-align:center;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-shadow:0 2px 5px #000,0 1px 17px #000}
+#hint{bottom:1.66%;font-size:.814em;letter-spacing:.106em;color:#efe9d9}
+#toast{bottom:19.39%;color:#ffe2a4;font-size:1.25em;font-family:var(--serif);letter-spacing:.129em}
+#stageTitle{top:20.1%;font:3.26em var(--serif);line-height:1.291;color:#fff4d5}
+#stageTitle small{font:.267em Georgia;display:block;color:#efcb88;letter-spacing:.469em;margin-bottom:.36em}
+#tele.ready{color:#a4edff}#tele.gold{color:#ffe49b;text-shadow:0 0 .6em #ffa31d,0 1px 5px #000}#tele{top:14%;font:1.41em var(--serif);letter-spacing:.102em;background:linear-gradient(90deg,transparent,#100d10af,transparent);padding:.42em 2.5em}
+#pauseTag{position:absolute;right:3.1%;top:4.12%;font-size:.866em}
+#stats{display:flex;gap:2.6em;margin:1.51em auto 2.1em;justify-content:center}#stats b{display:block;font:2.19em Georgia;color:var(--gold);margin:.3em auto}
+@media (max-aspect-ratio: 13/10){#title{left:5%;width:40%}#menu button{font-size:2.412vw}#health{left:8vw}#hint{font-size:.7em}#sheet{font-size:1.362vw}#enemy{width:72%;left:14%}}
+#home .eng{font-family:var(--serif);font-size:min(1.75vw,3vh);letter-spacing:.57em}
+#title{top:47%}#title .rule{margin:1.06em auto}#menu{gap:.14em}#menu button{font-size:min(1.7vw,3.31vh);padding:.242em 1em}
+#meter{width:72%;height:.37em;margin-top:.38em}#energy{background:linear-gradient(90deg,#5897c1,#bdedff,#ffddb1)}
+#flask{margin-top:.93em}
+#journey,#moves,#speech,#travel,#interact,#trailNames{position:absolute;text-shadow:0 2px 5px black,0 0 12px #000}
+#journey{right:3.77%;top:10.1%;text-align:right;line-height:1.71;letter-spacing:.11em}
+#region{font:1.56em var(--serif);color:#ffe1a2}#errand{font-size:.89em;margin-top:.46em}
+#counter{font:.86em "Microsoft YaHei";color:#f4d99e;margin-top:.41em}
+#bearing{position:absolute;right:104%;top:-.27em;width:3em;height:3em;border:1px solid #e0c3829c;border-radius:100%;display:grid;place-items:center;background:#0b171e46}
+#bearing:after{content:'';width:22%;height:107%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(#ffe6a8 50%,#a98053 51%)}
+#moves{right:3.4%;bottom:3.8%;display:grid;align-items:center;gap:.62em;font-size:.84em}
+#moves span{color:#d1c8b6a1}#moves span.lit,#moves strong{color:#ffdc94}#moves small{font:1em Georgia}
+#moves strong{border-top:1px solid #e7cc8c82;padding-top:.44em;color:#b0e8ff;font-weight:400;letter-spacing:.14em}
+#speech,#interact,#travel{left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:81%}
+#speech{bottom:16.39%;font-size:1.13em;background:linear-gradient(90deg,transparent,#091520af 20%,#091520af 80%,transparent);padding:.42em 3.6em;letter-spacing:.075em;line-height:1.66}
+#speech b{font:1.1em var(--serif);color:#ffd284;margin-right:.95em}
+#interact{bottom:22%;padding:.72em 3.4em;background:linear-gradient(90deg,transparent,#0d151cda 22%,#0d151cda 78%,transparent);color:#ffeac7;letter-spacing:.12em}
+#travel{bottom:3.7%;font-size:.9em;letter-spacing:.095em}
+#trailNames{width:100%;top:3.65%;font-size:.87em;color:#ffe2a4}
+#trailNames span{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center;background:linear-gradient(90deg,transparent,#121b236e,transparent);padding:.1em .9em}
+#trailNames small{display:block;color:white;letter-spacing:.19em;font:1em Georgia}
+#toast{bottom:25.5%}#atlas{width:80vw;display:flex;align-items:center;gap:2.8vw}
+#atlas svg{width:55vw;max-height:81vh;background:radial-gradient(ellipse,#2d435198,#0b1b215c 72%,transparent);border-block:1px solid #d4b16e57}
+#atlas section{width:23.8vw;font-size:.95em}#atlas section h2{font-size:2.58em}
+#atlas section .menuBtn{font-size:1.18em;padding:.3em}
+#atlas section p{font-size:.94em}
+#sheet:has(#atlas){max-width:91vw}
+#sheet .menuBtn{max-width:100%}
+#health,#journey,#moves,#trailNames{pointer-events:none}
+#view:has(#modal:not([hidden])) #speech{display:none}
+@media(max-aspect-ratio: 4/3){#moves{bottom:21%;font-size:.75em}#journey{font-size:.78em}#travel{font-size:.72em}}
+#horizon{position:fixed;bottom:6%;width:100%;text-shadow:0 0 12px #000,0 2px 5px #000;text-align:center;color:#ffe1a8;letter-spacing:.34em;font:2.61em var(--serif)}
+#horizon small{font:.356em "Microsoft YaHei";display:block;color:#fff5e1;letter-spacing:.11em;margin-top:1.28em}
+#options{margin:.9em auto 1.2em}#options>div{padding:.25em 0}#options button{padding:.39em}
+#view:has(#modal[hidden]) #speech{pointer-events:none}
+#skillRead,#finLine,#finisher,#finWords,#crowd{display:flex;align-items:center}
+#skillRead{margin-top:.63em;gap:.45em;font-size:.85em;color:#e6e1d0;letter-spacing:.083em}
+#skillRead b{font-weight:400}#skillRead em{font:1em Georgia;letter-spacing:.03em}
+#health.charged #skillRead{color:#ffe095;text-shadow:0 0 8px #ff982b,0 2px 5px #030407}
+#stamina:after{content:"";position:absolute;left:70%;top:-.19em;width:2px;height:.75em;box-shadow:0 0 5px #1d1f24;background:#fff2c6}
+#health.charged #sFill{background:linear-gradient(90deg,#539f8c,#a0d8a4 65%,#ffdc85 72%,#ffae47)}
+#health.charged #stamina{box-shadow:0 0 .7em #ffae4580}
+#flask{margin-top:.44em}
+#finisher{position:absolute;left:3.5%;bottom:6.1%;gap:.44em;color:#c1e1f9;filter:drop-shadow(0 1px 4px #000)}
+#finGlyph{width:4.36em}#finWords{align-items:stretch;flex-direction:column;gap:.36em;width:10.36em}
+#finLine{font:1.1em var(--serif);color:#fff0c7;letter-spacing:.059em}
+#finLine b{margin-left:auto;letter-spacing:0;font:1em Georgia}
+#finHint{font:.73em "Microsoft YaHei";letter-spacing:.19em}
+#qRail{position:relative;height:.43em;border:1px solid currentColor;transform:skew(-20deg);background:#0d151fdb}
+#qFill{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#599bc9,#bbf8ff)}
+#finisher.full{color:#ffdf81;filter:drop-shadow(0 0 .42em #fea636bc) drop-shadow(0 2px 6px #160d04)}
+#finisher.full #qFill{background:linear-gradient(90deg,#f9a437,#fff1b4)}
+#crowd{position:absolute;top:6.4%;left:50%;transform:translateX(-50%);font-size:.91em;letter-spacing:.15em;color:#ffe4a5}
+#enemyTags{position:absolute;inset:0;overflow:hidden}
+#enemyTags span{position:absolute;width:5em;height:.31em;background:#101416d9;border:1px solid #e5c19d8c;transform:translateX(-50%);box-shadow:0 1px 4px #000}
+#enemyTags span i{display:block;background:#eb714e;height:100%;transform-origin:left}
+#enemyTags b{position:absolute;line-height:1;left:50%;top:-1.5em;transform:translateX(-50%);color:#ffe8a7;text-shadow:0 1px 6px #000}
+body.cinema #hud,body.cinema #speech{opacity:0}
+body.cinema #view:before,body.cinema #view:after{content:"";position:absolute;background:#04070c;left:0;height:6vh;width:100%}
+body.cinema #view:before{top:0}body.cinema #view:after{bottom:0}
+#sheet:has(#helpgrid){font-size:.93em}
+#sheet:has(#helpgrid) p{text-align:left}
+#sheet:has(#helpgrid) #helpgrid{margin-bottom:.94em}
+#moves{bottom:5.2%}
+@media(max-aspect-ratio: 15/10){#finisher{bottom:21%;font-size:.75em}#moves{bottom:21%}#health{font-size:.9em}}
+#tides{width:min(36em,78vw);display:grid;gap:.34em;margin:1.25em auto}
+#tides button{position:relative;border:1px solid #d6b26938;display:grid;grid-template-columns:3.9em auto 4.4em;text-align:left;align-items:center;gap:.82em;padding:.6em 1em;background:linear-gradient(115deg,#34516846,#141b2280);font:1em var(--serif);color:var(--tone)}
+#tides button.sel,#tides button:hover{border-color:var(--tone);background:linear-gradient(115deg,#32556680,#13202ba3)}
+#tides strong{display:block;font-size:1.23em;font-weight:500;letter-spacing:.124em}
+#tides small{display:block;color:#d2d6da;font-size:.86em;line-height:1.58;margin-top:.29em}
+#tides em{text-align:right;color:#ece1bd;font:.89em var(--serif)}
+#tides svg{width:100%}
+#sheet:has(#tides){font-size:min(1.32vw,2.18vh);padding-block:1em}
+#sheet:has(#options){font-size:min(1.4vw,2.15vh)}
+#title:has(#menu button:nth-child(6)){top:48%}
+#title:has(#menu button:nth-child(6)) #menu button{font-size:min(1.64vw,3.06vh)}
+/*print*/
+</style></head><body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="emblem" viewBox="0 0 240 86">
+ <g stroke="currentColor" stroke-width=".95" fill="none">
+ <circle cx="120" cy="44" r="28"/><circle cx="120" cy="44" r="23.5"/>
+ <path d="M120 0 127 36 160 44 127 51 120 85 113 51 80 44 113 36Z M96 20 120 36 144 20 128 44 144 68 120 52 96 68 112 44Z" stroke-width=".64"/>
+ <path d="M0 44H100M140 44H240M36 41H71L82 44 71 47H36 M204 41H169L158 44 169 47H204"/>
+ <path fill="currentColor" d="M120 9 123 39 145 44 123 47 120 79 117 47 95 44 117 39Z M23 44 28 42 33 44 28 46Z M217 44 212 42 207 44 212 46Z"/>
+ </g></symbol>
+</defs></svg>
+<canvas id="scene"></canvas>
+<div id="view">
+ <div id="loading"><div><svg class="crest"><use href="#emblem"/></svg><span id="status">正 在 唤 醒 遗 迹</span></div></div>
+ <div id="home" hidden>
+  <div id="title">
+   <svg class="crest" viewBox="0 0 240 86"><use href="#emblem"/></svg>
+   <h1>烬月</h1><div class="eng">墨海绘卷</div>
+   <div class="rule"></div><div id="menu"></div>
+  </div>
+  <div class="bottom"><span id="prompt"></span><div><button id="audioBtn" onclick="toggleSound()"></button><button onclick="fullscreen()"><kbd>F</kbd>全屏</button></div></div>
+ </div>
+ <div id="hud" hidden>
+  <div id="enemyTags"></div><div id="health">
+   <div class="bar"><i class="ghost" id="pGhost"></i><i id="pFill"></i></div>
+   <div class="bar" id="stamina"><i id="sFill"></i></div>
+   <div class="bar" id="meter"><i id="energy"></i></div><svg id="medal"  viewBox="0 0 54 57"><path d="M27 1 52 27 27 55 2 27Z" fill="#10151b" stroke="#e6c088"/><circle cx="27" cy="27" r="17" stroke="#d2b577" fill="#452121"/><circle cx="27" cy="27" r="13" stroke="#fbc35a" fill="#0c141c"/><path d="M27 5 30 23 44 27 30 31 27 49 24 31 10 27 24 23Z" fill="#ffda86"/></svg>
+   <div id="skillRead"><span id="skillKey"></span><b id="skillTitle"></b><em id="stNumber"></em></div>
+   <div id="flask"><span id="flaskKey"></span><span id="drops"></span></div>
+  </div>
+  <button id="pauseTag" onclick="pauseToggle()"><kbd>Esc</kbd>暂停</button>
+  <div id="stageTitle"></div><div id="tele"></div><div id="toast"></div>
+  <div id="enemy"><div id="bossName"></div><div class="bar"><i id="eGhost" class="ghost"></i><i id="eFill"></i></div><div id="posture"><i id="post"></i></div></div>
+  <div id="hint"></div><div id="trailNames"></div><div id="moves"></div>
+  <div id="finisher"><div id="finGlyph"><svg viewBox="0 0 80 86" fill="none" stroke="currentColor">
+  <path d="M40 1 76 43 40 85 4 43Z" fill="#071523db"/><path d="M40 8 69 43 40 78 11 43Z" opacity=".65"/>
+  <circle cx="40" cy="43" r="31" stroke-dasharray="2 3"/>
+  <path d="M40 14 44 48 58 43 44 54 40 70 36 54 22 43 36 48Z" fill="currentColor"/><path d="M30 28 32 47 22 35 M50 28 48 47 58 35" stroke-width="2"/>
+  </svg></div><div id="finWords"><div id="finLine"><span id="qKey"></span>万剑归潮 <b id="finNumber"></b></div>
+  <div id="qRail"><i id="qFill"></i></div><span id="finHint"></span></div></div>
+  <div id="crowd"></div>
+  <div id="journey"><div id="bearing"></div><div id="region"></div><div id="errand"></div><div id="counter"></div></div>
+  <div id="travel"></div><div id="interact" hidden></div>
+ </div>
+ <div id="horizon" hidden></div><div id="speech" hidden></div><div id="modal" hidden><div id="sheet"></div></div>
+</div>
+<script>
+'use strict';
+/*assets*/
+/*lighting*/
+/*engine*/
+/*inksea*/
+/*audio*/
+/*anim*/
+/*game*/
+/*arts*/
+/*realm*/
+/*squad*/
+/*tempest*/
+/*fauna*/
+/*runclip*/
+/*stride*/
+/*mantle*/
+/*hunt*/
+/*main*/
+</script></body></html>
