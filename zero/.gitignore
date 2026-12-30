@@ -1,0 +1,6 @@
+game/.godot/
+dist/
+__pycache__/
+*.tmp
+*.blend[0-9]*
+.*_export_*/

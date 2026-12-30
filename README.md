@@ -1,3 +1,23 @@
+# 零点二秒 · 1.7.1
+
+[![零点二秒 · 小队行动](docs/zero/cover.jpg)](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
+
+**[下载 Windows 安装版](https://github.com/uinaqx/Game/releases/download/v1.7.1/ZeroPointTwo-1.7.1-Setup-x64.exe)　·　[下载免安装版](https://github.com/uinaqx/Game/releases/download/v1.7.1/ZeroPointTwo-1.7.1-Windows-x64.exe)　·　[全部下载与校验值](https://github.com/uinaqx/Game/releases/tag/v1.7.1)**
+
+两点十七分，周恪接到许棠的死讯。机场的行车记录仪还在工作。要弄清那辆车里坐过谁，他得和老搭档邵宁一起穿过跑道。
+
+首页选「开始行动」进入剧情，或点「小队行动」直接挑战机场、大桥、早市、车辆段、温室和雷达站。按 **4** 换狙击枪，按住右键开镜。瞄准敌人按 **G** 指挥邵宁压制，按 **H** 投烟。
+
+Windows 版在六张小队地图支持同机双人。接一个手柄，进入战场后按 **F2**。周恪用键鼠，邵宁用手柄。网页版由电脑控制邵宁。
+
+[操作与存档](zero/README.md) · [图解指南](https://github.com/uinaqx/Game/releases/download/v1.7.1/ZeroPointTwo-1.7.1-Field-Guide.html) · [Godot 4.7.2 工程](zero/game/project.godot) · [制作、测试与素材说明](zero/制作与校验.md) · [B 站 Toy](zero/B站发布说明.md)
+
+| [选择战场](docs/zero/operations.jpg) | [栓动狙击枪](docs/zero/scope.jpg) | [同机双人](docs/zero/split.jpg) |
+| --- | --- | --- |
+| ![战场选择](docs/zero/operations.jpg) | ![六倍镜](docs/zero/scope.jpg) | ![机场分屏](docs/zero/split.jpg) |
+
+---
+
 # 烬月 · 墨海绘卷
 
 **万家灯火**　｜　0.9.2 试玩版　｜　单人离线第三人称动作冒险

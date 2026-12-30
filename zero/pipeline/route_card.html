@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#091218">
+<title>零点二秒 · 天台竞速路线图</title>
+<style>
+:root{color-scheme:dark;--bg:#091218;--fg:#f0f2ee;--line:#30434a;--low:#a4b9c0;--amber:#ffbf65;--mint:#89e4ce;--accent:var(--mint);font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body,h1,h2,p,dl,dd,dt,ol{margin:0}button,input,select{font:inherit}button{appearance:none;cursor:pointer;background:transparent;border:1px solid #3b5059;color:var(--fg);padding:8px 16px;font-weight:650;border-radius:3px;min-height:44px;touch-action:manipulation}
+button:hover{background:#20343f}button:focus-visible, input:focus-visible {outline:2px solid #fff;outline-offset:4px}button:disabled{opacity:.42;cursor:default}button.on{background:var(--accent);border-color:var(--accent);color:#071319}body{min-height:100vh;padding:clamp(12px,2.8vw,42px) max(4%,env(safe-area-inset-left)) max(40px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 76% 10%,#102531,transparent 62%)}main{max-width:1170px;margin:auto}
+header,.duo,.controls,.row,.legend,.record{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding-bottom:19px;border-bottom:1px solid var(--line)}
+.title{display:flex;align-items:center;gap:13px}b.en,.en,small,time,kbd,.num{font:600 12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.07em;color:var(--low)}.logo{color:var(--amber);letter-spacing:-.015em;font-size:18px;font-weight:900;font-style:italic}.flag{color:var(--amber)}.duo{align-items:end;margin:24px 0 18px}
+h1{font-size:clamp(32px,4.2vw,50px);line-height:1.2;font-weight:860;letter-spacing:-.026em}h1 span{font-weight:400;color:var(--low);font-size:.61em}h2{font-size:23px;line-height:1.34;letter-spacing:.005em;margin-bottom:8px}
+.switch{display:flex;gap:7px;white-space:nowrap}.switch button{font-size:15px;flex:1}
+.top{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(325px,1fr);gap:clamp(20px,2.8vw,40px)}
+.map{border:1px solid var(--line);background:#0b161d;min-height:410px;position:relative;overflow:hidden;border-radius:5px;isolation:isolate;align-self:stretch}
+#plan{width:100%;height:100%;position:absolute;left:0;top:0;display:block}
+.place{position:absolute;left:15px;top:14px;text-shadow:0 1px 3px #000}.place b{font-size:19px}.place .en{display:block}
+.key{position:absolute;right:14px;top:14px;display:grid;gap:3px;grid-template-columns:repeat(4,23px);justify-content:end}kbd{display:block;text-align:center;border:1px solid #62737c88;background:#0a121bcf;padding:3px 0;border-radius:3px;color:#bdc9cd;font-size:12px}.key .space{grid-column:1/5}.key .held{color:#081016;background:var(--amber);border-color:var(--amber)}#w{grid-column:2}#a{grid-column:1}#shift{grid-column:4;grid-row:1/3;writing-mode:vertical-rl;letter-spacing:.05em}
+.legend{position:absolute;bottom:0;left:0;width:100%;padding:18px 12px 10px;background:linear-gradient(transparent,#08131aeb 45%);justify-content:center;font-size:12px;gap:17px;font-weight:600}.legend i{display:inline-block;margin-right:7px;width:19px;vertical-align:middle;border-top:3px solid var(--amber)}.legend .shortcut{border-color:var(--mint)}.legend .moving{border-color:#9aaeff;border-style:dashed;border-width:2px 0 0}.legend .up{border:1.8px solid #fff;width:9px;height:9px;border-radius:50%}
+.detail{display:flex;flex-direction:column;gap:14px;justify-content:center}.record{align-items:center;gap:23px;padding-bottom:17px;border-bottom:1px solid var(--line)}.record dt,.note,footer,.readout{font-size:14px;color:var(--low)}dd{margin-top:3px;font-size:clamp(19px,2.2vw,28px);font-weight:750;line-height:1.24}time{font-size:clamp(21px,2.5vw,30px);color:var(--accent);letter-spacing:-.025em}
+.trick{min-height:110px}.trick p{color:#d1dee0;font-size:15px;line-height:1.72}.trick .en{display:block;color:var(--accent);margin-bottom:9px}
+#plot{display:block;width:100%;height:83px;border-bottom:1px solid #35495166;background:linear-gradient(#2443541a,#23465a40)}
+.row .en{color:var(--accent)}.row{margin-bottom:5px;font-size:14px}.readout{display:flex;gap:18px;align-items:baseline}
+.controls{gap:7px}.controls button{font-size:14px;flex:1;padding:6px 4px}.controls .play{background:#eff4f5;color:#07131a;border-color:transparent;flex:1.14}
+.scrub{padding:15px 0 14px;border-bottom:1px solid var(--line)}input[type=range]{margin:0;width:100%;height:27px;display:block;accent-color:var(--accent);cursor:ew-resize}
+#jumps{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:10px 0}#jumps button{font-size:13px;font-weight:550;padding:5px 0;min-height:36px;letter-spacing:.025em}
+#jumps .special:not(.on){color:var(--mint);border-color:#43796f}#jumps .lift:not(.on){color:#b4c5ff;border-color:#586986}
+#jumps button.on{font-weight:800;position:relative}#jumps button.on:after{content:"";position:absolute;bottom:2px;left:40%;width:20%;border-bottom:2px solid #10272d}
+#jumps .special:before{content:"◆ ";font-size:8px}#jumps .lift:before{content:"⇆ ";font-size:13px}
+#summary{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;padding-top:13px}#summary strong{color:var(--accent)}footer{display:grid;grid-template-columns:1fr 1fr;gap:14px 50px;margin-top:19px}footer b{color:var(--fg);display:block;font-size:15px;margin-bottom:2px}#last{border-top:1px solid var(--line);padding-top:14px;margin-top:17px;font-size:13px;color:var(--low)}
+#jumpname{min-width:80px}#speed{white-space:nowrap}.mono{font-family:ui-monospace,monospace} .buttons{display:flex;gap:7px;align-items:center}.buttons button{min-height:32px;font-size:13px;padding:3px 9px}.aid{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
+#range{touch-action:pan-y}#mode{font-size:14px;color:var(--low)}
+.seek{display:flex;align-items:center;gap:12px;margin-bottom:7px}
+.seek button{padding:1px 9px;min-height:35px;min-width:40px;font-size:17px}
+.seek input{min-width:55px;flex:1}
+.laps{padding:20px 0 13px;border-bottom:1px solid var(--line)}
+.laps .aid{margin:0 0 10px}.laps .aid span{font-size:13px;color:var(--low)}
+.lap{display:grid;grid-template-columns:minmax(95px,1.16fr) repeat(5,minmax(0,1fr));align-items:center;gap:4px 10px;font-size:15px;font-weight:550}
+.lap .segment{font-size:14px;min-height:39px;padding:4px;min-width:0;line-height:1.35}
+.lap .segment[aria-current="step"]{border-color:var(--accent);color:var(--accent);background:#18313c}
+.lap .num{font-size:15px;letter-spacing:.025em;text-align:center;padding:4px 0;font-weight:500}
+.lap .ahead{color:var(--mint);font-weight:700}.lap .behind{color:var(--amber);font-weight:700}
+.lap small{font-size:12px;color:var(--low);letter-spacing:0}
+.lap .total{font-size:14px;color:var(--low)}
+.lap .sname{min-width:0;line-height:1.2}.lap .sname b{display:block}
+.laps p{margin-top:9px;font-size:14px;color:var(--low)}
+@media(max-width:840px){
+.top{grid-template-columns:minmax(0,1fr) minmax(297px,1fr);gap:16px}.record{gap:12px}.map{min-height:376px}body{padding:17px 18px 28px}.switch button{padding:6px 12px}#jumps{grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:695px){
+.top{display:flex;flex-direction:column;gap:13px}.map{height:min(86vw,380px);min-height:268px}.duo{align-items:stretch;flex-direction:column;margin:16px 0 11px;gap:13px}.record{padding:0 0 10px}.detail{gap:13px}.trick{min-height:auto}.trick .en{margin-bottom:5px}.trick p{font-size:15px}.row{font-size:13px}header{padding:6px 0 11px}.flag{font-size:11px}.en{font-size:11px}.place{top:9px;left:10px}.place b{font-size:16px}h2{font-size:21px;margin-bottom:3px}.key{right:9px;top:11px;grid-template-columns:repeat(4,19px)}.legend{font-size:11px;gap:11px}.legend i{width:12px;margin-right:5px}.legend .up{width:8px;height:8px}
+#jumps{grid-template-columns:repeat(6,1fr)}.controls button{font-size:14px;min-height:44px}#summary{display:block}#summary strong{display:block}.title{gap:10px}.title .en{display:none}footer{grid-template-columns:1fr;gap:11px}.timeline{display:none}.readout{font-size:13px}#plot{height:62px}#mode{font-size:13px}.buttons button{padding:4px 7px}#jumps button{min-height:41px}#summary{font-size:13px}.aid{margin-top:4px}.switch button{padding:7px}.num{letter-spacing:.01em}
+}
+@media(max-width:695px){
+.timeline{display:block;order:4;margin-top:3px}
+.lap{grid-template-columns:55px repeat(5,minmax(0,1fr));gap:4px 3px}
+.lap .num{font-size:clamp(11px,3.1vw,14px);letter-spacing:-.02em}.lap .sname,.lap .total{font-size:12px}
+.lap .segment{font-size:13px;min-height:48px;padding:3px 1px}.segment span{display:block}
+.laps .aid span{font-size:12px}.laps p{font-size:13px}.seek button{min-height:40px}
+.record{gap:10px}.seek{gap:9px}.lap small{font-size:11px}
+}
+@media(max-width:385px){
+ .controls{gap:5px}.controls button{padding:6px 1px;font-size:13px;white-space:nowrap}.controls #again,.controls .play{flex:1.3}
+ .record{gap:6px}.record dd{font-size:18px}.record time{font-size:19px}
+}
+@media(max-height:460px) and (min-width:696px){
+.top{align-items:stretch}.map{min-height:302px}.detail{gap:9px}.record{padding-bottom:7px}.trick{min-height:100px}.trick p{font-size:14px;line-height:1.5}.trick .en{margin-bottom:5px}
+.timeline{display:none}.seek{margin:0 0 5px}.trick h2{font-size:20px;margin-bottom:4px}
+}
+@media(prefers-reduced-motion:reduce){ *{scroll-behavior:auto} }
+</style>
+<main>
+<header><div class="title"><span class="logo">零点二秒</span><span class="en">ZERO POINT TWO</span></div><span class="en flag">港北物流场　/　302.4 M</span></header>
+<div class="duo"><h1>天台竞速 <span>跑线图</span></h1>
+<div class="switch" role="group" aria-label="选择路线"><button id="standard" aria-pressed="false">常规道 · 24 跳</button><button id="fast" class="on" aria-pressed="true">双窄梁 · 22 跳</button></div></div>
+<section class="top">
+<div class="map">
+<canvas id="plan" role="img" aria-label="从上方俯视屋顶，向上是终点，黄线走常规道，青线走窄梁。"></canvas>
+<div class="place"><span id="sector" class="en">01 / 05</span><b id="district">港北货运站</b></div>
+<div class="key" aria-label="本帧的键盘输入"><kbd id="w">W</kbd><kbd id="a">A</kbd><kbd id="s">S</kbd><kbd id="d">D</kbd><kbd id="shift">SHIFT</kbd><kbd class="space" id="space">空格</kbd></div>
+<div class="legend"><span><i></i>常规道</span><span><i class="shortcut"></i>窄梁</span><span><i class="moving"></i>吊板</span><span><i class="up"></i>起跳</span></div>
+</div>
+<div class="detail">
+<dl class="record"><div><dt>示范时间</dt><dd><time id="tm"></time></dd></div><div><dt>进度</dt><dd id="metres"></dd></div><div><dt>速度</dt><dd id="speed"></dd></div></dl>
+<div class="trick"><span class="en" id="phase"></span><h2 id="goal"></h2><p id="tip"></p></div>
+<div class="timeline"><div class="row"><strong>本次起跳轨迹</strong><span class="en" id="gap"></span></div><canvas id="plot" role="img" aria-label="本次跳跃的侧视弧线和高度"></canvas></div>
+<div><div class="row"><strong id="jumpname"></strong><span id="count" class="en"></span></div>
+<div class="seek"><button id="back" aria-label="后退一帧" title="后退一帧">‹</button><input type="range" id="range" min="0" max="100" value="0" aria-label="拖动示范时间"><button id="ahead" aria-label="前进一帧" title="前进一帧">›</button></div>
+<div class="controls"><button class="play" id="go">播放</button><button id="prev">上一跳</button><button id="again">重看本跳</button><button id="next">下一跳</button></div></div>
+</div></section>
+<section class="scrub">
+<div class="aid"><b>选择起跳点</b><div class="buttons" role="group" aria-label="播放速度"><span class="en">SPEED</span><button data-rate=".25">¼×</button><button class="on" data-rate="1">1×</button><button data-rate="2">2×</button></div></div>
+<div id="jumps"></div>
+<div id="summary"><strong>S+　两条窄梁，零落空，48 秒内冲线</strong><span id="mode"></span></div>
+</section>
+<section class="laps" aria-label="两次实测的分段时间">
+<div class="aid"><b>分段用时 <small> / 秒</small></b><span>选一段，从这里开始看</span></div>
+<div id="parts" class="lap"></div>
+<p id="compare"></p>
+</section>
+<footer>
+<div><b>第一条梁在 64 米附近</b>上到有圆水塔的大屋顶，沿青色箭头在右边起跳。上梁后先对准尽头。冲刺通过窄梁，接近边沿再跳一次，落到对面的屋顶。</div>
+<div><b>第二条梁在 212 米附近</b>从移动吊板跳到装卸线，绕过左侧设备，选择靠右的青色窄梁。连续两跳都要保持跑速。落到下一栋屋顶，计时条才会点亮第二格。</div>
+</footer>
+<p id="last">两条实测路线由脚本操作游戏按键录制。拖动时间轴或按两边的箭头逐帧查看，每秒 30 帧。轨迹只供回放，不会操作游戏或读取存档。想亲自试跑，请在游戏里选「独立训练 → 小游戏 → 天台竞速」。按住 Shift 冲刺，空格起跳。手机点冲刺切换速度。空中也可以转向。</p>
+</main>
+<script>
+'use strict';
+const m=MEASURED_RUNS;
+const pick=id=>document.getElementById(id);
+const mint='#86ebcf',gold='#ffbe61',blue='#99acfa';
+const zones=['港北货运站','检修栈桥','冷库机械层','装卸线','值勤室'];
+const choices=[pick('standard'),pick('fast')];
+let sped=1,which=1,source=m.runs[1],samples=source.samples,marker=0,ptr=0,now=0,jump=0,running=false,rate=1,once=false,prior=-1,raf=0;
+const dec=(v,n=2)=>(v+1e-7).toFixed(n);
+const clock=t=>'00:'+dec(t).padStart(5,'0');
+const segments=[];
+function splitTable(){
+ const table=pick('parts');
+ function cell(tag,kind,txt){
+   const el=document.createElement(tag);el.className=kind;el.textContent=txt;table.append(el);return el;
+ }
+ cell('small','','赛段');
+ for(const [n,title] of ['港北货场','检修栈桥','冷库机房','装卸平台','冲向终点'].entries()){
+   const btn=cell('button','segment',title.slice(0,2));
+   const rest=document.createElement('span');rest.textContent=title.slice(2);btn.append(rest);
+   btn.setAttribute('aria-label','回看第 '+(n+1)+' 段，'+zones[n]);
+   btn.onclick=()=>{
+     const sec=n?source.splits[n-1]:0;
+     frame(samples.findIndex(p=>p[0]>=sec-.00051));
+     document.querySelector('.top').scrollIntoView({block:'start'});
+   };
+   segments.push(btn)
+ }
+ const rows=m.runs.map(line=>line.splits.map((s,i,all)=>s-(i?all[i-1]:0)));
+ for(const [r,label] of ['常规道','双窄梁','快慢差'].entries()){
+   cell('div','sname'+(r===2?' total':''),label);
+   for(let i=0;i<5;i++){
+     const n=r<2?rows[r][i]:rows[1][i]-rows[0][i];
+     const style=r===2?(n<-.005?' ahead':n>.005?' behind':''):'';
+     // Race.clock rounds half-centisecond times up, while Race.diff
+     // uses the original signed difference without the clock offset.
+     cell('div','num'+style,(r===2&&n>.005?'+':'')+(Math.abs(n)<.005?'0.00':r===2?n.toFixed(2):dec(n)))
+   }
+ }
+ const lead=m.runs[0].time-m.runs[1].time;
+ pick('compare').textContent='这两次试跑里，双窄梁路线少跳两次，最终'+(lead>=0?'快':'慢')+'了 '+dec(Math.abs(lead))+' 秒。负数代表近路更快。吊板一直在移动，提前赶到有时还要等它靠近。'
+}
+function readCanvas(id){
+ const el=pick(id),w=el.clientWidth,h=el.clientHeight,k=Math.min(2,window.devicePixelRatio||1);
+ if(!w||!h)return null;
+ if(el.width!==Math.round(w*k)||el.height!==Math.round(h*k)){el.width=Math.round(w*k);el.height=Math.round(h*k)}
+ let c=el.getContext('2d');c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h);return {c,w,h};
+}
+function ring(c,x,y,r,s,fill){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();if(s){c.strokeStyle=s;c.lineWidth=1.6;c.stroke()}}
+function seg(c,x,y,u,v,color,weight=1){c.strokeStyle=color;c.lineWidth=weight;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+function map(){
+ const view=readCanvas('plan');if(!view)return;
+ const {c,w,h}=view,cur=samples[ptr],q=Math.min(w/37.7,h/38.7);
+ const centerX=w/2,centerY=h*.617+cur[2]*q,outer=which?mint:gold;
+ const X=x=>centerX+x*q,Y=d=>centerY-d*q;
+ const cutoff=(d,p=0)=>Y(d+p)<h+30&&Y(d-p)>-30;
+ const shade=c.createLinearGradient(0,0,w,h);shade.addColorStop(0,'#0c1a23');shade.addColorStop(1,'#0b151a');c.fillStyle=shade;c.fillRect(0,0,w,h);
+ for(let k=-50;k<51;k++)seg(c,X(k*2),0,X(k*2),h,'#142630',.9);
+ c.font='10px monospace';
+ for(let i=0;i<314;i+=2){let y=Y(i);if(y>h+1||y<0)continue;seg(c,0,y,w,y,i%10?'#142630':'#20343f');if(i%10===0&&y>83&&y<h-40){c.fillStyle='#7f9ba5';c.fillText(i+' m',8,y-4)}}
+ for(let j of [0,1]){
+   const item=m.hoists[j],x=m.decks[item[0]][0],y=Y(m.decks[item[0]][1]);
+   if(y<0||y>h)continue;
+   c.setLineDash([3,4]);seg(c,X(x-4.7),y,X(x+4.7),y,blue,2);c.setLineDash([]);
+   for(const k of [-1,1]){let end=X(x+4.7*k);seg(c,end-k*5,y-5,end,y,blue,2);seg(c,end-k*5,y+5,end,y,blue,2)}
+ }
+ for(let i=0;i<m.decks.length;i++){
+   const d=m.decks[i];if(!cutoff(d[1],d[4]/2))continue;
+   const moving=m.hoists.find(v=>v[0]===i),dx=moving?moving[1]*Math.sin(moving[2]*cur[0]+moving[3]):0;
+   const x=X(d[0]+dx-d[3]/2),y=Y(d[1]+d[4]/2),a=d[3]*q,b=d[4]*q;
+   c.fillStyle='#071219';c.fillRect(x+3,y+6,a,b);
+   c.fillStyle=i>24?'#15514b':moving?'#323f62':d[5]===3?'#2b4247':'#283b46';c.fillRect(x,y,a,b);
+   c.strokeStyle=i>24?mint:moving?blue:'#657c87';c.lineWidth=i>24||moving?1.8:1;c.strokeRect(x,y,a,b);
+   if(i>24||moving||d[5]===3){for(let k=6;k<b-1;k+=7)seg(c,x+2,y+k,x+a-2,y+k,'#09171e88',1.2)}
+   else{for(let k=q*2;k<a;k+=q*2)seg(c,x+k,y+2,x+k,y+b-2,'#1c2f39');for(let k=q*2;k<b;k+=q*2)seg(c,x+2,y+k,x+a-2,y+k,'#1c2f39')}
+   c.setLineDash([5,4]);seg(c,x+1,y+2,x+a-1,y+2,i>24?mint:moving?blue:'#cbac69',2);c.setLineDash([]);
+   if(a>55){c.fillStyle='#a2b6c9a9';c.font='bold 11px monospace';c.fillText(String(i+1).padStart(2,'0'),x+5,y+16)}
+ }
+ for(const [j,k,x,d,z,a,b,rounded] of m.props){
+   if(!cutoff(d,b/2))continue;
+   const px=X(x-a/2),py=Y(d+b/2);
+   if(rounded){ring(c,X(x),Y(d),a*q*.5,'#516976','#0d1e28');ring(c,X(x),Y(d),a*q*.34,'#3c525f','#10232b')}
+   else {c.fillStyle='#0c1922';c.fillRect(px,py,a*q,b*q);c.lineWidth=1;c.strokeStyle='#536873';c.strokeRect(px,py,a*q,b*q);
+   if(k===5)for(let q1=5;q1<b*q-1;q1+=4)seg(c,px+3,py+q1,px+a*q-3,py+q1,'#435765')}
+ }
+ if(cutoff(m.finish)){
+    const y=Y(m.finish);c.fillStyle=mint;c.fillRect(X(-2),y-3,q*4,6);c.font='bold 13px sans-serif';c.fillText('终点',X(2.4),y+4)
+ }
+ for(let part of [1-which,which]){
+   const line=m.runs[part],chosen=part===which;
+   c.save();c.beginPath();c.lineJoin='round';c.lineCap='round';
+   for(const [t,x,z] of line.samples)c.lineTo(X(x),Y(z));
+   if(chosen){c.strokeStyle='#061018';c.lineWidth=6;c.stroke()}
+   else{c.setLineDash([4,4]);c.globalAlpha=.84}
+   c.strokeStyle=part?mint:gold;c.lineWidth=chosen?2.7:1.7;c.stroke();c.restore();
+   if(chosen)for(let j=0;j<line.jumps.length;j++){
+     const k=line.jumps[j][2];const p=line.samples[k];
+     ring(c,X(p[1]),Y(p[2]),j===jump?5:3.5,'#f1f3ee','#102631');
+     const end=line.samples[line.jumps[j][3]];ring(c,X(end[1]),Y(end[2]),3.5,'#12222b',outer);
+   }
+ }
+ const x=X(cur[1]),y=Y(cur[2]);ring(c,x,y,14,outer+'80',outer+'29');ring(c,x,y,8,'#071117',outer);
+ let bearing=samples[Math.min(samples.length-1,ptr+2)],previous=samples[Math.max(0,ptr-2)];
+ c.save();c.translate(x,y);c.rotate(Math.atan2(bearing[1]-previous[1],bearing[2]-previous[2]));c.beginPath();c.moveTo(0,-17);c.lineTo(4,-10);c.lineTo(-4,-10);c.closePath();c.fillStyle=outer;c.fill();c.restore();
+}
+function profile(j){
+ const view=readCanvas('plot');if(!view)return;
+ const {c,w,h}=view,r=source.jumps[j],aq=samples[r[2]-1],bq=samples[r[3]],z0=Math.min(aq[3],bq[3]),z1=Math.max(...samples.slice(r[2],r[3]).map(p=>p[3]));
+ const X=i=>w*(.14+.72*(i-r[2]+1)/(r[3]-r[2]+1)),Y=z=>h-14-(h-30)*(z-z0)/(z1-z0);
+ const shade=which?mint:gold;
+ c.fillStyle='#455a62';c.fillRect(0,Y(aq[3]),w*.14,h-Y(aq[3]));c.fillRect(w*.86,Y(bq[3]),w*.14,h-Y(bq[3]));
+ c.strokeStyle=shade;c.lineWidth=2.4;c.beginPath();for(let n=r[2]-1;n<=r[3];n++)c.lineTo(X(n),Y(samples[n][3]));c.stroke();
+ for(const n of [r[2]-1,r[3]])ring(c,X(n),Y(samples[n][3]),3,'#1a2a30',shade);
+ const k=Math.min(r[3],Math.max(r[2]-1,ptr));
+ ring(c,X(k),Y(samples[k][3]),5,'#15222b','#fff');
+}
+function ranges(i){
+ const [from,to,l,r]=source.jumps[i];
+ return [Math.max(0,l-20),Math.min(samples.length-1,r+8)];
+}
+function point(i){
+ const [from,to,start,end]=source.jumps[i];
+ if(to===25)return ['右侧上第一条梁','大屋顶有两条出路。瞄准水塔左边的青色标线，往前直跑。快到边沿时按住空格，跳过这道宽缝。'];
+ if(to===26)return ['直上第二条梁','下了吊板，先跑过装卸线的屋顶。从中间偏右起跳，上梁后沿青色标线跑到底。'];
+ if(from===25||from===26)return ['从窄梁跳回屋顶','保持冲刺。等脚接近梁的尽头再跳，朝对面的青色边沿微调。提前减速容易掉进缝里。'];
+ if(to===8||to===16)return ['看准移动吊板','吊板会左右平移。把落点对准它即将移到的位置，腾空后用左右键继续调整。'];
+ if(from===8||from===16)return ['在移动中起跳','人会跟着吊板平移。选好起跳位置，正对前方屋顶再跳，空中微调。'];
+ if(from===4||from===17)return ['走左侧常规道','先移到黄色箭头这一侧再起跳。多跳一次，下一块落脚面会更宽。'];
+ if(to===24)return ['穿过两座水塔','保持前进，越过最后一道缝。落地后继续向前跑，直至进入值勤室。'];
+ if(i===0)return ['助跑后自己起跳','按住前进和冲刺，跑到黄黑边沿附近，长按跳跃。落点由速度和转向决定，鼠标左键只管起跳。'];
+ const x=samples[end][1]-samples[start][1];
+ const taller=m.decks[to][2]-m.decks[from][2]>.35;
+ const direction=Math.abs(x)<.42?'向前直跳':x<0?'向左修正':'向右修正';
+ return [direction+(taller?'，落点较高':''),(taller?'下一处落点较高，按住跳跃键。':'留出助跑距离，保持向前冲刺。')+(Math.abs(x)<.42?'对准落点中心再跳，落地后继续加速。':'腾空后也可以调方向，接近落点时收回侧向输入。')];
+}
+function draw(){
+ let i=source.jumps.findIndex(j=>ptr<=j[3]+4);if(i===-1)i=source.jumps.length-1;
+ if(marker>=0&&ptr>=ranges(marker)[0]&&ptr<=ranges(marker)[1])i=marker;
+ jump=i;
+ const r=source.jumps[i], a=samples[ptr],end=ptr===samples.length-1;
+ if(prior!==i){
+    const [h,t]=point(i);pick('goal').textContent=h;pick('tip').textContent=t;
+    for(const [j,btn] of Array.from(pick('jumps').children).entries()){
+      btn.classList.toggle('on',i===j);btn.setAttribute('aria-pressed',String(i===j))
+    }
+    const gap=m.decks[r[1]][1]-m.decks[r[1]][4]/2-m.decks[r[0]][1]-m.decks[r[0]][4]/2;
+    pick('gap').textContent='缺口 '+dec(gap,2)+' m';
+    pick('prev').disabled=i===0;pick('next').disabled=i===source.jumps.length-1;
+    pick('jumpname').textContent='第 '+(i+1)+' 跳 / '+source.jumps.length;
+    prior=i;
+ }
+ const zone=Math.min(4,source.splits.filter(s=>a[0]>=s-.00051).length);
+ for(const [n,b] of segments.entries()){
+   if(n===zone)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')
+ }
+ pick('district').textContent=zones[zone];pick('sector').textContent='0'+(zone+1)+' / 05';
+ pick('phase').textContent=end?'已抵达值勤室':ptr<r[2]?'助跑　/　RUN UP':ptr===r[2]?'起跳　/　TAKEOFF':ptr<r[3]?'腾空　/　AIR':ptr===r[3]?'落地　/　LAND':'继续前进　/　RUN';
+ pick('tm').textContent=clock(end?source.time:a[0]);
+ pick('metres').textContent=end?dec(m.finish,1)+' m':Math.round(a[2])+' m';
+ pick('speed').textContent=dec(a[4],1)+' m/s';
+ pick('range').value=ptr;pick('count').textContent='腾空 '+dec((r[3]-r[2])/30)+' s';
+ for(const code of ['W','A','S','D','J'])pick(code==='J'?'space':code.toLowerCase()).classList.toggle('held',a[5].includes(code));
+ pick('shift').classList.toggle('held',true);
+ pick('range').setAttribute('aria-valuetext',clock(end?source.time:a[0]));
+ pick('back').disabled=ptr===0;pick('ahead').disabled=end;
+ map();profile(i)
+}
+function stop(){
+ running=false;once=false;cancelAnimationFrame(raf);
+ pick('go').textContent=ptr===samples.length-1?'从头播放':'播放';
+}
+function seek(i,play=false){
+ stop();marker=Math.max(0,Math.min(i,source.jumps.length-1));
+ ptr=play?ranges(marker)[0]:source.jumps[marker][2];draw();stop();
+ if(play)begin(true);
+}
+function frame(n){
+ ptr=Math.max(0,Math.min(samples.length-1,n));marker=-1;stop();draw()
+}
+function tick(t){
+ if(!running)return;
+ if(!now)now=t;
+ sped+=Math.min(.12,(t-now)/1000)*rate*30;
+ ptr=Math.min(once?ranges(marker)[1]:samples.length-1,Math.floor(sped));
+ now=t;draw();
+ if(ptr>=(once?ranges(marker)[1]:samples.length-1))stop();
+ else raf=requestAnimationFrame(tick);
+}
+function begin(justOne=false){
+ if(running){stop();return}
+ if(!justOne&&ptr>=samples.length-1)ptr=0;
+ if(!justOne)marker=-1;
+ running=true;once=justOne;now=0;sped=ptr;pick('go').textContent='暂停';raf=requestAnimationFrame(tick);
+}
+function select(c){
+ stop();let keep=samples[ptr][2],finish=ptr===samples.length-1;which=c;source=m.runs[c];samples=source.samples;
+ ptr=samples.findIndex(q=>q[2]>=keep);if(ptr<0||finish)ptr=samples.length-1;
+ marker=-1;prior=-1;
+ pick('range').max=samples.length-1;
+ document.documentElement.style.setProperty('--accent',c?mint:gold);
+ for(const [i,e] of choices.entries()){e.classList.toggle('on',i===c);e.setAttribute('aria-pressed',String(i===c))}
+ pick('mode').textContent='实测　'+clock(source.time)+'　·　'+source.jumps.length+' 跳　·　零落空';
+ pick('jumps').replaceChildren();
+ for(const [i,[from,to]] of source.jumps.entries()){
+   const b=document.createElement('button');b.type='button';b.textContent=('0'+(i+1)).slice(-2);
+   if(to===25||to===26)b.className='special';if(to===8||to===16)b.className='lift';
+   b.title='第 '+(i+1)+' 跳　'+point(i)[0];
+   b.setAttribute('aria-label',b.title);b.onclick=()=>seek(i);
+   pick('jumps').append(b)
+ }
+ draw();stop();
+}
+choices.forEach((b,i)=>b.onclick=()=>select(i));
+pick('range').oninput=e=>frame(Number(e.target.value));
+pick('back').onclick=()=>frame(ptr-1);pick('ahead').onclick=()=>frame(ptr+1);
+pick('prev').onclick=()=>seek(jump-1);pick('next').onclick=()=>seek(jump+1);
+pick('again').onclick=()=>seek(jump,true);pick('go').onclick=()=>begin();
+for(const b of document.querySelectorAll('[data-rate]'))b.onclick=()=>{
+ rate=Number(b.dataset.rate);for(const i of document.querySelectorAll('[data-rate]')){i.classList.toggle('on',i===b);i.setAttribute('aria-pressed',String(i===b))}
+};
+window.addEventListener('resize',draw);
+document.addEventListener('keydown',e=>{
+ if(['INPUT','BUTTON'].includes(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.code==='Space'){e.preventDefault();begin()}
+ else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();seek(jump+(e.code==='ArrowRight'?1:-1))}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+splitTable();select(1);seek(4);
+</script>
+</html>

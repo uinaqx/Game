@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>零点二秒</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#091117">
+  <meta name="description" content="周恪闯进港北基地，追查恋人许棠的死因。这里的每个人，好像都认识他。">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./boot.css">
+</head>
+<body>
+  <canvas id="game" aria-label="零点二秒，第三人称动作悬疑游戏。" tabindex="0">游戏需要支持 WebGL 2 的浏览器。</canvas>
+  <section id="splash" aria-label="游戏加载">
+    <div class="lightbox" aria-hidden="true">
+      <svg class="dial" viewBox="0 0 800 800" fill="none">
+        <g stroke="currentColor">
+          <circle cx="400" cy="400" r="354" stroke-opacity=".46"/>
+          <circle cx="400" cy="400" r="329" stroke-dasharray="1.6 12.18" stroke-width="7" stroke-opacity=".65"/>
+          <circle cx="400" cy="400" r="338" stroke-dasharray="2 33.395" stroke-width="14"/>
+          <circle cx="400" cy="400" r="300" stroke-opacity=".5"/>
+          <path d="M400 20v51m0 658v51M20 400h55m650 0h55M161 161l23 23m432 432 23 23M161 639l23-23m432-432 23-23" stroke-width="2"/>
+          <path d="M104 662h-6v-6m598 6h6v-6M104 138h-6v6m598-6h6v6" stroke-width="2"/>
+        </g>
+        <g stroke="#ffbc60" stroke-opacity=".96">
+          <path d="M400 46a354 354 0 0 1 336.67 244.61" stroke-width="4"/>
+          <path d="M400 33v53m349.01 200.6-51.35 16.68" stroke-width="3"/>
+        </g>
+        <g fill="#ffbc60">
+          <path d="m687 307-17-4 6 18Z"/>
+          <circle cx="400" cy="46" r="5"/>
+        </g>
+      </svg>
+      <img class="artifact" width="840" height="960" src="./lighter.svg" alt="">
+    </div>
+    <div class="gate">
+      <div class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 76 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M0 12h16l5-8 6 16 7-19 7 22 5-14 3 3h27"/>
+        </svg>
+        <span>00:00:00<span class="unit">.200</span></span>
+      </div>
+      <h1 aria-label="零点二秒">
+        <!-- Noto Sans CJK Bold, title lettering with custom numeral. -->
+        <svg viewBox="0 0 4360 980" fill="currentColor" aria-hidden="true">
+          <g transform="translate(119 854) skewX(-7) scale(1 -1)">
+        <path transform="translate(0 0)" d="M199 589V524H407V589ZM177 489V421H408V489ZM588 489V421H822V489ZM588 589V524H798V589ZM59 698V511H166V623H438V472H556V623H831V511H942V698H556V731H870V817H128V731H438V698ZM411 281C431 264 455 242 474 222H161V137H655C605 110 548 83 497 63C430 82 363 98 306 110L262 37C405 3 600 -59 698 -103L745 -18C715 -6 677 8 635 21C718 64 806 118 862 174L786 228L769 222H540L574 248C554 272 513 308 482 331ZM505 467C395 391 186 328 18 298C43 271 69 233 83 207C214 237 361 285 483 346C600 291 778 236 910 211C926 239 958 283 983 306C849 322 678 359 574 398L593 411Z"/>
+        <path transform="translate(1080 0)" d="M268 444H727V315H268ZM319 128C332 59 340 -30 340 -83L461 -68C460 -15 448 72 433 139ZM525 127C554 62 584 -25 594 -78L711 -48C699 5 665 89 635 152ZM729 133C776 66 831 -25 852 -83L968 -38C943 21 885 108 836 172ZM155 164C126 91 78 11 29 -32L140 -86C192 -32 241 55 270 135ZM153 555V204H850V555H556V649H916V761H556V850H434V555Z"/>
+        <path transform="translate(2160 0)" d="M122 710V580H664L733 710ZM804 710 735 580H887V710ZM37 132V-6H364L437 132ZM506 132 433-6H972V132Z"/>
+        <path transform="translate(3240 0)" d="M476 678C464 574 441 460 410 388C437 377 487 355 510 340C542 419 571 543 586 658ZM765 666C805 579 846 463 859 387L970 427C953 502 913 614 868 701ZM826 357C754 155 600 65 356 24C381 -4 408 -50 419 -85C689 -24 856 86 939 325ZM622 849V229H736V849ZM363 841C280 806 154 776 40 759C53 733 68 692 72 666C108 670 146 676 184 682V568H33V457H168C132 360 76 252 20 187C39 157 65 107 76 73C115 123 152 193 184 269V-89H301V311C324 273 347 233 359 206L428 300C410 324 328 416 301 441V457H424V568H301V705C347 716 391 729 430 743Z"/>
+          </g>
+        </svg>
+      </h1>
+      <div class="status">
+        <span id="step" role="status" aria-live="polite">正在读取任务记录</span>
+        <span id="ratio" aria-hidden="true">0%</span>
+      </div>
+      <div id="rail" role="progressbar" aria-label="载入进度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><i id="bar"></i></div>
+      <div class="tip">
+        <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 17v-3a11 11 0 0 1 22 0v3M3 14h5v10H4l-1-2V14Zm22 0h-5v10h4l1-2V14Z"/>
+        </svg>
+        建议佩戴耳机
+      </div>
+      <button id="retry" type="button" hidden>重新加载</button>
+      <noscript>请启用 JavaScript 后再打开游戏。</noscript>
+    </div>
+  </section>
+  <script src="./bridge.js"></script>
+  <script src="./post.js"></script>
+  <script src="./boot.js"></script>
+</body>
+</html>
