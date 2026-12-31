@@ -6,8 +6,8 @@ extends RefCounted
 const Shapes=preload("res://combat/sim_targets.gd")
 const Arsenal=preload("res://combat/arsenal.gd")
 const SITES:=[14,20,15,16,17,18,21,22,19]
-const COUNTS:=[19,15,19,18,19,19,14,26,28]
-const DEFENDERS:=177
+const COUNTS:=[19,15,19,18,19,19,14,34,36]
+const DEFENDERS:=193
 var clock:=.0
 var problem:=""
 var exited:=false
@@ -165,7 +165,10 @@ func _armor(s,eye:Vector3,dt:float)->bool:
 		if not b.visible(s,eye,at):continue
 		s.set_aim_ray(eye,eye.direction_to(at))
 		s.tick(dt,Vector2.ZERO,at,{"aim":true})
-		_call_fire=true
+		# A blast can invalidate a target between pressing aim and
+		# requesting support. Never bypass the player-down or smoke checks.
+		var visible:bool=b.visible(s,eye,b.tank_center(gun))
+		_call_fire=s.rescue_time<=.0 and s.player.hp>.0 and not gun.down and visible and s._eye.is_finite() and b.reticle(s,s._eye,s._ray)==gun.slot
 		return true
 	return false
 
@@ -321,9 +324,10 @@ func interact(keys)->void:
 	if s.player.pos.distance_to(s.point())>2.35:problem="remote extraction"
 	var at:int=g.run.at
 	keys.tap(KEY_F)
-	exited=g.run.at==keys.successor(at)
+	var illustrated:bool=g.mode=="comic_read" and g._next_page_cut==keys.successor(at)
+	exited=g.run.at==keys.successor(at) or illustrated
 	if not exited:problem="F did not open extraction"
 	if switches!=[0,1] or hits==0 or not _marked:problem="missing station, shooting or command"
 	if g.run.kills!=_entry_kills+s.kills:problem="defender credit at extraction"
-	if not g.run.patrol.is_empty() or not g.shelf.slot.patrol.is_empty():problem="patrol leaked past extraction"
+	if not illustrated and (not g.run.patrol.is_empty() or not g.shelf.slot.patrol.is_empty()):problem="patrol leaked past extraction"
 	print("FIELD ",s.index," ",snappedf(clock,.01)," s, defenders ",s.kills," shots ",shots," hits ",hits," long ",long_hits," revivals ",rescues)

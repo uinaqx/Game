@@ -116,8 +116,8 @@ func camera(index:int)->void:
 	keys.tap(KEY_X);ticks(22)
 	check(s.player.hand=="rifle" and s.player.capacity==24,"X restores rifle")
 	if index==3:
-		for hand in ["sniper","knife","pistol","rifle"]:
-			keys.tap(KEY_X);ticks(20)
+		for hand in ["sniper","knife","sniper","pistol","rifle"]:
+			keys.tap(KEY_V if "knife" in [hand,s.player.hand] else KEY_X);ticks(20)
 			check(s.player.hand==hand and st.actors[0].loadout==hand,"equipped after clear "+hand)
 			check(g.controls.wants_lock(),"walking retains pointer with "+hand)
 	keys.key(KEY_W,true);keys.key(KEY_SHIFT,true);ticks(15)
@@ -132,10 +132,11 @@ func camera(index:int)->void:
 	keys.key(KEY_A,true);keys.tap(KEY_SPACE);ticks(5)
 	check(s.player.action=="dodge" and s.stats.roll==2,"lateral dodge")
 	keys.key(KEY_A,false);ticks(48)
-	keys.key(KEY_V,true);ticks(2)
-	check(s.guarding,"moved guard")
-	keys.key(KEY_V,false)
+	keys.key(KEY_L,true);ticks(2)
+	check(s.guarding and s.player.hand=="rifle","L guards without swapping")
+	keys.key(KEY_L,false)
 	ticks(35)
+	check(not s.guarding,"L release clears guard")
 	keys.tap(KEY_1);ticks(20)
 	check(s.player.hand=="knife" and g.controls.wants_lock(),"no free camera while walking")
 func pickup()->void:
@@ -159,23 +160,53 @@ func pickup()->void:
 	check(s.stats.shot>1 and s.player.ammo<24,"live pickup")
 	g.menu();g.resume();ticks(3)
 	check(g.controls.wants_lock() and g.fight.sim.player.ammo==24 and g.fight.sim.weapons_ready,"restore pickup")
+func travel_slide(s,id:String,ready:String)->void:
+	keys.key(KEY_W,true);keys.tap(KEY_SPACE);ticks(9)
+	check(s.player.action=="slide","transit slide")
+	ticks(6)
+	check(s.slide_lag()>1.1 and s.player.action=="slide","slide reaches full extension")
+	if id in ["f17","f09","infirmary"]:await picture("glide-"+id)
+	keys.key(KEY_W,false)
+	ticks(40)
+	check(s.player.action==ready,"post-slide "+ready)
+
 func travel()->void:
 	for id in ["f01","inspection","f02","f06","gondola","f08","f03","f17","f05","f07","f09","f10","f11","service_stair","infirmary"]:
 		g.run=Store.start(4672)
 		g.run.choice=1;g.run.armed=true
 		g._transition(g.lookup[id])
-		check(g.mode=="passage" and g.controls.wants_lock(),"locked travel "+id)
-		var p=g.passage
-		var s=p.arms.sim
+		# The bridge and the destination now share the combat rig. The
+		# remaining links keep their own camera and local coordinates.
+		var joined:bool=Store.LINKS.get(id,-1) in g.Link.JOINED
+		var ready:bool=(g.mode=="fight" and g.fight.approach_deck!=null and g.fight.sim.approaching) if joined else g.mode=="passage"
+		check(ready and g.controls.wants_lock(),"locked travel "+id)
+		if not ready:continue
+		var p=g.fight if joined else g.passage
+		var s=p.sim if joined else p.arms.sim
 		ticks(17)
-		check(s.player.action=="carry" and absf(g.cam.fov-52.5)<.09 and absf(g.cam.position.y-p.pos.y-2.12)<.07,"low-ready travel")
+		var height:float=1.31+.81*cos(p.pitch)-2.48*sin(p.pitch) if joined else 2.12
+		var floor_y:float=s.player.pos.y if joined else p.to_global(p.pos).y
+		check(s.player.action=="carry" and absf(g.cam.fov-52.5)<.09 and absf(g.cam.position.y-floor_y-height)<.07,"low-ready travel")
 		swivel(Vector2(58.,-20.));ticks(2)
 		var yaw:float=p.yaw
 		ticks(98)
 		check(absf(yaw-p.yaw)<.0001 and absf(yaw)>.03,"hold travel bearing")
 		keys.tap(KEY_2);ticks(19)
+		check(s.player.hand=="pistol","transit sidearm")
 		keys.tap(KEY_3);ticks(19)
-		mouse(MOUSE_BUTTON_LEFT,true);ticks(20)
+		check(s.player.hand=="rifle","transit primary")
+		if joined:
+			# Verify relaxed recovery before the first shot alerts the room.
+			await travel_slide(s,id,"carry")
+			check(s.approaching and g.controls.wants_lock(),"quiet approach")
+		mouse(MOUSE_BUTTON_LEFT,true)
+		for i in 20:
+			ticks(1)
+			if g.mode=="comic_read":
+				check(id=="f17","stair interlude")
+				keys.tap(KEY_F)
+				check(g.mode=="fight" and g.fight.sim==s,"resume same stairs")
+				mouse(MOUSE_BUTTON_LEFT,true)
 		check(s.stats.shot==3 and s.player.hand=="rifle" and s.last_shot.point.is_finite(),"functional rifle in passage")
 		if id in ["f17","f09","infirmary"]:await picture("route-"+id)
 		mouse(MOUSE_BUTTON_LEFT,false)
@@ -194,14 +225,12 @@ func travel()->void:
 				check(s.last_shot.weapon==hand and s.player.ammo==s.player.capacity-1,"transit trigger "+hand)
 			keys.tap(KEY_3);ticks(20)
 			check(s.player.hand=="rifle" and s.player.ammo==21,"transit rifle magazine retained")
-		keys.key(KEY_W,true);keys.tap(KEY_SPACE);ticks(9)
-		check(s.player.action=="slide","transit slide")
-		ticks(6)
-		check(s.slide_lag()>1.1 and s.player.action=="slide","slide reaches full extension")
-		if id in ["f17","f09","infirmary"]:await picture("glide-"+id)
-		keys.key(KEY_W,false)
-		ticks(40)
-		check(s.player.action=="carry","post-slide ready")
+		if joined:
+			check(not s.approaching and g.controls.wants_lock(),"opening fire engages the same room")
+			# The first slide's cooldown expires while the rifle is up.
+			check(s.dodge_cd<=.0,"slide cooldown elapsed")
+		await travel_slide(s,"" if joined else id,"aim" if joined else "carry")
+
 func run()->void:
 	var args:=OS.get_cmdline_user_args()
 	if args.size()>0:

@@ -93,7 +93,8 @@ func _survey(plan:Dictionary)->void:
 		_check(_leg(space,at,plan.exit),"extraction seat %d"%seat)
 	var points:=[]
 	for group in plan.groups:points.append_array(group)
-	_check(plan.groups.size()==5 and points.size()==26,"roster")
+	for row in plan.flank_posts:points.append(row[2])
+	_check(plan.groups.size()==5 and points.size()==34,"roster")
 	for slot in plan.snipers:
 		var p:Vector3=points[slot]
 		_check(p.distance_to(plan.spawn)>45. and p.distance_to(plan.spawn)<120.,"range")

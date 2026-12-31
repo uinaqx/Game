@@ -22,13 +22,13 @@ const zip=path.join(out,'零点二秒-Toy.zip');
 const shots=opt('--shots')||process.env.POST_TEST_OUT;
 const route=JSON.parse(readFileSync(path.join(base,'game/story/route.json'),'utf8')).cuts;
 const takes=JSON.parse(readFileSync(path.join(base,'game/voice/index.json'),'utf8'));
-if(args.includes('--with-dub')){
+if(!args.includes('--subtitle-only')){
   execFileSync('python',[path.join(base,'pipeline/articulation.py'),'--check']);
-  assert.ok(Object.keys(takes).length,'--with-dub requires imported recordings');
-}else assert.deepEqual(takes,{},'shipping edition contains no actor recordings');
+  assert.ok(Object.keys(takes).length,'voice bank missing');
+}else assert.deepEqual(takes,{},'subtitle-only build cannot include recordings');
 const mime={html:'text/html; charset=utf-8',js:'text/javascript',svg:'image/svg+xml',css:'text/css',pck:'application/octet-stream',wasm:'application/wasm',txt:'text/plain'};
 const pfx='/toy/second/';
-const load=name=>execFileSync('python',['-c',"import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);sys.stdout.buffer.write(z.read(sys.argv[2]))",zip,name],{maxBuffer:48000000});
+const load=name=>execFileSync('python',['-c',"import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);sys.stdout.buffer.write(z.read(sys.argv[2]))",zip,name],{maxBuffer:96000000});
 const members=execFileSync('python',['-c',"import sys,zipfile;print('\\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))",zip]).toString().trim().split('\n');
 const packets=new Map(members.map(k=>[k,load(k)]));
 const server=http.createServer((req,res)=>{
@@ -221,8 +221,7 @@ async function exercise(browser,url,k){
   };
   const hit=async(x,y)=>{if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);await bands(3)};
   const frame=async()=>p.evaluate(()=>({frame:window.frames,at:window.changes.at(-1)?.[0],clips:window.clips.length}));
-  // This edition advances using the authored reading time. Confirm the
-  // subtitle identity without polling for a voice recording.
+  // Subtitle timing remains independent of audio and manual advances.
   const subtitle=async key=>{
     const cue=route.flatMap(s=>s.lines||[]).find(r=>r.uid===key);
     assert.ok(cue&&cue.text.length&&cue.seconds>0);
@@ -267,7 +266,7 @@ async function exercise(browser,url,k){
         await save('ground');
       }
       const list=await p.evaluate(()=>window.clips);
-      const duration=({pilotage:43.574,foreshore:51.67,whitecap:42.73,overwatch:44.444})[k];
+      const duration=({pilotage:43.574,foreshore:54,whitecap:44.6512,overwatch:44.444})[k];
       console.log('Coast audio',k,JSON.stringify(list.filter(r=>r[1]).slice(-5)));
       assert.ok(list.some(row=>row[1] && Math.abs(row[0]-duration)<.03),'location score');
       if(k==='pilotage')assert.ok(list.some(row=>Math.abs(row[0]-2.327)<.007),'sniper report');
@@ -642,12 +641,18 @@ async function exercise(browser,url,k){
           await bands(12);await press('f');await pos('f09');
         }else{
           for(const id of [5,4,1,2,6])await press(String(id));
-          await bands(25);await save('lit');await press('f');await pos('f18');
+          await bands(25);await save('lit');await press('f');await bands(8);await save('greenhouse-comic');await press('f');await pos('f18');
         }
         await save('restored');
       }else if(k==='voice'){
         await pos('wire');await subtitle('wire0');await save('nick');
         await pos('call');await save('heard');
+        if(takes.wire0){
+          const played=await p.evaluate(()=>window.clips.filter(e=>!e[1]).map(e=>e[0]));
+          for(const id of ['wire_armor','wire0','call0']){
+            assert.ok(played.some(d=>Math.abs(d-takes[id][2])<.009),'live WebAudio sample '+id);
+          }
+        }
       }else if(k==='ending'){
         const score=()=>p.evaluate(()=>({active:window.liveScore(),history:window.scoreEvents,frame:window.frames}));
         const breathe=await score();
@@ -686,8 +691,8 @@ async function exercise(browser,url,k){
         await pos('lighter');await bands(10);await save('flame');
         await pos('recognise');await save('reveal');
       }else if(k==='reload'){
-        await save('rifle');await press('x');await save('knife');
-        await press('3');await p.keyboard.down('j');await bands(12);
+        await save('rifle');await press('v');await bands(18);await save('knife');
+        await press('3');await bands(18);await p.keyboard.down('j');await bands(12);
         await p.keyboard.up('j');await press('r');await save('round');
         assert.ok((await p.evaluate(()=>window.clips)).some(a=>!a[1]&&a[0]<.87));
       }else if(k==='crane'||k==='boat'){

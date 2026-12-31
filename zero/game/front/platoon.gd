@@ -11,7 +11,7 @@ var march:=March.new()
 var fire:=Fire.new()
 var clock:=.0
 
-func setup(sim)->void:
+func setup(sim,checkpoint:Dictionary={})->void:
 	clock=.0
 	troops.clear()
 	fire=Fire.new()
@@ -19,10 +19,10 @@ func setup(sim)->void:
 	march.setup(sim,troops)
 	for i in troops.size():
 		var a:=troops[i]
-		a.merge({"kind":"sentry","armor":.0,"target":-1,"check":i*.042,
+		a.merge({"slot":i,"in_cover":false,"down":false,"treated":false,"kind":"sentry","armor":.0,"target":-1,"check":i*.042,
 			"delay":.25+fposmod(i*.47,1.42),"kick":.0,"rounds":0,
 			"ammo":18+i%4,"load_time":.0,"pressure":.0,"cover":false,
-			"treat":-1,"medic":-1,"aid":.0,"bandage":.0,"safe":.0,
+			"treat":-1,"medic":-1,"aid":.0,"bandage":.0,
 			"scan":.0,"low":.0})
 		a.action="carry"
 		a.walk=fposmod(.46*i,1.)
@@ -32,11 +32,80 @@ func setup(sim)->void:
 			a.amount=.0
 			a.low=.95
 
-func request(sim,f:Dictionary,dt:float)->bool:
-	return not troops.is_empty() and fire.request(sim,troops,march,f,dt)
+		var health:Array=checkpoint.get("section",[])
+		if health.size()==troops.size():
+			a.hp=clampf(float(health[i])*.1,.0,a.max_hp)
+			if a.hp<=.0:
+				a.down=true
+				a.action="death"
+				a.death_age=9.
+				a.phase=1.
+	march.friend_z=march._friendly_edge(troops)
 
-# A wounded soldier can dress his own wound. A nearby partner crossing
-# to his actual position, then kneeling beside him, shortens the delay.
+func save_health()->Array:
+	# Integer tenths preserve exact cloud round-trips. Zero always means
+	# dead, even when all twelve riflemen were lost at the previous rally.
+	var result:=[]
+	for a in troops:result.append(maxi(1,roundi(a.hp*10.)) if a.hp>.0 else 0)
+	return result
+
+func _hit(sim,a:Dictionary,origin:Vector3,point:Vector3,power:float)->void:
+	if a.hp<=.0 or power<=.0:return
+	a.hit=.17
+	a.hp=maxf(.0,a.hp-power*float([.85,1.,1.12][sim.difficulty]))
+	a.delay=.53
+	a.rounds=0
+	a.pressure=1.13
+	a.shelter=march.shelter(sim,a,origin)
+	var axis:=origin.direction_to(point)
+	Reaction.start(a,point-a.pos,axis,"body",.78)
+	if a.hp>.0:return
+	fire.wounds+=1
+	a.down=true
+	a.action="death"
+	a.in_cover=false
+	a.vel=Vector3.ZERO
+	a.stride=Vector2.ZERO
+	a.fall_axis=Reaction.fall_axis(sim.space,a,axis)
+	a.death_age=.0
+	a.phase=.0
+	a.amount=1.
+	a.low=.0
+	a.target=-1
+	a.kick=.0
+	if a.treat>=0:troops[a.treat].medic=-1
+	if a.medic>=0:troops[a.medic].treat=-1
+	a.treat=-1
+	a.medic=-1
+
+func incoming(sim,target:Dictionary,muzzle:Vector3,stop:Vector3,power:float)->void:
+	fire.replies+=1
+	if power>.0:_hit(sim,target,muzzle,stop,power)
+	elif target.hp>.0 and target.pos.distance_squared_to(stop)<6.25:
+		# A close strike on the outside of a divider keeps its occupant
+		# down, even when the concrete stopped the shot at the far lip.
+		target.pressure=maxf(target.pressure,.53)
+		target.delay=maxf(target.delay,.49)
+	for a in troops:
+		if a.hp<=.0:continue
+		var chest:Vector3=a.pos+UP*(1.25-.47*a.low)
+		var near:=Geometry3D.get_closest_point_to_segment(chest,muzzle,stop)
+		if near.distance_squared_to(chest)>1.72:continue
+		a.pressure=maxf(a.pressure,.62)
+		a.delay=maxf(a.delay,.74)
+
+func splash(sim,point:Vector3,radius:float,power:float,origin:Vector3)->void:
+	var from:=point+UP*.21+point.direction_to(origin)*.13
+	for a in troops:
+		if a.hp<=.0:continue
+		var gap:float=point.slide(UP).distance_to(a.pos)
+		if gap>=radius:continue
+		var chest:Vector3=a.pos+UP*.87
+		if sim.space.cast(from,chest).zone!="miss":continue
+		_hit(sim,a,origin,chest,power*(1.-.53*smoothstep(radius*.38,radius,gap)))
+
+# A living, badly wounded soldier can use one dressing. Zero health is
+# final. No self-revive timer, and casualties no longer advance or shoot.
 func _rescue(sim,i:int,dt:float)->void:
 	var a:=troops[i]
 	a.vel=Vector3.ZERO
@@ -51,7 +120,7 @@ func _rescue(sim,i:int,dt:float)->void:
 		var best:=9.5
 		for j in troops.size():
 			var b:=troops[j]
-			if b.hp<=.0 or b.treat>=0 or b.pressure>.5:continue
+			if b.hp<=25. or b.treat>=0 or b.pressure>.5:continue
 			var d:float=a.pos.distance_to(b.pos)
 			if d>=best or not sim.space.can_run(b.pos,a.pos):continue
 			best=d
@@ -63,7 +132,7 @@ func _rescue(sim,i:int,dt:float)->void:
 			b.depart=.0
 	if a.medic>=0:
 		var b:=troops[a.medic]
-		if b.hp<=.0 or b.pos.distance_squared_to(a.pos)>130.:
+		if b.hp<=25. or b.pos.distance_squared_to(a.pos)>130.:
 			b.treat=-1
 			a.medic=-1
 		elif b.pos.distance_squared_to(a.pos)<1.24 and sim.space.can_run(b.pos,a.pos):
@@ -74,8 +143,8 @@ func _rescue(sim,i:int,dt:float)->void:
 	if a.aid<1.48 and a.bandage<6.6:return
 	if a.medic>=0:troops[a.medic].treat=-1
 	a.medic=-1
-	a.hp=a.max_hp*(.95 if a.aid>=1.48 else .68)
-	a.safe=3.25
+	a.hp=minf(a.max_hp,a.hp+(21. if a.aid>=1.48 else 9.))
+	a.treated=true
 	a.delay=.81
 	a.bandage=.0
 	a.aid=.0
@@ -140,6 +209,7 @@ func _soldier(sim,a:Dictionary,dt:float)->void:
 	a.pitch=move_toward(a.pitch,pitch,dt*3.1)
 	a.scan=move_toward(a.scan,.0 if focus or moving or anti_air else watch*.32,dt*2.3)
 	a.low=move_toward(a.low,.96 if duck else .0,dt*4.6)
+	a.in_cover=a.low>.56
 	if (focus or anti_air) and not duck and a.low<=.0 and a.delay<=.0 and a.hit<=.0 and a.load_time<=.0 and a.ammo>0:
 		if sim.forward(a).dot(facing.normalized())>.997 and absf(a.pitch-pitch)<.04:
 			if anti_air:fire.air_cover(sim,troops,a)
@@ -178,11 +248,16 @@ func tick(sim,dt:float)->void:
 		var a:=troops[i]
 		Reaction.decay(a,dt)
 		a.hit=maxf(.0,a.hit-dt)
-		a.safe=maxf(.0,a.safe-dt)
+		if a.hp<=.0:
+			a.action="death"
+			a.death_age+=dt
+			a.phase=minf(1.,a.death_age/.69)
+			continue
 		a.kick=maxf(.0,a.kick-dt)
 		a.delay=maxf(.0,a.delay-dt)
 		a.pressure=maxf(.0,a.pressure-dt)
 		a.check-=dt
-		if a.hp<=.0:_rescue(sim,i,dt)
+		if a.hp<=23. and a.treat<0 and not a.treated:_rescue(sim,i,dt)
 		elif a.treat>=0:_assist(sim,a,dt)
 		else:_soldier(sim,a,dt)
+	march.friend_z=march._friendly_edge(troops)

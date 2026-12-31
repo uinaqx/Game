@@ -35,7 +35,10 @@ var _fires:=0
 var _ignited:=PackedFloat32Array([-1.,-1.])
 var _air:MultiMesh
 var _fleet:MultiMesh
-var _troops:MultiMesh
+var _battery:MultiMesh
+var _muzzles:=PackedVector3Array()
+var _targets:=PackedVector3Array()
+var _pitch:=PackedFloat32Array()
 var _salvos:MultiMesh
 var _lines:=0
 var _epoch:=.0
@@ -229,7 +232,8 @@ func _deploy(plan:Dictionary,haze:Color)->void:
 	var paint:=_paint(Lit,{"grain":load("res://world/weave.png"),"sun":plan.sun_dir,"key":Color(plan.sun),"haze":haze,"fog":plan.fog})
 	var ribbon:=_paint(Strip,{"grain":load("res://world/weave.png"),"haze":haze,"fog":plan.fog})
 	_salvos=_batch("Salvos",Units.salvo(),ribbon,56).multimesh
-	_troops=_batch("Flank",Units.rifleman(),paint,16).multimesh
+	_battery=_batch("Batteries",Units.battery(),paint,4).multimesh
+	_place_batteries()
 	if _site==21:
 		_air=_batch("Sweep",Units.fighter(),paint,6).multimesh
 	else:
@@ -257,7 +261,7 @@ func _frontline(task:int,dt:float)->void:
 		_started=true
 	_cycle=cycle
 	_lines=0
-	_infantry()
+	_barrage(period)
 	if _site==21:
 		_air.visible_instance_count=0
 		if not _steady:_sortie()
@@ -287,47 +291,48 @@ func _round(at:float,span:float,a:Vector3,b:Vector3,arc:float,style:int,radius:f
 		_burst(b,radius,6 if b.y<-.1 else 4,_clock-(_phase-at-span))
 		if loud:cue.emit("blast",b,.79)
 
-func _infantry()->void:
-	var pairs:=4 if _tier==0 else 6 if _tier==1 else 8
-	var shore:=_site==21
-	var x:=42.65 if shore else 49.66
-	var y:=Units.RIGHT_BANK if shore else Units.DECK
-	var time:=_wind
-	for i in 2*pairs:
-		var flank:=i%2
-		var s:=1.-flank*2.
-		var file:=i>>1
-		var lag:=fposmod(i*3.73,8.9)
-		var u:=fposmod(time+lag,8.9)
-		var travel:=smoothstep(.0,2.32,u)-smoothstep(4.67,7.06,u)
-		var speed:=sin(PI*travel)
-		var step:=speed*sin(9.6*time+lag)*.51
-		var crouch:=(1.-speed)*smoothstep(2.37,2.71,u)*(1.-smoothstep(4.16,4.58,u))*.32
-		var z:=-58.1 if flank==0 else -149.2
-		var p:=Vector3(x+(file%3)*1.71,y,z-s*((file%4)*4.31+travel*5.92+(4. if file>=4 else .0)))
-		var facing:=Basis(Y,(.0 if flank==0 else PI)-.052*sin(lag+time))
-		_troops.set_instance_transform(i,Transform3D(facing,p))
-		_troops.set_instance_custom_data(i,Color(step,crouch,flank,.0))
-		if _steady:continue
-		var fire:=fposmod(u-2.55,4.45)
-		if fire>.98:continue
-		var muzzle:=p+facing*Vector3(.119,1.4-crouch,-1.17)
-		for j in (2 if _tier==0 else 3):
-			var t:=(fire-.227*j)/.393
-			if t<0. or t>1.:continue
-			var target:=Vector3(x+4.*fract_seed(i+j),y+.52+1.51*fract_seed(j*7+i),-136. if flank==0 else -76.)
-			_line(muzzle,target,.39,.073,flank+1,t)
-	_troops.visible_instance_count=pairs*2
-	if _steady:return
-	# High, long-range exchanges are well above the sight lines on the
-	# playable deck. Salvo spacing varies independently on each battery.
-	for i in 5:
-		var start:=Vector3(-153.+i*4.,8.6,-127.-i*12.)
-		var end:=Vector3(96.,20.+i*.67,-178.+i*15.)
-		var volley:=fposmod(time+i*.248,7.24)
-		if volley<1.16:_line(start,end,18.-1.67*i,.142,2,volley/1.16)
-		volley=fposmod(time-2.73+i*.31,5.35)
-		if volley<1.07:_line(end,start,10.+2.36*i,.148,1,volley/1.07)
+# Shoreside exchanges stay entirely beyond both ends of the infantry
+# front. There are no untargetable silhouettes among the playable troops.
+const HIGHWAY_BANKS:=[Vector3(-119.,2.,36.),Vector3(37.,17.,-202.),Vector3(-92.,2.,39.),Vector3(55.,22.,-206.)]
+const FERRY_BANKS:=[Vector3(86.,2.,33.),Vector3(-73.,17.,-184.),Vector3(108.,2.,31.),Vector3(-49.,16.,-184.)]
+const ELEVATION:=[23.,21.,32.,28.]
+
+func _place_batteries()->void:
+	var banks:=HIGHWAY_BANKS if _site==21 else FERRY_BANKS
+	for i in banks.size():
+		var p:Vector3=banks[i]
+		var target:Vector3=banks[i^1]+Vector3(-4.+2.*i,.52,3.88)
+		var direction:=target-p-Units.PIVOT
+		var yaw:=Basis.looking_at(Vector3(direction.x,.0,direction.z),Y)
+		var angle:=atan2(direction.y+4.*ELEVATION[i],Vector2(direction.x,direction.z).length())
+		_muzzles.append(p+Units.PIVOT-yaw*Basis(Vector3.RIGHT,angle).z*Units.TUBE)
+		_targets.append(target)
+		_pitch.append(angle)
+		_battery.set_instance_transform(i,Transform3D(yaw,p))
+	_battery.visible_instance_count=banks.size()
+
+func _barrage(period:float)->void:
+	# Staggered exchanges give the opening shot a visible front and rear
+	# plane. Use the same phase test as the jets to prevent duplicate bursts.
+	for i in _muzzles.size():
+		var kick:=.0
+		if not _steady:
+			var interval:=period/3.
+			var beat:=floorf(_phase/interval)
+			var offset:=i*1.42+.14
+			var at:=beat*interval+offset
+			var t:=_phase-at
+			if t>=0.:
+				var span:=2.11+.08*i
+				_round(at,span,_muzzles[i],_targets[i],ELEVATION[i],4,3.47,false)
+				kick=.63*(1.-smoothstep(.0,.55,t))
+				for j in (1 if _tier==0 else 2):
+					var fire:=t-.34*(j+1)
+					if fire<0. or fire>span*.73:continue
+					var end:=_targets[i]+Vector3(1.24*j,.48,-2.25*j)
+					_line(_muzzles[i],end,ELEVATION[i],.178,1+i%2,fire/(span*.73))
+					kick=maxf(kick,.43*(1.-smoothstep(.0,.32,fire)))
+		_battery.set_instance_custom_data(i,Color(kick,_pitch[i],i%2,.0))
 
 # A sweeping first element followed by a higher escort. At the two
 # call points the axis moves with the road instead of chasing a camera.
@@ -417,7 +422,7 @@ func _coast()->void:
 			_round(at,2.06+j*.062,source,target,rise+j*4.5,3 if rocket else 4,6.6,j%2==0)
 		for j in 3:
 			var at:=launch+3.79+j*.41
-			var launch_p:=Vector3(-73.+wave*20.,12.,-184.)
+			var launch_p:=_muzzles[1+2*(wave%2)]
 			var target:=Vector3(68.+j*7.86,-2.1,-53.-wave*26.+j*3.)
 			if _task>0 and wave==0:target=Vector3(-83.-j*11.,-2.1,-60.+j*4.4)
 			_round(at,1.67,launch_p,target,15.+j*2.68,4,5.2+j*.59,j==0)

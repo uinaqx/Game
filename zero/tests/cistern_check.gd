@@ -184,8 +184,8 @@ func front(level:int,inherited:bool)->void:
 		if sim.foes.size()>previous and previous>0:back+=1
 		previous=sim.foes.size()
 		if sim.won or sim.lost:break
-	test(sim.won and sim.kills==sim.total and sim.kills==11,"clear %s inherited %s pos %s"%[level,inherited,sim.player.pos])
-	test(sim.breached and back==7 and not sim.escaped,"alarm, reserves, and gate")
+	test(sim.won and sim.kills==sim.total and sim.kills==9,"clear %s inherited %s pos %s"%[level,inherited,sim.player.pos])
+	test(sim.breached and back==5 and not sim.escaped,"alarm, reserves, and gate")
 	test(sim.alerts_cleared==0 and sim.inherited==inherited,"no stealth reset")
 	if sim.won:contacts+=1
 

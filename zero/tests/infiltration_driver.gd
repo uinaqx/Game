@@ -4,11 +4,14 @@ extends RefCounted
 
 const Keys=preload("campaign_keys.gd")
 const PATHS:=[
-	[[-12.4,4.,3.6],[-12.43,-14.,0.],[-12.43,-18.,0.],[-8.9,-17.9,0.],
-	 [-12.6,-17.9,0.],[-12.6,-47.56,0.],[0.,-48.6,0.]],
+	[[-12.4,4.,4.92],[-12.43,-4.7,7.08],[-12.43,-14.,0.],[-12.43,-18.,0.],
+	 [-8.9,-17.9,0.],[-12.6,-17.9,0.],[-12.6,-47.56,0.],[0.,-48.6,0.]],
 	[[12.6,4.,5.4],[12.6,-26.9,0.],[7.43,-26.9,0.],[7.53,-24.6,22.6],
-	 [7.43,-26.88,0.],[12.6,-26.9,31.],[12.6,-47.78,0.],[0.,-48.9,0.]]
+	 [7.43,-26.88,0.],[12.6,-26.9,0.],[12.6,-25.4,30.4],
+	 [12.6,-47.78,0.],[0.,-48.9,0.]]
 ]
+# On the west side the booth screens the second sprint as well.
+const SPRINT_LEGS:=[2,1]
 var keys:Keys
 var branch:int
 var waypoint:=0
@@ -54,8 +57,12 @@ func step()->void:
 	if waypoint>=path.size():
 		problem="north gate unreachable"
 		return
+	# On a continuous arrival the patrol clock is already running when
+	# we clear the bridge. Cross the sheltered apron at a run, then wait
+	# by the rail for the same opening as a fresh checkpoint start.
+	var apron:bool=waypoint<SPRINT_LEGS[branch]
 	if sim.elapsed<pause_until:offset=Vector2.ZERO
-	elif (waypoint>0 or branch==1) and not sim.low:
+	elif not apron and not sim.low:
 		keys.tap(KEY_CTRL)
 		if not sim.low:problem="Ctrl did not engage crouch"
-	keys.steer(offset.normalized().rotated(g.fight.yaw),false)
+	keys.steer(offset.normalized().rotated(g.fight.yaw),apron)

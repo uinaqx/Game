@@ -72,7 +72,7 @@ func recover(knife:bool)->void:
 		if s.kills==s.total-2 and s.target>=0 and s.player.hand=="knife" and not s.foes[s.target].fixed:ground_lock=true
 		if upper.get("descending",false) and s.kills==s.total-1:descended=true
 	var label:="knife=%s @%.2fs"%[knife,s.elapsed]
-	check(s.won and s.kills==10,label+" clear both marksmen")
+	check(s.won and s.kills==9 and s.kills==s.total and s.foes.filter(func(f):return f.kind=="marksman" and f.hp<=.0).size()==2,label+" clear both marksmen")
 	if knife:
 		check(ground_lock and descended and s.stats.shot==shots,label+" ground target then rappel without firing")
 	else:

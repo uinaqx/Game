@@ -36,7 +36,7 @@ var watched:=false
 var clock:=0.
 
 static func start(seed_no:int)->Dictionary:
-	return {"version":6,"rescue":{},"case_kit":{},"loadout":{},"partner_kit":{},"loot":{},"radio_log":[],"tutorial":{},"puzzle":-1,"patrol":{},"hot_from":-1,"link":-1,"plant":0,"covert":0,"hides":[],"reader":-1,"bypassed":0,"incidents":0,"silent":false,"weapon":"rifle","cleared":false,"armed":false,"pier":false,"aided":false,"at":0,"choice":-1,"seed_no":seed_no,"stage":0,"deck":0,"falls":0,"lost":0,"hits":0,"perfects":0,"kills":0,"best":0,"heard":0,"page":0,"clues":0,"jobs":0,"elapsed":0.,"lap":0.,"records":{}}
+	return {"version":6,"rescue":{},"case_kit":{},"loadout":{},"partner_kit":{},"loot":{},"radio_log":[],"read_panels":[],"tutorial":{},"puzzle":-1,"patrol":{},"hot_from":-1,"link":-1,"plant":0,"covert":0,"hides":[],"reader":-1,"bypassed":0,"incidents":0,"silent":false,"weapon":"rifle","cleared":false,"armed":false,"pier":false,"aided":false,"at":0,"choice":-1,"seed_no":seed_no,"stage":0,"deck":0,"falls":0,"lost":0,"hits":0,"perfects":0,"kills":0,"best":0,"heard":0,"page":0,"clues":0,"jobs":0,"elapsed":0.,"lap":0.,"records":{}}
 
 func _number(v)->bool:return typeof(v) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(v))
 func _integer_in(v,low:int,high:int)->bool:return _number(v) and v==floor(v) and v>=low and v<=high
@@ -128,6 +128,10 @@ func good(raw)->bool:
 			if not _number(flight.guns[i]) or flight.guns[i]<.0 or flight.guns[i]>LIMIT[i]:return false
 	if raw.has("tutorial") and not raw.tutorial.is_empty() and (raw.at!=0 or raw.armed):return false
 	if not raw.get("radio_log",[]) is Array:return false
+	var seen=raw.get("read_panels",[])
+	if not seen is Array or seen.size()>5:return false
+	for id in seen:
+		if not id is String or not id.begins_with(str(cuts[int(raw.at)].id)+"_opening_") or id.length()>28:return false
 	if raw.has("puzzle"):
 		if not _number(raw.puzzle) or raw.puzzle!=floor(raw.puzzle) or raw.puzzle< -1 or raw.puzzle>63:return false
 		if raw.puzzle>=0:
@@ -143,7 +147,11 @@ func good(raw)->bool:
 		var site:int=cuts[int(raw.at)].index
 		var red_checkpoint:bool=site==20 and patrol.task==0 and patrol.get("pair")==1
 		if not red_checkpoint and not _integer_in(patrol.task,1,2):return false
-		if patrol.mask!=floor(patrol.mask) or patrol.mask<0 or patrol.mask>=(1<<int({20:14,21:26,22:28}.get(site,22))):return false
+		if patrol.mask!=floor(patrol.mask) or patrol.mask<0 or patrol.mask>=(1<<int({20:14,21:34,22:36}.get(site,22))):return false
+		if patrol.has("section"):
+			if site not in [21,22] or not patrol.section is Array or patrol.section.size()!=12:return false
+			for hp in patrol.section:
+				if not _integer_in(hp,0,820):return false
 		if site>=20:
 			for key in ["alarm"]:
 				if not patrol.get(key) is bool:return false
@@ -204,6 +212,7 @@ func safe_copy(raw:Dictionary)->Dictionary:
 		if not raw.get("loot",{}).is_empty():out.loot=load("res://combat/drops.gd").clean(raw.loot)
 	if not raw.get("partner_kit",{}).is_empty():
 		out.partner_kit=Loadout.migrate(raw.partner_kit,"rifle",true)
+	out.read_panels=raw.get("read_panels",[]).duplicate()
 	for id in raw.get("radio_log",[]):
 		if out.radio_log.size()>=320:break
 		if id is String and id.length()<=32 and not id in out.radio_log:out.radio_log.append(id)
@@ -224,6 +233,9 @@ func safe_copy(raw:Dictionary)->Dictionary:
 		if cuts[out.at].id=="f22":
 			for key in ["intercept","hull","escape"]:
 				if patrol.has(key):out.patrol[key]=patrol[key]
+		if patrol.has("section") and cuts[out.at].id in ["f21","f22"]:
+			out.patrol.section=[]
+			for hp in patrol.section:out.patrol.section.append(int(hp))
 		if patrol.has("crossed") and cuts[out.at].id=="f16":
 			out.patrol.crossed=int(patrol.crossed)
 	var hides=raw.get("hides",[])

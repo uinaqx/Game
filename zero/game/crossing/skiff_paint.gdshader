@@ -6,6 +6,7 @@ uniform sampler2D grit : filter_linear_mipmap, repeat_enable;
 uniform sampler2D print_tex : filter_linear_mipmap, repeat_disable;
 uniform float haze_rate = .006;
 uniform float clock = 0.;
+uniform vec4 muzzle;
 uniform bool economy;
 varying vec3 wp;
 varying vec3 normal_w;
@@ -280,6 +281,12 @@ void fragment(){
 	float lit=(1.-bore)*(1.-fog)*(1.-lamp);
 	ALBEDO=paint*lit*occlusion*.562;
 	base*=mix(vec3(1.044,1.015,.988),vec3(1.039,1.,1.041),bore);
+	if(muzzle.w>.0 && quality>0 && dist<24.){
+		vec3 to_gun=muzzle.xyz-wp;
+		float d2=dot(to_gun,to_gun);
+		float edge=.32+.68*max(0.,dot(n,to_gun)*inversesqrt(.01+d2));
+		base+=vec3(1.,.445,.142)*muzzle.w*edge*(.28+paint)/(.63+d2*.114);
+	}
 	// Preserve the paint colour of pale or yellow finishes under the
 	// overlapping work lights on the final apron.
 	float peak=max(base.r,max(base.g,base.b));

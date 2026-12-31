@@ -6,7 +6,7 @@ const Kit=preload("res://combat/loadout.gd")
 const DIR={KEY_W:Vector2.UP,KEY_S:Vector2.DOWN,KEY_A:Vector2.LEFT,KEY_D:Vector2.RIGHT}
 const ARROWS={KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN,KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT}
 const PAD_DIR={JOY_BUTTON_DPAD_LEFT:Vector2.LEFT,JOY_BUTTON_DPAD_RIGHT:Vector2.RIGHT,JOY_BUTTON_DPAD_DOWN:Vector2.DOWN,JOY_BUTTON_DPAD_UP:Vector2.UP}
-const KEYS={KEY_J:"attack",KEY_K:"heavy",KEY_V:"guard",KEY_SHIFT:"run",KEY_SPACE:"dodge",KEY_E:"special",KEY_Q:"ultimate",KEY_R:"reload",KEY_X:"switch",KEY_T:"target",KEY_P:"pause",KEY_C:"shoulder"}
+const KEYS={KEY_J:"attack",KEY_K:"heavy",KEY_L:"guard",KEY_V:"blade_slot",KEY_SHIFT:"run",KEY_SPACE:"dodge",KEY_E:"special",KEY_Q:"ultimate",KEY_R:"reload",KEY_X:"switch",KEY_T:"target",KEY_P:"pause",KEY_C:"shoulder"}
 const PAD={JOY_BUTTON_RIGHT_SHOULDER:"attack",JOY_BUTTON_X:"heavy",JOY_BUTTON_LEFT_SHOULDER:"guard",
 	JOY_BUTTON_B:"dodge",JOY_BUTTON_Y:"special",JOY_BUTTON_DPAD_UP:"ultimate",JOY_BUTTON_A:"reload",
 	JOY_BUTTON_DPAD_LEFT:"switch",JOY_BUTTON_DPAD_RIGHT:"target",JOY_BUTTON_DPAD_DOWN:"cycle",JOY_BUTTON_LEFT_STICK:"shoulder"}
@@ -229,7 +229,7 @@ func roof()->bool:return g.mode=="work" and g.job_id=="roofs"
 func direction(v:Vector2)->void:
 	if g.mode=="work":
 		g.work_command("left" if v.x<0 else "right" if v.x>0 else "up" if v.y<0 else "down")
-	elif g.mode=="logs":g.action("next" if v.y>0. or v.x>0. else "prev")
+	elif g.mode in ["logs","comic_read"]:g.action("next" if v.y>0. or v.x>0. else "prev")
 	else:g.hud.navigate(v)
 func _lesson()->bool:
 	return g.mode=="fight" and g.fight and g.fight.is_range and g.fight.sim.layout.get("tutorial",false)
@@ -316,6 +316,11 @@ func _key(e:InputEventKey)->void:
 		elif key==KEY_R:g.action("retry")
 		elif key==KEY_C:g.action("coach")
 		return
+	if g.mode=="comic_read":
+		if go or key in [KEY_D,KEY_RIGHT,KEY_PAGEDOWN]:g.action("next")
+		elif key in [KEY_A,KEY_LEFT,KEY_BACKSPACE,KEY_PAGEUP]:g.action("prev")
+		elif key==KEY_F:g.action("skip")
+		return
 	if g.mode=="film":
 		if go:g.action("next")
 		elif key==KEY_F:g.action("skip")
@@ -394,9 +399,9 @@ func feed(e:InputEvent)->void:
 		if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			if not e.pressed:return
 			if g.mode=="passage" or (g.mode in ["fight","walk"] and g.fight.sim.weapons_ready):
-				g.action("cycle" if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else "reverse")
+				g.action("wheel_next" if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else "wheel_prev")
 			elif g.mode in ["library","channel"]:g.action("page_prev" if e.button_index==MOUSE_BUTTON_WHEEL_UP else "page_next")
-			elif g.mode in ["journal","logs"]:direction(Vector2.UP if e.button_index==MOUSE_BUTTON_WHEEL_UP else Vector2.DOWN)
+			elif g.mode in ["journal","logs","comic_read"]:direction(Vector2.UP if e.button_index==MOUSE_BUTTON_WHEEL_UP else Vector2.DOWN)
 			return
 		var token:int=-4-e.button_index
 		if not e.pressed:
@@ -408,6 +413,11 @@ func feed(e:InputEvent)->void:
 			return
 		pad=false
 		touch=false
+		if g.mode in ["fight","walk","passage"]:
+			var sim=g.passage.arms.sim if g.mode=="passage" else g.fight.sim
+			if e.button_index==MOUSE_BUTTON_XBUTTON1 or e.button_index==MOUSE_BUTTON_RIGHT and sim.player.hand=="knife":
+				_begin("guard",token)
+				return
 		if armed() or turret():
 			sync_mouse()
 			if e.button_index==MOUSE_BUTTON_LEFT:
@@ -466,7 +476,10 @@ func feed(e:InputEvent)->void:
 		if b==JOY_BUTTON_START:g.action("pause");return
 		if b==JOY_BUTTON_RIGHT_STICK and (roof() or (walking() or g.mode=="fight")):g.action("center");return
 		if g.mode=="fight" or walking():
-			if PAD.has(b):_begin(PAD[b],token)
+			if b==JOY_BUTTON_DPAD_LEFT:
+				g.action("cycle")
+			elif b==JOY_BUTTON_DPAD_DOWN:g.action("blade_slot")
+			elif PAD.has(b):_begin(PAD[b],token)
 		elif g.mode=="work":
 			if roof() and b==JOY_BUTTON_A:_begin("jump",token)
 			elif roof() and b in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:_begin("run",token)
@@ -477,14 +490,16 @@ func feed(e:InputEvent)->void:
 			elif b==JOY_BUTTON_BACK or b==JOY_BUTTON_RIGHT_SHOULDER:g.action("coach")
 			elif PAD_DIR.has(b) and not roof():direction(PAD_DIR[b])
 		elif b==JOY_BUTTON_B:g.back()
+		elif g.mode=="comic_read" and b in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+			g.action("prev" if b==JOY_BUTTON_LEFT_SHOULDER else "next")
 		elif g.mode in ["library","channel"] and b in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 			g.action("page_prev" if b==JOY_BUTTON_LEFT_SHOULDER else "page_next")
 		elif g.mode=="logs" and b==JOY_BUTTON_Y:g.action("inspect")
 		elif g.mode=="logs" and b==JOY_BUTTON_RIGHT_SHOULDER:g.action("swap")
 		elif b==JOY_BUTTON_X and g.mode in ["film","logs"]:g.action("voice")
-		elif b==JOY_BUTTON_Y and g.mode=="film":g.action("skip")
+		elif b==JOY_BUTTON_Y and g.mode in ["film","comic_read"]:g.action("skip")
 		elif b==JOY_BUTTON_A:
-			if g.mode in ["film","logs","walk"]:g.action("breach" if g.mode=="walk" else "next")
+			if g.mode in ["film","logs","walk","comic_read"]:g.action("breach" if g.mode=="walk" else "next")
 			else:g.action(g.hud.confirm())
 		elif PAD_DIR.has(b):direction(PAD_DIR[b])
 	elif e is InputEventJoypadMotion:

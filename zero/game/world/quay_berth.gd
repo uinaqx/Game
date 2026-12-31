@@ -35,7 +35,17 @@ func _dock()->void:
 		k.pop()
 	_crane_house()
 	_gantry()
-	_shed(Vector3(0.,0.,17.628),PI,4,2,-1.)
+	if k.arrival==11:
+		for s:float in [-1.,1.]:
+			k.push(Vector3(s*7.71,.0,17.628),PI)
+			k.box(Vector3(.0,2.712,-1.52),Vector3(10.9,5.49,3.11),paint,F.RIB)
+			_office(Vector3(.0,2.54,.125),8.64,1.81,1.69,4,true,false)
+			k.box(Y*5.39,Vector3(11.068,.221,1.043),STEEL)
+			k.pop()
+		k.box(Vector3(.0,6.71,17.6),Vector3(26.316,2.642,1.29),STEEL,F.RIB)
+		k.box(Vector3(.0,5.27,17.12),Vector3(5.317,.201,1.37),INK)
+		k.face(Vector3(.0,5.164,17.113),-X*3.61,-Z*.32,LIGHT,F.LIT)
+	else:_shed(Vector3(0.,0.,17.628),PI,4,2,-1.)
 	k.push(Vector3(-2.43,8.171,16.223),PI)
 	_marque(Vector3.ZERO,7.043,1.296,k.swap("80 t","24 t"),lamp)
 	k.pop()

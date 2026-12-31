@@ -4683,7 +4683,9 @@ THE SOFTWARE.
 Original 3D scenes, models, graphics and dialogue created for this game.
 The mini-games include adaptations of content from the supplied project.
 Original score, ambience and effects produced with OpenAI Sound.
-This edition presents the dialogue as subtitles and includes no character voice recordings.
+The Chinese dialogue recordings in this edition were supplied by the project owner.
+The voices are synthesized using Alibaba Cloud Model Studio (Bailian).
+The game uses 414 processed takes. Comic art was generated for this project.
 The perfect-parry impact and late red-attack warning use portions of two recordings supplied in the original project.
 The source project identifies these recordings as Zenless Zone Zero game audio. Rights remain with the respective owners.
 The initial red-attack warning uses the original project's Web Audio graph.

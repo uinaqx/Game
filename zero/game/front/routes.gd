@@ -1,6 +1,19 @@
-## Nine physically surveyed routes. Keep builders out of the boot path on Web.
+## Nine floor plans. The first load resolves scripts, not world geometry.
 extends RefCounted
 const IDS:=["runway","span","market","freight","garden","radar","pilotage","foreshore","whitecap"]
+# Survey workers build CPU arrays only. Never ask the rendering thread
+# to import a resource while it may be waiting for cancellation.
+const BUILDERS:=[
+	preload("res://front/runway.gd"),
+	preload("res://front/span.gd"),
+	preload("res://front/market.gd"),
+	preload("res://front/freight.gd"),
+	preload("res://front/garden.gd"),
+	preload("res://front/radar.gd"),
+	preload("res://front/pilotage.gd"),
+	preload("res://front/foreshore.gd"),
+	preload("res://front/whitecap.gd"),
+]
 const TITLES:=["货运机场","潮汐大桥","旧城早市","北楼车辆段","海堤温室","海岬雷达站","引航楼","岬湾公路","白塔渡场"]
 const FIRST:=14
 const LAST:=22
@@ -14,11 +27,11 @@ static func after(site:int)->int:
 
 static func builder(index:int):
 	assert(index>=FIRST and index<=LAST)
-	var source=load("res://front/%s.gd"%IDS[index-FIRST])
+	var source=BUILDERS[index-FIRST]
 	return source.new()
 
 static func plan(index:int)->Dictionary:
-	var source=load("res://front/%s.gd"%IDS[index-FIRST])
+	var source=BUILDERS[index-FIRST]
 	var data:Dictionary=source.plan()
 	data.impact_bounds=data.bounds
 	data.gate_x=data.exit.x

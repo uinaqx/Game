@@ -21,7 +21,14 @@ const WHARF:=[
 
 var lanes:Array=[]
 var posts:=PackedInt32Array()
+# Progress is toward -Z. Both section boundaries include every surviving
+# soldier, even a defender still waiting for an order. The human operators
+# remain free to outflank them or double back to a casualty.
+const SEPARATION:=6.
+const ARMS:=["smg","rifle","lmg","rifle","smg","rifle"]
 var front:=.0
+var friend_z:=INF
+var enemy_z:=-INF
 var _clock:=.0
 
 func _post(index:int,row:int)->Vector3:
@@ -38,26 +45,67 @@ func _assign(soldier:Dictionary,i:int,row:int)->void:
 	soldier.goal=Vector3.INF
 	soldier.shelter=Vector3.INF
 
+func _enemy_edge(sim)->float:
+	var z:=-INF
+	for f in sim.foes:
+		if f.hp>.0:z=maxf(z,f.pos.z)
+	return z
+
+func _friendly_edge(troops:Array[Dictionary])->float:
+	var z:=INF
+	for a in troops:
+		if a.hp>.0:z=minf(z,a.pos.z)
+	return z
+
+func begin_tick(sim,troops:Array[Dictionary])->void:
+	friend_z=_friendly_edge(troops)
+	for f in sim.foes:
+		if f.hp>.0:f.line_start=f.pos
+
+# The last stage of a charge, the navigation solver and actor separation
+# can all move a guard. Resolve once after all three using the same line.
+func guard_line(sim)->void:
+	var limit:=friend_z-SEPARATION
+	for f in sim.foes:
+		if f.hp<=.0 or f.pos.z<=limit:continue
+		var old:Vector3=f.line_start
+		var next:=Vector3(f.pos.x,.0,limit)
+		if not sim.space.clear(next) or not sim.space.can_run(old,next):next=old
+		f.pos=next
+		f.vel=(next-old)/sim.DT
+		f.nav_left=.0
+		f.bound_time=.0
+		f.seek_time=.0
+		if f.rush_left>.0:
+			f.rush_left=.0
+			f.pattern=""
+			f.action="guard"
+			f.wait=.62
+	enemy_z=_enemy_edge(sim)
+
 func setup(sim,troops:Array[Dictionary])->void:
 	lanes=ROAD if sim.index==21 else WHARF
 	_clock=.0
 	front=sim.player.pos.z
+	enemy_z=_enemy_edge(sim)
 	posts.clear()
 	for group in 4:
 		var row:=group%2
 		var lane:Array=lanes[group/2]
 		# On a retry both bounds are already near the saved objective.
-		while row+2<lane.size() and lane[row+2][1]>=front-8.:row+=2
+		while row+2<lane.size() and lane[row+2][1]>=maxf(front-8.,enemy_z+SEPARATION):row+=2
 		posts.append(row)
 		for i in range(group*3,group*3+3):
 			var at:=_post(i,row)
-			var a:Dictionary=sim._person(400+i,"guard",at,60.,"rifle")
+			var a:Dictionary=sim._person(400+i,"guard",at,82.,ARMS[i%6])
 			_assign(a,i,row)
 			a.yaw=(.06+.105*(i%3))*(1. if group>=2 else -1.)
 			troops.append(a)
+	friend_z=_friendly_edge(troops)
 
 func orders(sim,troops:Array[Dictionary],dt:float)->void:
 	_clock+=dt
+	enemy_z=_enemy_edge(sim)
 	front=minf(front,sim.player.pos.z)
 	if sim.partner.local:front=minf(front,sim.ally.pos.z)
 	for side in 2:
@@ -65,7 +113,7 @@ func orders(sim,troops:Array[Dictionary],dt:float)->void:
 		var rear:=first if posts[first]<posts[first+1] else first+1
 		var next:=posts[rear]+2
 		var lane:Array=lanes[side]
-		if next>=lane.size() or lane[next][1]<front-13.5:continue
+		if next>=lane.size() or lane[next][1]<maxf(front-13.5,enemy_z+SEPARATION):continue
 		var lead:=rear^1
 		if lane[posts[lead]][1]<front+9.:
 			var moving:=0
@@ -87,7 +135,7 @@ func shelter(sim,a:Dictionary,from:Vector3)->Vector3:
 		var at:=Vector3(clampf(edge.x,r.position.x+.19,r.end.x-.19),.0,r.end.y+.94)
 		if from.z>r.end.y:at.z=r.position.y-.94
 		var distance:float=at.distance_to(a.pos)
-		if distance>=best or not sim.space.clear(at):continue
+		if distance>=best or at.z<enemy_z+SEPARATION or not sim.space.clear(at):continue
 		if not sim.space.shield_from(from,at).is_finite() or not sim.space.can_run(a.pos,at):continue
 		best=distance
 		pick=at
@@ -146,7 +194,7 @@ func walk(sim,troops:Array[Dictionary],a:Dictionary,dest:Vector3,dt:float)->void
 		if delta.dot(away)<.0:adjust+=tangent*3.35
 		adjust+=away.normalized()*5.9*(1.-smoothstep(.64,1.6,away.length()))
 	for b in troops:
-		if b.uid==a.uid:continue
+		if b.uid==a.uid or b.hp<=.0:continue
 		var away:Vector3=at-b.pos
 		if away.length_squared()>.92:continue
 		adjust+=away.normalized()*3.8*(1.-smoothstep(.48,.96,away.length()))
@@ -156,7 +204,13 @@ func walk(sim,troops:Array[Dictionary],a:Dictionary,dest:Vector3,dt:float)->void
 		if a.nav_left<=.0:
 			a.nav_left=.42
 			if not sim.space.can_run(at,a.nav_point):a.goal=Vector3.INF
+	# The shortest graph path around a wreck may briefly cross the line
+	# even when the order itself is valid. Slide laterally at that point.
+	delta.z=maxf(delta.z,enemy_z+SEPARATION-at.z)
 	if delta.length_squared()>.0000004:
 		a.pos=sim.space.slide(at,delta)
+		if a.pos.z<enemy_z+SEPARATION-.0001:
+			a.pos=at
+			a.goal=Vector3.INF
 		if a.pos.distance_squared_to(at+delta)>.00025:a.goal=Vector3.INF
 	a.vel=(a.pos-at)/dt

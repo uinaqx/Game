@@ -30,6 +30,7 @@ var _cue:Callable
 var arms:=preload("res://world/travel_weapon.gd").new()
 var _weather:=Air.new()
 var _sky:=ShaderMaterial.new()
+var _moving_sky:=false
 var _inside:Array[MeshInstance3D]=[]
 var _air_profile:Environment
 var _light_mix:=-1.
@@ -71,8 +72,9 @@ func setup(view:Camera3D,quay:bool,quality:int,reduced:bool,send:Callable,unlock
 	_sky.set_shader_parameter("air",Color("dfd8c6" if medical else "839197"))
 	_sky.set_shader_parameter("sun",dir)
 	_sky.set_shader_parameter("key",Color("fcecd4")*(.42 if medical else .15))
-	_sky.set_shader_parameter("fine_light",quality==3)
-	_sky.set_shader_parameter("weather",preload("res://world/weave.png"))
+	_sky.set_shader_parameter("quality",quality)
+	_moving_sky=quality>=2 and not reduced
+	_sky.set_shader_parameter("cloud_atlas",preload("res://world/marine_clouds.png"))
 	dome.sky_material=_sky
 	dome.process_mode=Sky.PROCESS_MODE_REALTIME
 	dome.radiance_size=Sky.RADIANCE_SIZE_32
@@ -196,7 +198,7 @@ func _move(dt:float,move:Vector2,sprint:bool)->void:
 			_cue.call(sound if cycle<.5 else sound+"_b",.5,.89 if pos.z< -12. else 1.02)
 	actor.on_grade=slope>.001
 	actor.position=pos
-	arms.present(self,dt)
+	arms.present(self,dt,.0,sprint)
 
 func _eye_clear(at:Vector3)->bool:
 	# The shoulder can see over the handrail at the end of each exposed
@@ -215,7 +217,8 @@ func refresh_detail(q:int,reduced:bool)->void:
 	low_motion=reduced
 	Exposure.relay(sun,q,30.)
 	surface.set_shader_parameter("shadows",q>0)
-	_sky.set_shader_parameter("fine_light",q==3)
+	_sky.set_shader_parameter("quality",q)
+	_moving_sky=q>=2 and not reduced
 	_weather.set_quality(q)
 	for node in get_children():
 		if node is MeshInstance3D and node!=_weather and node not in _inside:
@@ -266,7 +269,7 @@ func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})-
 	clock+=dt
 	_weather.seek(clock,low_motion)
 	surface.set_shader_parameter("clock",.0 if low_motion else clock)
-	if not low_motion:_sky.set_shader_parameter("drift",clock*.0024)
+	if _moving_sky:_sky.set_shader_parameter("drift",clock*.00076)
 	arms.operate(self,dt,move,look,held)
 	_move(dt,move,sprint)
 	if medical:

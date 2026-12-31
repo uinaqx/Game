@@ -4,7 +4,7 @@ RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !define APP "零点二秒"
-!define VERSION "1.9.1"
+!define VERSION "2.0.0"
 !define EXE "ZeroPointTwo.exe"
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\ZeroPointTwo"
 Name "${APP}"

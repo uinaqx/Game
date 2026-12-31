@@ -87,6 +87,38 @@ func walk(source:int)->void:
 	g.run.hot_from=6 if source in [6,8,9,10,13,14] else -1
 	g._transition(g.lookup[id])
 	await settle(false)
+	if source in g.Link.JOINED:
+		var deck=g.fight.approach_deck
+		var stage=g.fight
+		var controller=g.fight.sim
+		var coat=g.fight.actors[0]
+		var prior:Vector3=controller.player.pos
+		check(g.mode=="fight" and not g.passage and deck.link==source,"fully loaded shared arrival")
+		check(g.run.link==source and g.shelf.slot.link==source,"approach checkpoint")
+		check(controller.space.used_bake and not controller.foes.is_empty() and controller.stats.shot==0,"preloaded route and defenders")
+		for i in range(340):
+			if g.mode=="comic_read":
+				check(source==3,"only stairs have a mid-walk comic")
+				keys.tap(KEY_F)
+			keys.steer(Vector2.UP)
+			g.advance(1./30.)
+			check(stage==g.fight and controller==g.fight.sim and not g.transfer.active,"cross without a curtain")
+			var distance:float=controller.player.pos.distance_to(prior)
+			check(distance<.48 and g.cam.global_transform.is_finite(),"continuous ground and view")
+			prior=controller.player.pos
+			moved+=distance
+			if g.mode=="fight" and deck.progress()>.76:await snapshot("approach")
+			if deck.crossed:break
+			if i%5==0:await process_frame
+		keys.steer(Vector2.ZERO,false)
+		check(deck.crossed and g.run.link<0 and g.shelf.slot.link<0 and g.mode=="fight","walked into same room")
+		check(g.fight.actors[0]==coat and coat.position.distance_to(prior)<.002 and moved>=deck._extent-.1,"same operator and feet")
+		check(g.controls.wants_lock() and controller.player.hand=="rifle","original weapon and view")
+		check(not g.fight.infiltrating or controller.breached==(g.run.hot_from>=6),"alarm on threshold")
+		await snapshot("match")
+		total+=1
+		print("Walked straight into ",id," reduced ",reduced," meters ",moved)
+		return
 	check(g.mode=="passage" and g.passage.link==source,"loaded passage")
 	check(g.run.link==source and g.shelf.slot.link==source,"approach checkpoint")
 	keys.tap(KEY_F)
@@ -99,9 +131,19 @@ func walk(source:int)->void:
 	check(not g.transfer.active and g.prompt()!="","ready at door")
 	await snapshot("approach")
 	keys.tap(KEY_F)
-	check(g.transfer.active and g.transfer.crossing==(not reduced and not cage),"transition mode")
-	await settle(true)
 	if cage:
+		var lifted=g._boarder.car
+		check(not g.transfer.active and g._boarder.boarding,"board without a second load")
+		for frame in 160:
+			if g.mode!="passage":break
+			if frame==1:
+				keys.tap(KEY_F)
+				keys.tap(KEY_J)
+				check(g._boarder.boarding,"cannot double board")
+			check(not g.transfer.active and lifted.clock==.0 and g.cam.global_transform.is_finite(),"continuous ride camera")
+			g.advance(1./30.)
+		check(lifted==g.job,"same car after boarding")
+		await snapshot("rider")
 		check(g.run.link<0 and g.shelf.slot.link<0 and g.mode=="work" and g.beat.id=="gondola","boarding checkpoint")
 		check(not g.job.streaming and g.job.clock==.0 and not g.job.first_contact,"lift ready after boarding")
 		g.advance(1./30.)
@@ -109,6 +151,8 @@ func walk(source:int)->void:
 		await snapshot("play")
 		total+=1
 		return
+	check(g.transfer.active and g.transfer.crossing==(not reduced),"transition mode")
+	await settle(true)
 	check(g.run.link<0 and g.shelf.slot.link<0 and g.fight.sim.space.used_bake,"room checkpoint")
 	check(g.mode=="fight" and g.beat.id==id,"arrived")
 	check((g.fight.infiltrating and g.fight.sim.breached)==(g.run.hot_from>=6),"guard state")

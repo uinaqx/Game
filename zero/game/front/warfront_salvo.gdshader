@@ -36,9 +36,9 @@ void vertex(){
 	float radius=width;
 	vec2 offset=vec2(.0);
 	alpha=1.;
-	tint=type==2?vec3(.43,1.06,.98):vec3(1.34,.51,.134);
+	tint=type==2?vec3(1.31,.88,.45):vec3(1.34,.51,.134);
 	if(line){
-		float reach=round?.215:jet?1.:cruise?.93:.56;
+		float reach=round?.097:jet?1.:cruise?.93:.56;
 		u=mix(clamp(age-reach,.0,1.),head,UV.x);
 		if(round){
 			alpha=.36+.64*UV.x;
@@ -55,9 +55,9 @@ void vertex(){
 		alpha=jet?.58:.83*(1.-smoothstep(.98,1.02,age));
 	}else if(part<2.5){
 		u=.0;
-		radius*=round?4.1:11.5;
+		radius*=round?9.7:11.5;
 		offset=UV*radius;
-		alpha=jet?.0:1.-smoothstep(.02,round?.31:.13,age);
+		alpha=jet?.0:1.-smoothstep(.02,round?.15:.13,age);
 	}else{
 		u=clamp(age-(1.-UV.x)*min(.16,6./max(length_m,1.)),.0,1.);
 		radius*=.26+.59*UV.x;

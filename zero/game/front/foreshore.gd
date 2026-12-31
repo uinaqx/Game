@@ -91,6 +91,14 @@ static func plan()->Dictionary:
 			[Vector3(-9.8,0.,-90.),Vector3(17.,0.,-93.),Vector3(-1.8,0.,-98.3),Vector3(5.4,0.,-106.5),Vector3(-12.7,0.,-112.4)],
 			[Vector3(-14.4,0.,-120.2),Vector3(10.8,0.,-116.),Vector3(-3.5,0.,-126.5),Vector3(17.8,0.,-134.),Vector3(4.2,0.,-137.)]
 		],"snipers":[12,18],
+		# Side teams occupy real sightlines from the loading screen onward.
+		# Keep older save bit positions stable by appending these separately.
+		"flank_posts":[
+			[0,"sentry",Vector3(-1.8,0,-17.)],[0,"smg",Vector3(25.,0,-14.3)],
+			[1,"sentry",Vector3(-16.8,0,-37.)],[1,"grenadier",Vector3(16.,0,-48.)],
+			[2,"smg",Vector3(18.,0,-57.5)],[2,"sentry",Vector3(9.2,0,-72.8)],
+			[3,"gunner",Vector3(-1.9,0,-92.)],[4,"sentry",Vector3(12.4,0,-129.)]
+		],
 		"stations":[[Vector3(-18.8,0.,-43.5),Vector3(-18.8,0.,-46.5)],
 			[Vector3(-18.8,0.,-104.5),Vector3(-18.8,0.,-107.5)]],
 		"handles":[[Vector3(-19.68,1.29,-43.5),Vector3(-19.68,1.29,-46.5)],

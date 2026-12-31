@@ -29,6 +29,8 @@ func run()->void:
 	g.fresh()
 	s=g.tutorial
 	g.controls.touch=true
+	await drawn()
+	check_slots(["rifle","smg","pistol","blade_slot"])
 	g.controls.stick=Vector2.UP
 	g.controls.stick_id=-40
 	ticks(54)
@@ -78,12 +80,29 @@ func run()->void:
 	ticks(9)
 	await tap("take_drop",18)
 	check(s.lesson==8,"hold down")
+	await drawn()
+	check_slots(["shotgun","smg","pistol","blade_slot"])
+	check(not g.hud._arms.cells.has("rifle"),"old primary removed from weapon bar")
 	print("Tutorial touch and ADS ",checks," checks, ",errors," failures")
 	g.free()
 	quit(0 if errors==0 else 1)
 
 func ticks(n:int)->void:
 	for i in n:g.advance(1./30.)
+
+func check_slots(ids:Array)->void:
+	var cells:Dictionary=g.hud._arms.cells
+	for id in ids:
+		var key:String="knife" if id=="blade_slot" else id
+		var area:Rect2=cells.get(key,Rect2())
+		check(area.has_area() and g.hud.hit(area.get_center())==id,"persistent touch slot "+id)
+	if cells.size()!=4:
+		check(false,"exactly four training slots")
+		return
+	var a:Rect2=cells[ids[0]]
+	var b:Rect2=cells[ids[1]]
+	check(a.get_center().x>g.hud.w*.5 and a.end.y<=b.position.y and a.position.x==b.position.x,"stacked right-hand primaries")
+	check(b.end.y<=cells.pistol.position.y and cells.pistol.position.y==cells.knife.position.y,"fixed equipment shares the bottom row")
 
 func event(id:String,finger:int,down:bool)->void:
 	var e:=InputEventScreenTouch.new()

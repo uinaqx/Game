@@ -9,6 +9,8 @@ var _mesh:MeshInstance3D
 var _indices:=0
 var _source_id:=0
 var _boxes:Array[AABB]=[]
+var _hulls:TriangleMesh
+var _sweep_ids:=PackedInt32Array()
 var _types:Array[String]=[]
 var _faces:TriangleMesh
 var _paint:=PackedColorArray()
@@ -29,6 +31,8 @@ func load_map(layout:Dictionary,site:Node3D,level:int)->void:
 	_water=layout.get("water_level",-INF)
 	_boxes.clear()
 	_types.clear()
+	_hulls=layout.get("hulls",{}).get("faces")
+	_sweep_ids.clear()
 	var deck:int=layout.get("deck",1)
 	var second:bool=layout.get("second",false)
 	operation=layout.get("operation",false)
@@ -40,6 +44,9 @@ func load_map(layout:Dictionary,site:Node3D,level:int)->void:
 		var r:Rect2=block.rect
 		_boxes.append(AABB(Vector3(r.position.x,0.,r.position.y),Vector3(r.size.x,block.h,r.size.y)))
 		_types.append(block.get("type","wall"))
+		if _hulls and block.has("cabin"):continue
+		if not _holes.is_empty() and _types.back() in RAIL:continue
+		_sweep_ids.append(_boxes.size()-1)
 	if site and not operation:
 		_mesh=site.get_node_or_null("Shell") as MeshInstance3D
 		if _mesh and "fixture_indices" in site:_indices=site.fixture_indices
@@ -90,7 +97,7 @@ func _face_of(box:AABB,p:Vector3)->Vector3:
 
 func _material(type:String,p:Vector3)->String:
 	match type:
-		"glass":return "glass"
+		"glass","soft":return type
 		"booth":return "glass" if p.y>1.16 and p.y<2.42 else "steel"
 		"road","pillar","planter","wall","ceiling","concrete":return "concrete"
 		_:return "steel"
@@ -185,11 +192,11 @@ func contact(at:Vector3,source:Vector3,report:Dictionary)->Dictionary:
 	if normal.dot(direction)<.0:normal=-normal
 	var key:=_material(material,at)
 	var paint:=Color("a5a39b") if key=="concrete" else Color("738086")
-	var stain:bool=report.get("exact",false)
+	var stain:bool=report.get("exact",false) and key!="soft"
 	# Outdoor cover uses the same rectangular faces for art and ballistics.
 	# Only leave holes on a verified face. The machinery inside a winch's
 	# footprint, for example, may leave air directly behind the collision.
-	if operation and zone=="cover" and block>=0 and material in ["case","steel","concrete","wall","container"]:
+	if operation and not stain and zone=="cover" and block>=0 and material in ["case","steel","concrete","wall","container"]:
 		var box:=_boxes[block]
 		var gap:=box.size*.5-(at-box.get_center()).abs()
 		var face:=normal.abs().max_axis_index()
@@ -210,10 +217,10 @@ func support_size(at:Vector3,axis:Basis,width:float)->float:
 
 func sweep(from:Vector3,to:Vector3)->Dictionary:
 	if _faces:return _faces.intersect_segment(from,to)
-	var best:={}
-	var dist:=INF
-	for i in _boxes.size():
-		if not _holes.is_empty() and _types[i] in RAIL:continue
+	# Cases and ricochets contact the same sloping hood as live fire.
+	var best:=_hulls.intersect_segment(from,to) if _hulls else {}
+	var dist:=INF if best.is_empty() else from.distance_squared_to(best.position)
+	for i in _sweep_ids:
 		var box:=_boxes[i]
 		if box.has_point(from):continue
 		var p=box.intersects_segment(from,to)

@@ -230,12 +230,13 @@ func _sun(direction:Vector3,colour:Color,energy:float)->DirectionalLight3D:
 	lamp.look_at_from_position(direction,Vector3.ZERO,Vector3.UP)
 	return lamp
 
-func _sky(texture:Texture2D)->void:
+func _sky()->void:
 	var sky:=Sky.new()
 	sky.radiance_size=Sky.RADIANCE_SIZE_32
 	var mat:=ShaderMaterial.new()
 	mat.shader=SkyPaint
-	mat.set_shader_parameter("grit",texture)
+	mat.set_shader_parameter("cloud_atlas",preload("res://world/marine_clouds.png"))
+	mat.set_shader_parameter("quality",_quality)
 	sky.sky_material=mat
 	_current.sky=sky
 	_current.background_mode=Environment.BG_SKY
@@ -260,7 +261,7 @@ func begin(cam:Camera3D,map:Route,quality:int)->void:
 	_current.background_color=Color("687e7b")
 	# A rapid retry can free the course before the first draw. Create the
 	# radiance target only if this course will actually reach the renderer.
-	RenderingServer.frame_pre_draw.connect(_sky.bind(texture),CONNECT_ONE_SHOT)
+	RenderingServer.frame_pre_draw.connect(_sky,CONNECT_ONE_SHOT)
 	_current.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	_current.ambient_light_color=Color("acbab8")
 	_current.ambient_light_energy=.76

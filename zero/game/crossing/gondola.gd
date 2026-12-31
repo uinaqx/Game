@@ -98,10 +98,59 @@ func setup(view:Camera3D,route:int,_start_stage:int=0,fidelity:int=1)->void:
 	if camera:refresh_detail(quality)
 
 
+## Retry retains the lit gallery, passenger, prepared launcher meshes and the
+## selected weapon. A failed transport must not replay an earlier discovery.
+func rewind(contact:bool)->void:
+	done=false
+	failed=false
+	mistakes=0
+	score=0
+	first_contact=contact
+	exposed=false
+	leg=0
+	clock=.0
+	cart=.0
+	speed=.0
+	swing=.0
+	omega=.0
+	brake=false
+	secured=false
+	lowering=false
+	drop=.0
+	lift=.0
+	lead=.0
+	side_delta=table.x
+	docking=false
+	adjusted=false
+	order=.0
+	line_x=.0
+	hp=max_hp
+	volley=-1
+	targets.clear()
+	launched=false
+	in_flight=false
+	warnings=0
+	strikes=0
+	hit_at=-100.
+	burst=Vector3.ZERO
+	feedback=""
+	feedback_left=.0
+	_notified=false
+	_incoming=false
+	_shift=.0
+	_travel=.0
+	_settle=.0
+	_was_wide=-1.
+	if camera:_view(.0)
+
+
 func refresh_detail(q:int)->void:
 	if not camera:return
 	if room and q==quality and room._low==reduced:return
 	quality=clampi(q,0,3)
+	var shared:=is_instance_valid(works) and works.shared_light
+	var occupied:=works.into_cage if shared else 1.
+	var hand:=works.rider.loadout if is_instance_valid(works) and is_instance_valid(works.rider) else "rifle"
 	if works:works.free()
 	if fire:fire.free()
 	if room:room.free()
@@ -112,6 +161,8 @@ func refresh_detail(q:int)->void:
 		return
 	room.setup(self)
 	_mount_cage()
+	if shared:works.boarding(occupied,hand)
+	elif hand!="rifle":works.equip(hand)
 
 
 func build_step()->bool:
@@ -151,7 +202,7 @@ func ready_to_lower()->bool:
 
 
 ## Continuous speed at both ramp boundaries. This is also used to calculate
-## a fixed point of impact when the gunner first gets a lock.
+## a fixed point of impact when the turret first gets a lock.
 func track_x(time:float)->float:
 	var rate:=(stop()-ZERO_POINT)/(APPROACH-.5*(RAMP+DECEL))
 	if time<RAMP:return rate*time*time*.5/RAMP
@@ -182,7 +233,8 @@ func salvo(i:int)->bool:
 
 func target_position(i:int)->Vector3:
 	var x:=track_x(impact(volley))+targets[i]*STEP
-	return Vector3(x,Track.rail(x)-PIVOT-TETHER-BASE+1.4,.0)
+	# The predicted point is on the outer crash bar, clear of the passenger.
+	return Vector3(x,Track.rail(x)-PIVOT-TETHER-BASE+1.26,-1.05)
 
 
 func threatened(x:float)->bool:

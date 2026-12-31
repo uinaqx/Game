@@ -70,21 +70,36 @@ func warm(dest:String,way:int,single:=false)->void:
 		if way>=20:g.enter(g.lookup["service_stair" if way==20 else "infirmary"])
 		else:g._transition(n)
 		await finish()
-		expect(g.mode=="passage" and g.passage.get_instance_id()==path_id,"walk not reused")
-		expect(road.get_ref()==null and previous.get_ref()!=null,"wrong reuse boundary")
-		expect(g.passage.arms.audio._view==g.cam,"road listener")
-		expect(g.passage.arms.sim.player.hand==g.run.weapon,"mixed equipment")
-		var w=g.passage
-		w.pitch=.11
-		w.arms.mount=-1.;w.arms.shoulder=-1.
-		if way<20:
-			w.yaw=PI if way==4 else .0
-			w.pos=w.destination()+Vector3.BACK*(.61 if way!=4 else -.61)
-			w._s=w._extent-.61
-			w._ride=1.
-			w.handle()
-			g._leave_link()
-		else:g.enter(n)
+		if way in g.Link.JOINED:
+			expect(g.mode=="fight" and g.passage==null and g.run.link==way,"single playable approach")
+			expect(g.fight.approach_deck.get_instance_id()==path_id,"walk not reused")
+			expect(road.get_ref()==null and previous.get_ref()==null,"lingering staging world")
+			expect(room.sim.approaching and room.sim.space.approach==room.approach_deck,"live collision")
+			expect(room.sim.player.pos.is_equal_approx(room.approach_deck.position),"entry pose")
+			expect(room.approach_deck.get_parent()==room and room.approach_deck.actor==null,"one world and actor")
+		else:
+			expect(g.mode=="passage" and g.passage.get_instance_id()==path_id,"walk not reused")
+			expect(road.get_ref()==null and (previous.get_ref()==null)==(way==13),"wrong reuse boundary")
+			expect(g.passage.arms.audio._view==g.cam,"road listener")
+			expect(g.passage.arms.sim.player.hand==g.run.weapon,"mixed equipment")
+			var w=g.passage
+			w.pitch=.11
+			w.arms.mount=-1.;w.arms.shoulder=-1.
+			if way<20:
+				w.yaw=PI if way==4 else .0
+				w.pos=w.destination()+Vector3.BACK*(.61 if way!=4 else -.61)
+				w._s=w._extent-.61
+				w._ride=1.
+				w.handle()
+				g._leave_link()
+				if way==13:
+					expect(g._boarder and g._boarder.car==room and g._boarder.boarding,"live shared lift")
+					for steps in range(180):
+						if g.mode!="passage":break
+						expect(not g.transfer.active,"lift should stay in place")
+						g.advance(.016)
+					expect(g.mode=="work" and g.job==room,"hand-off to original car")
+			else:g.enter(n)
 	else:
 		if dest=="overwatch":
 			expect(g.mode=="fight" and g.fight.sim.index==21,"live treatment road")
@@ -101,7 +116,7 @@ func warm(dest:String,way:int,single:=false)->void:
 		expect(live.scene.environment()==g.cam.environment,"camera light mismatch")
 		expect(live.sim.elapsed==.0 and live.sim.stats.shot==0,"first input late")
 		expect(live.sim.player.hand==g.run.weapon,"weapon mismatch")
-		if way>=0:
+		if way>=0 and way not in g.Link.JOINED:
 			expect(is_equal_approx(live.pitch,.11) and live.shoulder==-1.,"lost shoulder")
 			expect(absf(live.yaw)<.01,"folding stairs turn")
 		for child in live.scene.get_children():
@@ -115,7 +130,7 @@ func warm(dest:String,way:int,single:=false)->void:
 			g.advance(.036)
 			expect(live.gunning() and g.controls.wants_lock(),"turret lock")
 		if dest=="overwatch":
-			expect(live.cam==g.cam and live.cam.projection==Camera3D.PROJECTION_ORTHOGONAL and live.clock==.0,"wrong feed or live clock")
+			expect(live.cam==g.cam and live.cam.projection==Camera3D.PROJECTION_PERSPECTIVE and live.cam.global_basis.z.y>.55 and live.cam.global_basis.z.y<.85 and live.clock==.0,"wrong feed or live clock")
 			expect(g.controls.wants_lock() and live.message.is_connected(g._airborne),"gimbal input or radio")
 			g.advance(.043)
 			expect(g.transfer._last_route=="f22","prepare the actual landing")

@@ -155,7 +155,12 @@ func ferry_rescue()->void:
 	advance(s,24)
 	check(s.stats.hero_revives==1 and s.kills==s.total and not s.complete and not s.won and not s._ending,"rescue before the last ferry clears")
 	check(s.space.airborne,"aircraft still a threat")
+	# This test isolates a hit to a revived operator. The helicopter can
+	# now target the fire teams as well, so take the other candidates
+	# outside the air corridor after completing the two-person rescue.
 	s.player.pos=Vector3(-18.,0.,-104.)
+	s.ally.pos=Vector3(27.,.0,4.)
+	for soldier in s.battle.platoon.troops:soldier.hp=.0
 	advance(s,315)
 	check(s.stats.near_shells>0 and s.player.hp<s.player.max_hp*.58 and not s.won,"aircraft still deals damage after revival")
 	s.player.invulnerable=20.

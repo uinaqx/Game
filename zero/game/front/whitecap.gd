@@ -79,6 +79,12 @@ static func plan()->Dictionary:
 			[Vector3(9.,0,-86.),Vector3(-14.,0,-91.),Vector3(19.,0,-96.),Vector3(-6.,0,-101.),Vector3(2.,0,-106.)],
 			[Vector3(27.,0,-109.),Vector3(27.,0,-113.),Vector3(27.,0,-117.),Vector3(27.,0,-121.),Vector3(27.,0,-125.)]
 		],"snipers":[10,17,22],
+		"flank_posts":[
+			[0,"sentry",Vector3(-11.,0,-15.4)],[0,"smg",Vector3(15.8,0,-24.5)],
+			[1,"smg",Vector3(-23.,0,-32.4)],[1,"sentry",Vector3(-4.,0,-44.2)],
+			[2,"grenadier",Vector3(11.8,0,-60.6)],[2,"gunner",Vector3(-4.,0,-71.)],
+			[3,"sentry",Vector3(11.,0,-94.)],[3,"shotgun",Vector3(-18.,0,-103.8)]
+		],
 		"stations":[[Vector3(10.,0,-49.5),Vector3(10.,0,-52.7)],[Vector3(-22.,0,-108.),Vector3(-22.,0,-111.2)]],
 		"handles":[[Vector3(10.81,1.34,-49.5),Vector3(10.81,1.34,-52.7)],[Vector3(-22.89,1.16,-108.),Vector3(-22.89,1.16,-111.2)]],
 		"fires":[Vector4(3.7,3.1,-66.,.95),Vector4(-16.3,3.,-77.9,.62)],
@@ -170,11 +176,42 @@ func _wall(s:Vector3,lift:bool)->void:
 		k.box(Y*s.y*.47,Vector3(s.x/n-.38,s.y*.94,.11),LIME,F.CAST)
 		k.box(Y*1.78,Vector3(3.22,3.56,.18),SLATE,F.ROLLER)
 		k.box(Y*3.76,Vector3(3.48,.43,.34),INK)
-		k.text("0"+str(i+1),Vector3(0.,2.48,.104),.68,FOAM)
+		if i%3!=1:
+			k.text("0"+str(i+1),Vector3(.0,2.48,.104),.65,FOAM)
+		else:
+			# A service hatch, hose locker and hinged ladder interrupt
+			# the repeated shutter bays beside the vehicle lift.
+			k.box(Vector3(-.68,1.21,.117),Vector3(1.41,2.41,.125),INK)
+			k.box(Vector3(-.68,1.19,.189),Vector3(1.22,2.31,.053),SLATE)
+			k.face(Vector3(-.68,1.88,.223),X*.81,Y*.45,COAL,F.GLASS)
+			k.face(Vector3(-.68,1.13,.229),X*1.14,Y*.091,FOAM)
+			k.box(Vector3(.46,1.33,.145),Vector3(.64,.81,.25),RED)
+			k.ring(Vector3(.46,1.34,.279),.184,.213,FOAM,12)
+			for e:float in [-1.,1.]:k.box(Vector3(1.39+.33*e,s.y*.5,.203),Vector3(.055,s.y,.064),INK)
+			for j in int(s.y/.39):k.box(Vector3(1.39,.31+j*.39,.224),Vector3(.704,.056,.063),SLATE)
+		if rich:
+			for e:float in [-1.,1.]:
+				k.box(Vector3(e*1.65,1.86,.115),Vector3(.12,3.67,.129),INK)
+				k.face(Vector3(e*1.65,1.19,.189),X*.116,Y*1.08,ORANGE,F.CAUTION)
+			k.box(Vector3(.0,3.65,.19),Vector3(1.44,.11,.16),WARM if (i%3)!=2 else SLATE,F.LIT if i%3!=2 else F.STEEL)
+			k.box(Vector3(-1.81,1.38,.154),Vector3(.157,.36,.136),COAL)
+			k.face(Vector3(-1.81,1.417,.23),X*.078,Y*.055,RED,F.LIT)
 		if lift:
 			k.box(Y*5.29,Vector3(3.46,1.12,.15),DEEP,F.GRILLE)
 			for j in [-1.,0.,1.]:k.box(Vector3(j,5.29,.12),Vector3(.06,1.24,.07),INK)
 		k.pop()
+	if lift:
+		for h:float in [4.43,6.47]:
+			k.tube(Vector3(-s.x*.5,h,d+.17),Vector3(s.x*.5,h,d+.17),.118,SLATE,6)
+			for j in n:
+				k.box(Vector3(s.x*((j+.15)/n-.5),h,d+.13),Vector3(.136,.36,.353),INK)
+		for i in 3:
+			k.push(Vector3((i-1.)*s.x*.27,s.y+.59,-.3))
+			k.box(O,Vector3(3.26,1.19,2.34),LIME)
+			k.box(Z*1.18,Vector3(2.98,.93,.05),SLATE,F.GRILLE)
+			k.cylinder(Vector3(.73,.74,.04),.61,.51,INK,8)
+			k.cylinder(Vector3(.73,1.,.04),.67,.15,CEMENT,8)
+			k.pop()
 	k.box(Y*(s.y+.09),Vector3(s.x+.15,.25,s.z+.28),DEEP)
 	k.box(Y*.34,Vector3(s.x+.06,.68,s.z+.31),INK,F.CAST)
 	if lift:return
@@ -195,7 +232,14 @@ func _barrier(s:Vector3,i:int)->void:
 		for end in [-1.,1.]:
 			k.box(Vector3(end*(s.x*.5-.39),.63,.0),Vector3(.28,.87,.86),INK,F.RUBBER)
 			k.face(Vector3(end*(s.x*.5-.39),.81,.436),X*.17,Y*.115,ORANGE,F.FAIR)
-		k.text("0"+str(1+i%8),Vector3(0.,.59,.419),.194,FOAM)
+		if i%3==0:k.text("0"+str(1+i%8),Vector3(0.,.59,.419),.194,FOAM)
+		if rich:
+			for j in 9:
+				var x:=k.rng.randf_range(-.431,.431)*s.x
+				var p:=Vector3(x,k.rng.randf_range(.37,.913),.422)
+				var grain:=.04+.054*(j%3)
+				k.tri(p-X*grain,p+X*grain+Y*.032,p+Y*.081,CEMENT,F.CAST)
+				if j%4==0:k.face(p+Z*.003,X*.076,Y*.051,INK,F.CAST)
 		k.pop()
 
 func _bins(s:Vector3,i:int)->void:
@@ -210,6 +254,15 @@ func _bins(s:Vector3,i:int)->void:
 			k.box(Vector3(end*w*.321,.64,0.),Vector3(.081,.93,1.428),SLATE,F.INOX)
 			k.box(Vector3(0.,.76,end*.676),Vector3(.44,.163,.049),COAL)
 			k.box(Vector3(0.,.82,end*.71),Vector3(.351,.042,.049),ORANGE)
+			if rich:
+				k.face(Vector3(.33,.55,end*.681),X*end*.206,Y*.11,FOAM)
+				k.face(Vector3(.33,.55,end*.686),X*end*.153,Y*.047,INK,F.GRILLE)
+				k.box(Vector3(-w*.321,.51,end*.721),Vector3(.118,.17,.031),COAL)
+				k.box(Vector3(-w*.321,.53,end*.741),Vector3(.073,.049,.018),LIME)
+				k.face(Vector3(.0,.394,end*.681),X*end*.36,Y*.113,COAL,F.GRILLE)
+		if rich:
+			k.face(Vector3(-.02,1.101,.0),X*.69,-Z*.67,SLATE,F.RIB)
+			k.face(Vector3(-.02,1.106,.0),X*.53,-Z*.085,FOAM)
 		k.pop()
 
 func _float_stack(i:int)->void:
@@ -242,7 +295,22 @@ func _container(i:int)->void:
 			if rich:k.box(Vector3(x,.98,3.17),Vector3(.21,.082,.068),LIME)
 		for y in [.09,2.58]:k.box(Vector3(1.23,y,.0),Vector3(.11,.18,6.28),INK)
 		k.text("KGTU 824391",Vector3(0.,1.95,3.17),.179,FOAM)
-		k.text("港北物流",Vector3(1.273,1.73,.28),.794,FOAM,5.,PI*.5)
+		if i%3!=0:k.text("港北物流",Vector3(1.273,1.73,.28),.59,FOAM,4.8,PI*.5)
+		else:
+			for j in 3:
+				var p:=Vector3(1.278,1.36,1.37-j*1.171)
+				k.beam(p+Y*.64,p-Z*.67,.044,.31,LIME)
+				k.beam(p-Z*.67,p-Y*.64,.044,.31,LIME)
+		if rich:
+			k.box(Vector3(.0,1.33,3.131),Vector3(.052,2.48,.057),COAL)
+			for y:float in [.426,1.34,2.19]:
+				for e:float in [-1.,1.]:
+					k.box(Vector3(e*1.053,y,3.15),Vector3(.31,.123,.074),SLATE)
+					k.box(Vector3(e*.443,y,3.161),Vector3(.14,.079,.043),LIME)
+			k.face(Vector3(.83,1.43,3.178),X*.43,Y*.319,LIME)
+			k.face(Vector3(.83,1.43,3.182),X*.34,Y*.096,INK,F.GRILLE)
+			k.face(Vector3(1.271,.64,2.61),-Z*.49,Y*.367,LIME)
+			k.face(Vector3(1.277,.66,2.61),-Z*.39,Y*.129,COAL,F.GRILLE)
 		k.pop()
 
 func _lighthouse()->void:
@@ -311,7 +379,31 @@ func _office(s:Vector3,i:int)->void:
 				k.face(Vector3(x+w/n*.5,2.53,.053),X*(w/n-.1),Y*2.14,DEEP,F.GLASS)
 		k.box(Vector3(0.,1.29,.11),Vector3(w,.13,.35),SLATE)
 		k.box(Vector3(0.,4.23,.084),Vector3(w,1.08,.24),INK)
-		k.text(["单向放行","通行检查","临时停靠"][(i+j)%3],Vector3(.0,4.23,.216),.63,FOAM)
+		# One sign per entrance, a departures board on the return side
+		# and ventilation slots on the two service walls.
+		if j==0:
+			k.text(["单向放行","通行检查","临时停靠"][i%3],Vector3(.0,4.23,.216),.574,FOAM)
+		elif j==2:
+			k.face(Vector3(.0,4.23,.216),X*(w*.88),Y*.81,COAL)
+			for line in 3:
+				var row:=Vector3(-w*.31,4.47-.247*line,.221)
+				for block in 5:
+					k.face(row+X*(block*w*.152),X*w*(.112 if block%2 else .068),Y*.087,ORANGE if block==4 else LIME,F.FAIR)
+		else:
+			k.face(Vector3(.0,4.23,.216),X*(w*.88),Y*.74,SLATE,F.GRILLE)
+		if rich:
+			k.box(Vector3(.0,4.84,.172),Vector3(w+.1,.131,.378),SLATE)
+			k.box(Vector3(.0,3.718,.166),Vector3(w,.077,.295),COAL)
+			if j!=2:
+				k.box(Vector3(.0,3.657,.247),Vector3(w*.61,.056,.104),WARM,F.LIT)
+			for e:float in [-1.,1.]:
+				k.box(Vector3(e*(w*.5-.117),2.526,.181),Vector3(.15,5.16,.116),SLATE)
+				k.box(Vector3(e*(w*.5-.117),1.384,.195),Vector3(.192,.34,.141),INK)
+			if j==0 or j==2:
+				var t:=Vector3(-w*.29,.886,.134)
+				k.box(t,Vector3(.78,.68,.124),INK)
+				k.face(t+Y*.103+Z*.066,X*.514,Y*.244,SLATE,F.GLASS)
+				k.face(t-Y*.144+Z*.066,X*.39,Y*.052,FOAM)
 		k.pop()
 		k.pop()
 
@@ -389,7 +481,20 @@ func _terminal()->void:
 			k.box(X*x-Y*.81,Vector3(.33,.13,d),INK)
 			if i==n or not rich:continue
 			for j in 2:
-				k.box(Vector3(x+w/n*.5,-.315,(.5-j)*d*.5),Vector3(.16,.13,2.7),WARM if i%2 else INK,F.LIT)
+				var lamp:=Vector3(x+w/n*.5,-.315,(.5-j)*d*.5)
+				k.orient(lamp,Basis(X,.418 if j==1 and i==1 else .0))
+				k.box(O,Vector3(.29,.13,2.7),INK)
+				k.box(-Y*.099,Vector3(.16,.081,2.58),WARM if i%2 else SLATE,F.LIT if i%2 else F.GRILLE)
+				if i==1 and j==1:k.beam(Z*1.28+Y*.02,Z*1.23+Y*.653,.039,.04,SLATE)
+				k.pop()
+		if rich:
+			for i in 9:
+				var edge:=Vector3(w*(i/9.-.5),.0,d*.5+.11)
+				var span:=w/9.
+				k.tri(edge-Y*.26,edge+X*.7*span-Y*.14,edge+X*.45*span+Y*.13,CEMENT,F.CAST)
+				if i%3==1:
+					k.beam(edge,edge+X*.316-Y*.61,.071,.085,SLATE)
+					k.beam(edge+X*.316-Y*.61,edge+X*.55-Y*.82,.073,.078,COAL)
 		k.pop()
 	for i in 3:
 		var p:Vector3=[Vector3(-9.,3.73,-66.4),Vector3(14.,4.68,-68.),Vector3(.28,4.36,-82.)][i]
@@ -427,11 +532,37 @@ func _console(net:bool)->void:
 			k.tube(Vector3(0.,1.16,1.062),Vector3(0.,1.16,1.111),.127,ORANGE,16,F.FAIR)
 		for x in [-.61,.61]:
 			k.cylinder(Vector3(x,1.378,-.42),.065,.107,INK,8)
+		# Recessed bolts, gasket, cooling fins and two protective bars.
+		for e:float in [-1.,1.]:
+			k.box(Vector3(e*.713,1.059,.931),Vector3(.058,.569,.094),COAL)
+			k.box(Vector3(e*.695,1.353,.0),Vector3(.116,.083,1.711),SLATE)
+			for h:float in [.917,1.234]:
+				k.tube(Vector3(e*.632,h,.981),Vector3(e*.632,h,1.012),.027,LIME,6,F.INOX)
+		k.box(Vector3(.0,.776,.937),Vector3(1.221,.098,.043),COAL,F.GRILLE)
+		k.face(Vector3(.0,1.353,.172),X*.87,-Z*.551,INK,F.GRILLE)
+		k.face(Vector3(-.327,1.354,.68),X*.494,-Z*.18,FOAM)
+		k.face(Vector3(-.327,1.357,.68),X*.381,-Z*.084,COAL,F.GRILLE)
+		if rich:
+			for b in 4:
+				k.face(Vector3(.419+.043*b,.986,.995),X*.03,Y*(.037+.011*b),LIME)
+			k.face(Vector3(-.519,1.045,.997),X*.159,Y*.06,SLATE,F.GRILLE)
+			k.box(Vector3(.0,1.327,.95),Vector3(1.38,.053,.178),SLATE)
 		k.pop()
 	if net:k.tube(Vector3(-.778,.988,-.128),Vector3(.778,.988,-.128),.366,COAL,12,F.RIB)
 	for dir in [-1.,1.]:
 		k.tube(Vector3(dir*.697,.988,-.128),Vector3(dir*.779,.988,-.128),.463,tone,12)
 	k.box(Vector3(0.,.981,.774),Vector3(1.66,.48,.25),DEEP)
+	k.box(Vector3(.0,.649,.906),Vector3(1.44,.14,.072),SLATE,F.GRILLE)
+	for d:float in [-1.,1.]:
+		k.box(Vector3(d*.671,.481,.919),Vector3(.376,.093,.047),ORANGE,F.CAUTION)
+		k.box(Vector3(d*2.391,.372,.414),Vector3(.133,.527,1.014),COAL)
+		k.box(Vector3(d*2.397,.612,.417),Vector3(.149,.092,1.019),tone)
+		for h:float in [.812,1.143]:
+			k.tube(Vector3(d*.754,h,.881),Vector3(d*.754,h,.927),.024,LIME,6,F.INOX)
+	if net:
+		for j in 15:
+			var x:=-.661+.091*j
+			k.tube(Vector3(x,.988,-.128),Vector3(x+.068,.988,-.128),.382,SLATE if j%3 else LIME,10,F.INOX,false)
 	k.text("注意升降" if net else "远程控制",Vector3(0.,1.03,.906),.234,FOAM)
 	k.halo(Vector3(0.,1.35,1.),WARM,.83)
 	k.pop()
@@ -489,6 +620,9 @@ func _quays()->void:
 		k.push(Vector3(30.37,0.,z-5.88))
 		k.box(Y*.37,Vector3(.58,.74,11.88),LIME,F.CAST)
 		k.box(Y*.71,Vector3(.66,.19,11.89),INK)
+		k.face(Vector3(-.297,.451,0.),Z*1.39,Y*.168,FOAM,F.PAINT)
+		for d:float in [-1.,1.]:
+			k.box(Vector3(-.326,.703,d*4.41),Vector3(.081,.101,.347),ORANGE,F.FAIR)
 		k.pop()
 	for i in 26:
 		var z:=7.-i*8.6
@@ -514,6 +648,15 @@ func _quays()->void:
 	for z in [-72.5,-114.7]:
 		k.cylinder(Vector3(-30.84,.43,z),.29,.86,ORANGE,12)
 		k.cylinder(Vector3(-30.84,.84,z),.44,.12,INK,12)
+		k.cylinder(Vector3(-30.84,.114,z),.48,.19,SLATE,10)
+		for i in 3:
+			k.cylinder(Vector3(-30.84,.258+.118*i,z),.321,.067,"9e865b",10,F.RIB)
+	# Metal tie-downs are inset, perfectly flush with the walking surface.
+	for i in 9:
+		var p:=Vector3(-27.2,.054,-61.-7.61*i)
+		k.face(p,X*.62,-Z*1.14,SLATE)
+		k.face(p+Y*.003,X*.418,-Z*.923,COAL,F.GRILLE)
+		k.box(p+Y*.013,Vector3(.31,.057,.059),LIME,F.INOX)
 
 func _light(base:Vector3,dir:float)->void:
 	k.push(base)
@@ -616,6 +759,9 @@ func _waterfront()->void:
 	k.face(Vector3(.0,SEA,-93.),X*1050.,-Z*950.,"14556a",F.SEA)
 	_horizon()
 	_high_road()
+	const Port=preload("res://front/foreshore_kit.gd")
+	Port.dockyard(k,Vector3(154.,1.4,-99.),-PI*.5,true)
+	Port.dockyard(k,Vector3(-219.,.71,-115.),PI*.5,true)
 	for i in 9:
 		_headland(Vector3(-46.-i*10.,.0,26.+i*6.),18.,k.rng.randf_range(6.,24.),18.,SLATE)
 	for i in 7:

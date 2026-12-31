@@ -4,7 +4,7 @@ extends Node3D
 const Map=preload("res://crossing/overwatch_map.gd")
 const Glass=preload("res://crossing/overwatch_hud.gd")
 const UP:=Vector3.UP
-const VERTICAL:=.89334
+const VERTICAL:=.712 # nominal ground scale used by the keyboard rehearsal
 const PLANE:=1.66
 const FINISH:=353.
 const STEP:=1./60.
@@ -62,7 +62,7 @@ var _driver_signal:=.0
 var _flashed:=-1
 var _auto:=false
 var _over_bridge:=false
-var _manual_pan:=.0
+var flight:=preload("res://crossing/overwatch_flight.gd").new()
 var _anchor:Vector2
 var _flash:=.0
 var progress:=.0
@@ -75,7 +75,6 @@ var reports:Array[Dictionary]=[]
 var cursor:Vector2
 var cam:Camera3D
 var scene:Map
-var bounds:=Vector2(43.,32.)
 var box:=Vector2(1280.,720.)
 var field:=80.
 var _ready_room:=false
@@ -167,17 +166,8 @@ func _warn(s:String,seconds:=1.45)->void:
 
 func _view(dt:float)->void:
 	if not is_instance_valid(cam):return
-	box=cam.get_viewport().get_visible_rect().size.max(Vector2(1,1))
-	var inverse:=maxf(1.,box.y/box.x)
-	field=lerpf(80.,28.,zoom)*inverse
-	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect=Camera3D.KEEP_HEIGHT
-	cam.near=3.
-	cam.far=320.
-	cam.size=field
-	var center:=point(cursor)
-	if not reduced:center+=Vector3(sin(clock*67.3),.0,cos(clock*64.1))*_shook*.147
-	cam.look_at_from_position(center+Vector3(0,137.,69.),center,UP)
+	flight.track(self)
+	if not _auto:flight.aim(self,Vector2.ZERO)
 	if scene and _ready_room:scene.sync(self,dt)
 
 func gunning()->bool:return true
@@ -198,10 +188,7 @@ func control(_axis0:Vector2,delta:Vector2,attack:bool,aim:bool,demo:bool)->void:
 	_auto=demo
 	firing=attack
 	near=aim
-	var span:=field/maxf(1.,box.y)
-	if delta.is_finite() and not demo:
-		_input+=delta*Vector2(1.,1./VERTICAL)*span
-		if delta.length_squared()>.01:_manual_pan=.9
+	if delta.is_finite() and not demo:_input+=delta
 
 func anchor()->void:
 	_anchor=lane(progress+(10. if scanned else .0))
@@ -250,14 +237,13 @@ func _camera_step(dt:float)->void:
 	anchor()
 	if _auto:_tutor(dt)
 	zoom=move_toward(zoom,1. if near else .0,dt*4.4)
-	var auto_home:=_manual_pan<=.0 and not firing and not near and scanned
-	if auto_home and not _auto:
-		# A damped traverse, never a switch to an individual target.
-		cursor=cursor.move_toward(_anchor,minf(8.,cursor.distance_to(_anchor)*.78)*dt)
-	cursor+=_input
+	flight.track(self)
+	if _auto:
+		cursor+=_input
+		flight.sight=flight.image(self)
+	else:
+		flight.aim(self,_input)
 	_input=Vector2.ZERO
-	cursor=cursor.clamp(_anchor-bounds,_anchor+bounds)
-	_manual_pan=maxf(.0,_manual_pan-dt)
 	_examine(dt)
 
 func _examine(dt:float)->void:
@@ -268,7 +254,6 @@ func _examine(dt:float)->void:
 	if exposure>=1.:
 		scanned=true
 		t=.0
-		_manual_pan=.74
 		_flash=.21
 		_note_time=.0
 		_signal=.96
@@ -298,7 +283,9 @@ func _shot(dt:float)->void:
 			return
 	# The centre of the sight is an actual point, sampled once at release.
 	# A moving target can leave the radius before a round arrives.
-	shells.append({"from":cursor+Vector2(-42.,28.),"to":at,"left":DELAY})
+	var target:Vector3=scene.impact_point(self,at)
+	var launch:Vector3=scene.fire(self,target)
+	shells.append({"from":launch,"to":at,"impact":target,"left":DELAY})
 	heat+=.121
 	bursts+=1
 	if heat>=1.:
@@ -308,7 +295,7 @@ func _shot(dt:float)->void:
 	_shook=.66
 	cue.emit("tankshot" if bursts%7==1 else "lightmg"+str(1+(bursts%3)),.42 if bursts%7==1 else .51,1.21 if bursts%7==1 else .92)
 
-func _hit(p:Vector2)->void:
+func _hit(p:Vector2,target:Vector3)->void:
 	var connected:=false
 	for unit in attackers:
 		if unit.hp<=.0 or (unit.kind==2 and stage==0):continue
@@ -332,7 +319,8 @@ func _hit(p:Vector2)->void:
 	else:misses+=1
 	if _burst_cd<=.0:
 		_burst_cd=.118
-		scene.blast(point(p,.37),1.82 if connected else 1.18,"strike")
+		if target.y<.0 and not connected:scene.blast(target,2.07,"water")
+		else:scene.blast(target,1.82 if connected else 1.18,"strike")
 
 func _enemy_fire(unit:Dictionary)->void:
 	var which:=int(unit.fired+floori(unit.at/21.))%2
@@ -368,7 +356,7 @@ func _flight(dt:float)->void:
 			if r.left>.0:continue
 			queue.remove_at(j)
 			if r.has("car"):_hit_car(r)
-			else:_hit(r.to)
+			else:_hit(r.to,r.impact)
 
 func _enemy(dt:float)->void:
 	for i in attackers.size():
@@ -443,12 +431,9 @@ func _physics(dt:float)->void:
 	var can_run:=not jammed() or progress<196.
 	speed=move_toward(speed,DRIVE if can_run else .0,dt*4.55)
 	var move:=speed*dt
-	var prev:=progress
 	progress=minf(FINISH,progress+move)
 	for i in vans.size():
 		vans[i]=lane(progress-LEAD*i,-.62 if i==0 else .62)
-	if not near and not firing and _manual_pan<=.0:
-		cursor+=lane(progress)-lane(prev)
 	if stage==0 and progress>=CHECK:
 		stage=1
 		t=.0

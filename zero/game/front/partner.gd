@@ -27,6 +27,7 @@ var _mark_time:=.0
 var _rise:=.0
 var _rest:=.0
 var _bandage:=.0
+var _running:=false
 
 func setup(sim)->void:
 	local=false
@@ -42,6 +43,7 @@ func setup(sim)->void:
 	_rise=.0
 	_rest=.0
 	_bandage=.0
+	_running=false
 	var p:Vector3=sim.player.pos
 	var start:=p
 	for offset in FORMATION:
@@ -65,6 +67,7 @@ func setup(sim)->void:
 func take_control(sim,enabled:bool)->void:
 	if enabled==local or _a.is_empty():return
 	local=enabled
+	_running=false
 	waiting=false
 	_grace=.0
 	_link=.0
@@ -96,7 +99,9 @@ func _lift(sim)->void:
 	waiting=false
 	_link=.0
 	_manual._bank(_a)
+	var age:float=_a.shot_age
 	_manual.stop(_a)
+	if not local:_a.shot_age=age
 	_a.reach=.0
 	_a.reload=.0
 	_a.action="kneel"
@@ -172,7 +177,7 @@ func _mark(sim)->int:
 	var picked:=-1
 	for i in sim.foes.size():
 		var f:Dictionary=sim.foes[i]
-		if f.hp<=.0:continue
+		if not sim._live(i):continue
 		var mid:Vector3=f.pos+UP*(.92 if f.in_cover else 1.29)
 		var reach:float=(mid-sim._eye).dot(sim._ray)
 		if reach<.0 or reach>Fire.MARK_RANGE:continue
@@ -431,14 +436,42 @@ func _operate(sim,dt:float)->void:
 	_a.phase=clampf(_link*1.4,.0,.62)
 	_a.reach=smoothstep(.02,.29,_link)
 
+# All AI paths (formation, rescue, relay, two-hand switches) share the
+# same carry-to-sprint transition. A small speed band prevents chatter at
+# a formation corner. Never override an aim, shot, reload or interaction.
+func _stride(sim,dt:float)->void:
+	_running=_a.action=="carry" and _a.hand!="knife" and _a.reload<=.0 and _a.vel.length()>(4.62 if _running else 5.72)
+	if _running:
+		_a.action="sprint"
+		_a.amount=1.
+	sim._stride(_a,dt)
+
 func tick(sim,dt:float)->void:
 	if dt<=.0 or sim.player.hp<=.0 or sim.lost:return
 	_a.clock+=dt
+	if sim.get("approaching")==true and not local and sim.stats.shot==0:
+		# Shao is already at the foot of the stairs. Don't start the rail
+		# yard battle while the man he's waiting for is still on the roof.
+		_a.action="carry"
+		_a.phase=fposmod(_a.clock*.39,1.)
+		_a.vel=Vector3.ZERO
+		sim.orient(_a,sim.player.pos-_a.pos,5.,dt)
+		return
+	var rescue:bool=not local and sim.has_method("restore_hero") and sim.get("rescue_time")>.0
+	# A rifle borrowed for the lookout, a replacement shotgun and a pad
+	# handoff all share the same pump/bolt progress as the local operator.
+	if not local and Fire.recoiling(_a):
+		if _a.down or _rise>.0 or _station_active() or rescue:
+			_a.ready_at+=dt
+		else:
+			_a.shot_age+=dt
+			_manual._stroke(sim,_a,dt)
 	_a.hit=maxf(.0,_a.hit-dt)
 	_a.talk=maxf(.0,_a.talk-dt)
 	_a.invulnerable=maxf(.0,_a.invulnerable-dt)
 	Reaction.decay(_a,dt)
 	if _a.down or _rise>.0:
+		_running=false
 		_kneel(sim,dt)
 		return
 	_rest+=dt
@@ -450,7 +483,7 @@ func tick(sim,dt:float)->void:
 		if _mark_time<=.0 or not sim._live(_a.mark):_clear_mark()
 	# Losing the second controller during a rescue gives the same actor
 	# back to the AI. He must reach the casualty before the same deadline.
-	if not local and sim.has_method("restore_hero") and sim.get("rescue_time")>.0:
+	if rescue:
 		if can_revive(sim):_lift(sim)
 		else:
 			_walk(sim,sim.player.pos,dt)
@@ -458,7 +491,7 @@ func tick(sim,dt:float)->void:
 			_a.action="carry"
 			_a.amount=1.
 			_a.phase=fposmod(_a.clock*.37,1.)
-			sim._stride(_a,dt)
+			_stride(sim,dt)
 		return
 	if local:
 		var frame:=_manual.sample(_a,dt)
@@ -471,7 +504,7 @@ func tick(sim,dt:float)->void:
 			sim._stride(_a,dt)
 			return
 	if not local and sim.get("battle")!=null and sim.battle.assist(sim,self,dt):
-		sim._stride(_a,dt)
+		_stride(sim,dt)
 		return
 	if _order==Order.STATION:
 		_walk(sim,_stance,dt)
@@ -490,7 +523,7 @@ func tick(sim,dt:float)->void:
 		_fire.act(sim,dt,course)
 		var look:=.0 if target>=0 or _a.vel.length_squared()>1. else .27*sin(_a.clock*1.35)
 		_a.scan=move_toward(_a.scan,look,dt*1.6)
-	sim._stride(_a,dt)
+	_stride(sim,dt)
 
 func present(stage,dt:float)->void:
 	_kit.present(stage,dt,_fire.rounds,local)

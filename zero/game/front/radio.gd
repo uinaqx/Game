@@ -289,5 +289,14 @@ func tick(g,sim,dt:float)->void:
 	if row[0] in ["严峥","药师","机组","舰桥","七号车","十二号车","郑班长","小陆","医护员"]:g._cue("radio",.25,.98)
 	_speaking=row[2]
 	g._say_while_moving(row[0]+"　"+row[1],span)
+	if g.has_method("_speak_field"):g._speak_field(_current_id)
 	_remember(_current_id)
 	_next=span+.053
+
+# The player can turn back or skip part of a spread. Keep only lines they
+# actually saw in the transcript and leave unread dialogue on the radio.
+func skip_read(ids:Array[String])->void:
+	if ids.is_empty():return
+	for row in queue:
+		if row[2]=="opening" and row[3] in ids:_remember(row[3])
+	queue=queue.filter(func(row):return row[2]!="opening" or row[3] not in ids)

@@ -79,14 +79,23 @@ var _direction:=0
 var _armed:=true
 var kit:=Works.new()
 var shell:MeshInstance3D
+# A site plus its access deck is one room, one simulation and one camera.
+# The approach is retained even behind a player looking or walking back.
+const JOINED:={1:13,2:3,3:17,11:2,12:6}
+var shared:=false
+var threshold_z:=.0
+var crossed:=false
+var stage_entry:=false
+var _sill_open:=false
 
 static func supports(index:int)->bool:return NAMES.has(index)
 static func label_for(index:int)->String:return NAMES.get(index,"通道")
 
-static func survey(id:int,tier:int,hot:bool)->RefCounted:
+static func survey(id:int,tier:int,hot:bool,as_part:bool=false)->RefCounted:
 	var result:Works=Spur.WAYS[id].new() if id in Spur.WAYS else Works.new()
 	var path:Array[Vector3]=[]
 	path.assign(ROUTES[id])
+	result.joined=as_part
 	result.build(id,clampi(tier,0,3),hot,path,SPANS[id])
 	# Direct, synchronous builds can use Godot's native mesh cache.
 	if OS.get_thread_caller_id()!=OS.get_main_thread_id():result.prepare_hits()
@@ -115,6 +124,7 @@ func setup(view:Camera3D,from_index:int,tier:int,reduced:bool,send:Callable,weap
 	if link==0:_bulkhead=3.96
 	if link==6:_bulkhead=6.71
 	if link in Spur.WAYS:branch=Spur.new(link)
+	shared=prepared!=null and prepared.get("joined")==true
 	_lights()
 	if prepared and prepared.get("_id")==link and prepared.get("_tier")==quality and prepared.get("_alarm")==danger:
 		kit=prepared
@@ -157,6 +167,16 @@ func setup(view:Camera3D,from_index:int,tier:int,reduced:bool,send:Callable,weap
 	_air=Air.new()
 	add_child(_air)
 	_air.setup(link,kit.lamps,quality)
+	if shared and link in JOINED:
+		sun.visible=false
+		get_node("LandingFill").visible=false
+		# This node owns the deck, its animated switch and its triangle BVH.
+		# The combat stage is the sole owner of the character and weapon.
+		# No separate impact tree on a shared stage.
+		arms.effect.free()
+		arms.effect=null
+		arms.route.cache(self)
+		return
 	actor=Cast.new()
 	actor.height_at=_footing
 	add_child(actor)
@@ -168,7 +188,7 @@ func refresh_detail(tier:int,reduced:bool)->void:
 	low_motion=reduced
 	tier=clampi(tier,0,3)
 	if tier==quality:
-		arms.effect.setup(tier,reduced)
+		if actor:arms.effect.setup(tier,reduced)
 		return
 	var rebuild:=(tier==0)!=(quality==0)
 	quality=tier
@@ -176,6 +196,7 @@ func refresh_detail(tier:int,reduced:bool)->void:
 	# nodes, world transforms, rider and gate progress while swapping meshes.
 	if rebuild:
 		kit=branch.make() if branch else Works.new()
+		kit.joined=shared
 		kit.build(link,quality,danger,_path,_half)
 		_walls.assign(kit.walls)
 		shell.mesh=kit.finish()
@@ -193,11 +214,12 @@ func refresh_detail(tier:int,reduced:bool)->void:
 	_tune()
 	Exposure.relay(sun,quality,25.)
 	if _clouds:
-		_clouds.set_shader_parameter("fine_light",quality==3)
+		_clouds.set_shader_parameter("quality",quality)
 		if quality<2:_clouds.set_shader_parameter("drift",.0)
 	surface.set_shader_parameter("shadows",quality>0)
 	_air.set_quality(quality)
-	arms.refresh(self,quality)
+	if actor:arms.refresh(self,quality)
+	else:arms.route.cache(self)
 	for node in get_children():
 		if node is MeshInstance3D and node!=_air:
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality==0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -240,11 +262,11 @@ func _lights()->void:
 		var sky_mat:=ShaderMaterial.new()
 		sky_mat.shader=preload("res://world/overcast.gdshader")
 		_clouds=sky_mat
-		_clouds.set_shader_parameter("fine_light",quality==3)
+		_clouds.set_shader_parameter("quality",quality)
 		var dawn:=link==12
 		var upper:=Color("6a7a82" if dawn else "182339" if link==3 else "231f2b" if link==1 else "383746")
 		var horizon:=Color("e1d9c8" if dawn else "96b4ca" if link==3 else "685862" if link==1 else "bc8f84")
-		for pair in [["upper",upper],["air",horizon],["sun",dir],["key",Color("dfd7ca" if dawn else "d59989")*.35],["weather",preload("res://world/weave.png")]]:
+		for pair in [["upper",upper],["air",horizon],["sun",dir],["key",Color("dfd7ca" if dawn else "d59989")*.35],["cloud_atlas",preload("res://world/marine_clouds.png")]]:
 			sky_mat.set_shader_parameter(pair[0],pair[1])
 		sky.sky_material=sky_mat
 		sky.process_mode=Sky.PROCESS_MODE_REALTIME
@@ -347,7 +369,7 @@ func _fits(at:Vector3,r:float)->bool:
 		var dir:=_directions[j]
 		var t:=dir.dot(p)
 		var low:float= (-4.39 if branch else -1.31) if j==0 else -_half
-		var high:float=.0 if j==last else _half
+		var high:float=(2.8 if shared else .0) if j==last else _half
 		if t<low+r or t>_station[j+1]-_station[j]+high-r:continue
 		if absf(p.dot(dir.cross(Y)))<=_half-r-_inset:return true
 	return false
@@ -419,7 +441,7 @@ func _move(dt:float,move:Vector2,sprint:bool)->void:
 			_play(key if cycle<.5 else key+"_b",.63 if sprint else .52,1.017 if cycle<.5 else .957)
 	actor.on_grade=incline>.001
 	actor.position=pos-Y*incline*.123
-	arms.present(self,dt,incline)
+	arms.present(self,dt,incline,sprint)
 
 func _play(key:String,gain:float,tone:float)->void:
 	if _cue.is_valid():_cue.call(key,gain,tone)
@@ -539,3 +561,130 @@ func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})-
 		for j in 2:
 			var sign_x:=1. if j==0 else -1.
 			_machine[j].rotation.y=sign_x*PI*.5+(.0 if low_motion else .434*sin(clock*1.316+2.117*j))
+
+# In shared sites all coordinates used by combat, traces and save points
+# are absolute. The service deck still models machinery in its local frame.
+func anchor(at:Vector3)->void:
+	position=at-destination()
+	surface.set_shader_parameter("landing_shift",position)
+	threshold_z=at.z
+	stage_entry=true
+
+func first_step(stage)->void:
+	var seam:float=stage.data.bounds.end.y
+	anchor(Vector3(.0,.021,seam))
+	stage.sim.space.approach=self
+	stage.sim.approaching=true
+	stage.sim.player.pos=position
+	stage.sim.player.vel=Vector3.ZERO
+	stage.sim.player.action="carry" if stage.sim.player.hand!="knife" else "idle"
+	stage.follow=position
+	var unit=stage.actors[0]
+	unit.height_at=footprint
+	if stage.is_operation:
+		stage.sim.ally.pos=Vector3(-1.68,.0,9.12)
+		stage.sim.ally.yaw=PI
+		stage.sim.ally.action="carry"
+	stage.pitch=-.145 if link==3 else -.016
+	stage.yaw=.0
+	# Clear the old room's aim solution before the first visible shot.
+	stage.sim.player.yaw=.0
+	stage.sim.set_aim_ray()
+	stage.sim._sights()
+	stage._redraw(.0,true)
+
+func footprint(at:Vector3)->float:
+	if at.z<threshold_z-.32:return .0
+	return _footing(at-position)+position.y
+
+func grade(at:Vector3)->float:
+	if link not in [1,3] or at.z<threshold_z:return .0
+	var s:=_sample(at-position)
+	return (_at(s+1.).y-_at(s-1.).y)*.5
+
+func reached(at:Vector3)->bool:
+	return at.z<=threshold_z-.85
+
+func near_panel(at:Vector3)->bool:
+	return branch!=null and branch.within(at-position)
+
+func inside(at:Vector3,radius:float)->bool:
+	var local_at:=at-position
+	if link==2 and at.z<threshold_z+.79 and at.z>threshold_z-1.81:
+		if _retract<.77 or absf(at.x)>1.15-radius:return false
+	return not _blocked(local_at,radius)
+
+func _passable(at:Vector3,area:Rect2,solids:Array[Rect2])->bool:
+	if at.z>area.end.y:return inside(at,.39)
+	if not area.has_point(Vector2(at.x,at.z)):return false
+	if link==2 and at.z>threshold_z-1.81 and not inside(at,.39):return false
+	for wall in solids:
+		if wall.has_point(Vector2(at.x,at.z)):return false
+	return true
+
+func advance_foot(at:Vector3,delta:Vector3,area:Rect2,solids:Array[Rect2]=[])->Vector3:
+	var p:=at
+	var count:=maxi(1,ceili(maxf(absf(delta.x),absf(delta.z))/.115))
+	var step:=delta/count
+	for _j in count:
+		var l:=p+Vector3.RIGHT*step.x
+		if _passable(l,area,solids):p=l
+		var q:=p+Vector3.BACK*step.z
+		if _passable(q,area,solids):p=q
+	if p.z<=area.end.y:p.y=.0
+	else:
+		var t:=_sample(p-position)
+		p.y=position.y+(_deck_floor(t) if _deck else _at(t).y)
+	return p
+
+func sweep_eye(center:Vector3,end:Vector3)->Vector3:
+	var ray:=end-center
+	var extent:=ray.length()
+	if extent<.001:return end
+	var best:=end
+	var cap:=threshold_z-(2.21 if link==2 else .3)
+	if maxf(end.z,center.z)<cap:return end
+	# Only geometry on the entry deck can constrain the boom outside the
+	# surveyed combat rectangle. Slide near walls before shortening it.
+	for i in range(1,19):
+		var point:=center+ray*(i/18.)
+		if point.z<cap:continue
+		if link==2 and point.z<threshold_z+.72:
+			if absf(point.x)>.99 or point.y>2.84 or _retract<.69 and point.z<threshold_z-.185 and center.z>threshold_z-.18:
+				best=center.lerp(end,(i-1.)/18.)
+				break
+			continue
+		if point.z<threshold_z:continue
+		var local_at:=point-position
+		var floor_y:=_at(_sample(local_at)).y
+		var top:=floor_y+(3.38 if link in [1,2] else 5.28)
+		if not _eye_clear(local_at) or local_at.y>top:
+			best=center.lerp(end,(i-1.)/18.)
+			break
+	return best
+
+func pre_step(p:Dictionary,dt:float)->void:
+	pos=p.pos-position
+	_s=_sample(pos)
+	if pos.z<destination().z-3.:return
+	if _deck:
+		var before:=pos
+		_ride_deck(dt)
+		p.pos+=pos-before
+	if link==2 and not _sill_open and _ride==1. and pos.z<=destination().z+2.79:
+		_sill_open=true
+		_exiting=true
+		_play("release_lock",.81,.94)
+	_gates(dt)
+
+func frame(p:Dictionary,dt:float)->void:
+	pos=p.pos-position
+	velocity=p.vel
+	_s=_sample(pos)
+	cycle=p.walk
+	clock+=dt
+	if branch:branch.tick(self,dt)
+	_air.seek(clock,low_motion)
+	surface.set_shader_parameter("player",pos)
+	surface.set_shader_parameter("clock",.0 if low_motion else clock)
+	surface.set_shader_parameter("access",open_t)

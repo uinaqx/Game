@@ -58,6 +58,15 @@ static func _free(sim,start:Vector3,end:Vector3)->bool:
 		if enemy.pos.distance_squared_to(end)<.70:return false
 	return true
 
+# A low hood and a high passenger compartment share one continuous
+# footprint. Evaluate height at the player's attachment point on the
+# surface, rather than at the centre of the whole car.
+static func _low_at(item:Dictionary,at:Vector3,n:Vector3)->bool:
+	if not item.has("cabin"):return item.h<1.4
+	var hood:Rect2=item.hood
+	var point:=at-n*GAP
+	return hood.grow(.001).has_point(Vector2(point.x,point.z))
+
 static func best(sim)->Dictionary:
 	var point:Vector3=sim.player.pos
 	var look:Vector3=sim.forward(sim.player)
@@ -84,7 +93,7 @@ static func best(sim)->Dictionary:
 			var value:=point.distance_to(target)+.38*look.dot(n)
 			if value>=score or not _free(sim,point,target):continue
 			score=value
-			found={"block":i,"normal":n,"line":line,"tangent":t,"half":half,"pos":at,"low":item.h<1.4}
+			found={"block":i,"normal":n,"line":line,"tangent":t,"half":half,"pos":at,"low":_low_at(item,target,n)}
 	return found
 
 func toggle(sim)->void:
@@ -208,7 +217,13 @@ func tick(sim,dt:float)->void:
 	if low or peek<.015:
 		var next:=clampf(_along+_speed*dt,-_lim+FOOT,_lim-FOOT)
 		var goal:=_edge+tangent*next
-		if _free(sim,base,goal):_along=next;base=goal
+		if _free(sim,base,goal):
+			var is_low:=_low_at(sim.layout.blocks[block],goal,normal)
+			# Do not rotate a raised rifle through a pillar while a shot
+			# is held. Lower first, then continue smoothly down the panel.
+			if is_low==low or peek<.015:
+				_along=next;base=goal;low=is_low
+			else:show=false
 		side=.0 if low or _lim-absf(_along)>WINDOW else (1. if _along>=.0 else -1.)
 	var edge:=base if low else _edge+tangent*side*(_lim+SIDE_STEP)
 	var safe:bool=low or (side!=.0 and _free(sim,base,edge))

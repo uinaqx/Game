@@ -26,7 +26,7 @@ func verify(ok:bool,label:String)->void:
 	fails+=1
 
 func position()->Dictionary:
-	return {"task":2,"mask":(1<<28)-1,"x":-22.,"z":-108.,"seconds":56.,
+	return {"task":2,"mask":(1<<36)-1,"x":-22.,"z":-108.,"seconds":56.,
 		"armor":3,"alarm":false,"pair":2,"doubles":2,"age0":8.,"age1":17.,"route_time":.0,"van":7.}
 
 func start(data:Dictionary,level:=1):
@@ -116,7 +116,13 @@ func cover()->void:
 	verify(sim.complete and h.route=="missed" and not h.pictured(),"missed pass left")
 	verify(h.supporting_hits>0 and h._last_round,"flanks provide limited fire without completing the task")
 func smoke()->void:
-	var sim=start(position())
+	# The screen obscures the protected operator. Other visible teams can
+	# now draw the gunship, so isolate this line-of-sight test.
+	var data:=position()
+	data.section=[0,0,0,0,0,0,0,0,0,0,0,0]
+	var sim=start(data)
+	sim.ally.down=true
+	sim.partner._bandage=12.
 	sim.player.pos=Vector3(-18.,.0,-104.)
 	var eye:Vector3=sim.player.pos+UP*1.5
 	var h=sim.battle.flight

@@ -122,7 +122,10 @@ func start()->void:
 		if tap_ui:await capture(hand+"-switch")
 	key(KEY_1)
 	game.advance(.05)
-	check(sim.player.hand=="pistol","practice ignores knife hotkey")
+	check(sim.player.hand=="pistol","practice ignores legacy knife hotkey")
+	key(KEY_V)
+	for i in 20:game.advance(1./60.)
+	check(sim.player.hand=="pistol","firearms range ignores dedicated knife hotkey")
 	await capture("pistol")
 	if tap_ui:
 		touch("special",1,true)

@@ -34,7 +34,15 @@ void fragment(){
 	float radius=dot(q,q);
 	vec3 tint=COLOR.rgb;
 	float a;
-	if(UV2.x>1.5){
+	if(UV2.x>2.5){
+		// Flare with a white-hot centre and translucent burnt edges.
+		// UV2.y is sampled once per flash, never from real time.
+		vec2 sample_uv=UV*.58+vec2(UV2.y,UV2.y*.53);
+		vec2 billow=texture(grit,sample_uv).gb-.5;
+		float heat=clamp(1.-radius+dot(billow,vec2(.69,.43)),.0,1.);
+		a=smoothstep(.07,.93,heat)*(1.-smoothstep(.68,1.,radius));
+		tint=mix(vec3(.92,.226,.03),tint,heat*heat);
+	}else if(UV2.x>1.5){
 		vec2 offset=vec2(UV2.y,-.72*UV2.y);
 		vec2 cloud=texture(grit,UV*.33+offset).gb;
 		float detail=texture(grit,UV*.92+offset).b;
@@ -142,19 +150,64 @@ func _flash(p:Vector3,dir:Vector3,r:float,f:float,seed:float) -> void:
 		if not _simple:
 			_streak(core+ray*l*1.13,core+ray*l*1.37,r*.018,Color(AMBER,.78*f))
 
-func _weapon(p:Vector3,dir:Vector3,age:float,rocket:bool,seed:int,reduced:bool) -> void:
-	var duration := .112 if rocket else .051
-	var f := 1.-smoothstep(.003,duration,age)
-	var r := .365 if rocket else .237+.044*sin(seed*3.63)
-	if f>.01 and not reduced:
-		_flash(p,dir,r*(.73+.27*f),f,seed*5.417)
-	var t := age/(.32 if rocket else .17)
-	if t>=1. or reduced:return
-	for i in (2 if _simple else 4):
-		var a := seed*2.32+i*2.4
-		var drift := _right*cos(a)+_up*(.67+sin(a)*.56)
-		var pos := p+dir*(.21+.44*t+.11*i)+drift*(.035+.35*t)
-		_puff(pos,r*(.64+1.04*t),Color(PUFF,.21*(1.-t)),a*.34+t*.11)
+func _gas(a:Vector3,b:Vector3,r:float,power:float,seed:float)->void:
+	var across:=(a-b).cross(a-_eye).normalized()*r
+	_quad(_light,a-across,a+across,b+across*.54,b-across*.54,Color(HOT,power),Vector2(3.,seed))
+
+func _weapon(p:Vector3,dir:Vector3,age:float,rocket:bool,seed:int) -> void:
+	if _reduced:return
+	var span:=.47 if rocket else .196
+	if age>=span:return
+	var duration:=.155 if rocket else .069
+	var f:=1.-smoothstep(.008,duration,age)
+	var phase:=clampf(age/duration,.0,1.)
+	var salt:=seed*1.923
+	var r:=.52 if rocket else .352+.046*sin(salt)
+	var out:=dir.cross(Y).normalized()
+	var rise:=out.cross(dir).normalized()
+	# A long flare enshrouds a rocket on the way out. The machine gun
+	# vents either side of the brake, leaving an open view above it.
+	if f>.008:
+		var crown:=p+dir*(.26+phase*.37)
+		_glow(crown,r*2.36,Color("fa7022",.69*f),1.42)
+		_glow(crown,r*.94,Color(HOT,.93*f))
+		_glow(crown,r*.094,Color("ffc269",.55*f),13.7)
+		if rocket:
+			_gas(p-dir*.11,p+dir*2.78,r*.87,.91*f,salt*.18)
+			for j in (4 if _simple else 8):
+				var a:=salt+j*2.399
+				var flare:=out*cos(a)+rise*.87*sin(a)
+				var axis:=dir*(1.88+.64*cos(a*3.11))+flare*(.47+.33*phase)
+				_gas(p+dir*.056,p+axis,r*.46,.81*f,a*.21)
+				_streak(p+dir*.089,p+axis*.8,.031,Color("ffe8a5",.96*f))
+		else:
+			for j:float in [-1.,1.]:
+				var a:=.23+.33*sin(salt+j*.83)
+				var vent:=out*j+rise*a
+				var jet:=crown+vent*(.63+.082*sin(salt*3.4+j)+.17*phase)+dir*.36
+				_gas(p+vent*.061,jet,.124+.038*cos(salt+j),.94*f,j*.15+salt)
+				_streak(crown,jet,.043,Color(HOT,.95*f))
+				_streak(crown-vent*.13,jet+vent*.18,.018,Color(AMBER,.74*f),true,.037)
+			_gas(p-dir*.048,p+dir*1.72,r*.58,.95*f,salt)
+			_streak(p,p+dir*1.39,.077,Color(HOT,.97*f))
+	if _simple and not rocket:return
+	# Small shearing embers fall away faster than the overpressure cloud.
+	var life:=age/span
+	if life<.63 and not _simple:
+		for j in (11 if rocket else 5):
+			var a:=salt+j*2.399
+			var ray:=(out*cos(a)+rise*(.33+sin(a)*.53)+dir*(1.02+.57*cos(7.*a)))
+			var reach:float=(.5+.23*sin(a*3.8)+1.4*life)*(.92 if not rocket else 1.43)
+			var point:=p+ray*reach-Y*life*life*.35
+			_streak(point,point-ray*(.052+.083*life),.009,Color(AMBER,1.-smoothstep(.17,.63,life)))
+	# Vent smoke rolls sideways. The projectile leaves a separate trail.
+	for i in (3 if _simple else (8 if rocket else 4)):
+		var a:=salt+i*2.399
+		var drift:=out*cos(a)+rise*(.37+.48*sin(a))
+		var at:=p+dir*(.23+.54*life+.088*i)+drift*(.136+.84*life+.13*phase)
+		var shade:=Color("ec8036").lerp(PUFF,smoothstep(.018,.22,life))
+		var mist:float=(.32 if rocket else .16)*(1.-life)
+		_puff(at,r*(.56+.88*life),Color(shade,mist),a*.34+life*.15,1.1)
 
 func _sail(unit:Dictionary) -> void:
 	for side:float in [-1.,1.]:
@@ -277,11 +330,14 @@ func _rocket(shells:Array,dt:float) -> void:
 	var path := _start.direction_to(_end)
 	var rocket := _start.lerp(_end,minf(1.,_wake_age/_flight))
 	if _wake_age<_flight:
-		_streak(rocket,rocket-path*1.18,.102,Color(HOT),true,.68)
-		_streak(rocket-path*.62,rocket-path*3.46,.201,AMBER)
-		_streak(rocket-path*.72,rocket-path*2.51,.088,HOT)
-		_glow(rocket-path*1.19,1.05,Color("ff8124"))
-		_glow(rocket-path*1.19,.47,HOT)
+		var travelled:=rocket.distance_to(_start)
+		var tail:=rocket-path*minf(3.92,travelled)
+		var core:=rocket-path*minf(1.06,travelled*.42)
+		_streak(rocket,core,.112,Color(HOT),true,.68)
+		_streak(core,tail,.247,AMBER)
+		_streak(core,core.lerp(tail,.71),.104,HOT)
+		_glow(core,1.36,Color("ff8124"))
+		_glow(core,.54,HOT)
 	var count := 9 if _simple else 19
 	for j in count:
 		var f := (j+1.)/count
@@ -298,7 +354,7 @@ func _overlaps(contact:Dictionary,bursts:Array) -> bool:
 			return true
 	return false
 
-func draw(g,cam:Camera3D,actors:Array,muzzle:Vector3,direction:Vector3,age:float,rocket:bool,dt:float) -> void:
+func draw(g,cam:Camera3D,actors:Array,barrel:Vector3,tube:Vector3,direction:Vector3,dt:float) -> void:
 	reflection = Vector4.ZERO
 	_clock += dt
 	if _airborne:_mist.clear_surfaces()
@@ -343,6 +399,7 @@ func draw(g,cam:Camera3D,actors:Array,muzzle:Vector3,direction:Vector3,age:float
 			if p.y<.49:_splash(p,f,pop.scale*2.)
 	_rocket(d.shells,dt)
 	if g.gunning():
-		_weapon(muzzle,direction,age,rocket,d.shots,g.reduced)
+		_weapon(barrel,direction,d.mg_age,false,d.shots-d.fired_rockets)
+		_weapon(tube,direction,d.rocket_age,true,d.fired_rockets)
 	if _airborne:_mist.surface_end()
 	if _lit:_light.surface_end()

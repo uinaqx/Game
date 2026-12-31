@@ -4,6 +4,7 @@
 extends RefCounted
 const Channel=preload("res://crossing/skiff_harbor.gd")
 const Effects=preload("res://crossing/deck_fx.gd")
+const Mount=preload("res://crossing/heavy_kit.gd")
 const MG_TIME:=.094
 const REARM:=2.85
 const RADIUS:=8.6
@@ -45,7 +46,11 @@ var spent:=0.
 var aperture:=.0
 var _last_hit:=-1
 var _alert:=.0
-var _aim_kick:=0.
+# Age each impulse independently. A switch back to the belt cannot cancel
+# a launcher recovery, and a graphics-tier change preserves both clocks.
+var mg_age:=1.
+var rocket_age:=1.
+var bore:=Basis.IDENTITY
 var _target:=-1
 var _timing:=.0
 
@@ -117,7 +122,9 @@ func _view(g)->void:
 	camera_origin=pivot+Y*(.827-g.zoom*.062)-aim*(1.635-.514*g.zoom)
 	# Correct for the displacement between the eyepiece and barrel.
 	var objective:=camera_origin+aim*39.
-	muzzle=pivot+pivot.direction_to(objective)*(1.63 if not rocket else 1.21)+right*(.454 if rocket else .0)
+	var offset:=right*Mount.ROCKET_TIP.x if rocket else Vector3.ZERO
+	bore=Basis.looking_at(objective-pivot-offset,Y)
+	muzzle=pivot+bore*(Mount.ROCKET_TIP if rocket else Mount.BARREL_TIP)
 
 func _trace()->Dictionary:
 	# Test oriented contact volumes. A water hit is resolved at the same
@@ -186,12 +193,14 @@ func _fire(g)->void:
 		fired_rockets+=1
 		g.cue.emit("launch",.97,.924)
 		g.cue.emit("wind",.45,1.458)
-		flash=.113
+		rocket_age=.0
+		flash=.155
 		shells.append({"from":muzzle,"at":end,"id":victim,"t":.0,"time":maxf(.082,muzzle.distance_to(end)/119.)})
 	else:
 		rapid+=MG_TIME
 		g.cue.emit("deckshot",1.,1.)
-		flash=.054
+		mg_age=.0
+		flash=.069
 		traces.append({"a":muzzle,"b":end,"age":.0,"enemy":false,"heavy":false})
 		if victim>=0:
 			var u:Dictionary=units[victim]
@@ -201,7 +210,6 @@ func _fire(g)->void:
 			g.cue.emit("splash",.314,.94)
 		elif info.solid:
 			bursts.append({"at":end,"age":.0,"life":.18,"scale":.192,"spray":false})
-	_aim_kick=.034 if rocket else .011
 
 # Use the harbour spline for both directions of fire. A boat rotating
 # into a bend can lose its shot even after a burst has begun.
@@ -287,7 +295,8 @@ func settle(dt:float)->void:
 	kill=maxf(.0,kill-dt)
 	rapid=maxf(-.2 if continuous else .0,rapid-dt)
 	cd=maxf(.0,cd-dt)
-	_aim_kick=move_toward(_aim_kick,.0,dt*.218)
+	mg_age=minf(1.,mg_age+dt)
+	rocket_age=minf(1.,rocket_age+dt)
 	_alert=maxf(.0,_alert-dt)
 	for i in range(traces.size()-1,-1,-1):
 		traces[i].age+=dt

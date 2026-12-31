@@ -57,6 +57,10 @@ func check_save()->void:
 	var copy:=Storage.new();copy.cuts=g.cuts;copy.testing=true
 	test(copy.read(g.shelf.dump()),"json")
 	var raw:=JSON.stringify(g.shelf.slot)
+	if JSON.stringify(copy.slot)!=raw:
+		for k in g.shelf.slot:
+			if JSON.stringify(copy.slot.get(k))!=JSON.stringify(g.shelf.slot[k]):
+				print("SLOT DIFF ",k," ",JSON.stringify(g.shelf.slot[k])," -> ",JSON.stringify(copy.slot.get(k)))
 	test(JSON.stringify(copy.slot)==raw,"json equality")
 	test(JSON.stringify(g.shelf.restore(raw))==raw,"cloud equality")
 func reload_checkpoint()->void:
@@ -125,6 +129,7 @@ func run(route:int)->void:
 	var activities:={}
 	var passages:=[]
 	var links:=[]
+	var comics:={}
 	var far:={}
 	var exits:=[]
 	var foe_count:=0
@@ -156,6 +161,29 @@ func run(route:int)->void:
 			previous_clip=id
 			replies+=g.beat.lines.size()
 			test(g.film.stage!=null and g.film.length>0.,"live insert "+id)
+		if mode=="comic_read":
+			comics[g.pages20.source]=true
+			g.advance(.36)
+			input.tap(KEY_RIGHT)
+			continue
+		if mode=="fight" and g.run.get("link",-1) in g.Link.JOINED:
+			var route_id:int=g.run.link
+			if not links.has(route_id):
+				links.append(route_id)
+				test(g.run.at==input.successor(last_at) and g.shelf.slot.link==route_id,"joined checkpoint")
+				if args.has("restore"):reload_checkpoint()
+				test(g.fight.sim.approaching and g.passage==null and g.fight.sim.index==g.Link.JOINED[route_id],"playable floor on arrival")
+				test(g.fight.sim.foes.size()>0 and g.fight.approach_deck.get_parent()==g.fight,"inhabited destination")
+			if g.age>20.:
+				print("STUCK JOIN ",route_id," ",g.fight.sim.player.pos," ",g.fight.approach_deck.pos)
+				test(false,"joined arrival timeout")
+				break
+			input.steer(Vector2.UP)
+			g.advance(DT);time+=DT
+			if g.run.link<0:
+				input.steer(Vector2.ZERO,false)
+				test(g.mode=="fight" and g.shelf.slot.link<0 and g.fight.approach_deck.crossed,"no second transition")
+			continue
 		if mode=="passage" and g.run.get("link",-1)>=0:
 			if g.run.link in [6,8,9,10,13,14]:test(g.passage.danger and g.run.hot_from==6,"visible lockdown on passage")
 			if not links.has(g.run.link):
@@ -169,6 +197,9 @@ func run(route:int)->void:
 				print("STUCK LINK ",g.run.link," ",g.passage.pos," ",g.passage.goal())
 				test(false,"link timeout")
 				break
+			if g._boarder and g._boarder.boarding:
+				g.advance(DT);time+=DT
+				continue
 			if g.prompt()=="" or g.run.link in Keys.OPEN:
 				input.walk(DT)
 			else:
@@ -200,6 +231,9 @@ func run(route:int)->void:
 						if g.beat.index>6:
 							test(g.run.hot_from==6 and g.fight.sim.inherited and g.fight.sim.alert,"continuous alarm")
 							test(g.shelf.slot.hot_from==6 and not g.fight.sim._searching,"locked checkpoint")
+						# Return from the live mouse camera to the assisted test driver.
+						g.fight.sim.set_aim_ray()
+						g.fight.sim._sights()
 						g._pilot=Pilot.new()
 						fights+=1
 						foe_count+=g.fight.sim.total
@@ -232,7 +266,7 @@ func run(route:int)->void:
 						test(g.run.hot_from==6 and g.shelf.slot.hot_from==6,"earlier alarm retained")
 					test(g.prompt()!="","job exit available")
 					input.tap(KEY_F)
-					test(g.run.at==last_at+1,"job exit")
+					test(g.run.at==last_at+1 or (g.mode=="comic_read" and g._next_page_cut==last_at+1),"job exit")
 				else:
 					activities[id]+=1
 					if id=="gondola" and g.job.docking:
@@ -309,9 +343,10 @@ func run(route:int)->void:
 				break
 			"credits":
 				test(last_at==92 and g.cuts.size()==93,"all 93 beats")
-				test(fights==12 and exits.size()==12 and foe_count==101,"all fights and gates")
+				test(fights==12 and exits.size()==12 and foe_count==89,"all fights and gates")
 				test(fields==Operation.SITES and field_kills>=113 and field_kills<=Operation.DEFENDERS and g.run.rescue.get("doubles")==2 and distant>0,"nine outdoor extractions and long shots")
 				test(links==Keys.LINKS,"thirteen traversed links")
+				test(comics.size()==g.pages20.ROUTES.size(),"all story spreads "+str(comics.keys()))
 				test(input.resumed and input.memory==Keys.INSERTS,"three cuts in the same f07")
 				test(tape==(route==0) and not env.has("choice"),"recorder belongs to f04")
 				test(inspection!=null and inspection.escape_time>0. and reader_checked and g.run.silent,"quiet inspection")
@@ -362,7 +397,13 @@ func run(route:int)->void:
 						fields.append(site.index)
 						field_kills+=site.kills
 						distant+=field.long_hits
-						if site.index==16:test(g.mode=="passage" and g.run.link==11 and g.beat.id=="f02","old city to dock catwalk")
+						if site.index in [14,16,18]:
+							var origin:String="f%d"%site.index
+							test(g.mode=="comic_read" and g.pages20.source==origin,"comic after team extraction")
+							comics[origin]=true
+							while g.mode=="comic_read":input.tap(KEY_RIGHT)
+							test(g.run.at==input.successor(last_at) and g.shelf.slot.patrol.is_empty(),"patrol cleared on arrival")
+						if site.index==16:test(g.mode=="fight" and g.run.link==11 and g.beat.id=="f02","old city to dock catwalk")
 						continue
 				elif id=="inspection":
 					inspection.step()
@@ -375,6 +416,9 @@ func run(route:int)->void:
 						test(g.fight.sim.lamp_on()==(route==1),"reader effect")
 						check_save()
 					if inspection.escape_time>=0.:
+						test(g.mode=="comic_read" and g.pages20.source=="inspection","meet on the apron")
+						comics["inspection"]=true
+						while g.mode=="comic_read":input.tap(KEY_RIGHT)
 						test(g.mode=="fight" and g.fight.is_operation and g.beat.id=="f14" and g.run.silent,"exit to airport")
 			"film","logs","black":pass
 			_:

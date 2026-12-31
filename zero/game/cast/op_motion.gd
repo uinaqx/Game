@@ -979,7 +979,7 @@ func sample(action:String,phase:float,amount:float,pitch:float,kind:String,role:
 	_model=kind
 	_weapon="rifle" if Sight.is_long(kind) else kind
 	_role=role
-	_pitch=clampf(pitch,-.51,.69) if action in ["carry","slide"] else pitch
+	_pitch=clampf(pitch,-.51,.69) if action in ["carry","sprint","slide"] else pitch
 	_field=role in ["hero","heavy","guard","chief"]
 	var resting:=action in ["idle","stand","sit","cradle","hold_up"] or (action=="carry" and travel.length_squared()<=.0043)
 	_breath=sin(TAU*phase) if resting else 0.
@@ -992,6 +992,7 @@ func sample(action:String,phase:float,amount:float,pitch:float,kind:String,role:
 		"idle","stand":pass
 		"carry":
 			if not resting:_pace(travel,travel_time,true)
+		"sprint":_pace(travel,travel_time,true)
 		"run","strafe_l","strafe_r","back":_run()
 		"jump","fall","land":_air()
 		"sit","kneel","cradle","clap","offer","reach","hold_up","death","collapse","down","embraced":_performance()

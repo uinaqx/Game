@@ -186,11 +186,13 @@ func _market_step()->void:
 
 
 func blast_reaches(shell:Dictionary)->bool:
-	if not partner.local or not partner.is_up(self):return false
+	if not partner.is_up(self) or (not partner.local and index<21):return false
 	var center:Vector3=shell.target
 	return center.slide(Vector3.UP).distance_squared_to(ally.pos)<shell.radius*shell.radius and space.cast(center,ally.pos+Vector3.UP*.78).zone=="miss"
 
 func splash(shell:Dictionary)->void:
+	if battle and battle.platoon:
+		battle.platoon.splash(self,shell.target,shell.radius,shell.power,shell.get("start",shell.target))
 	if not blast_reaches(shell):return
 	var pos:Vector3=shell.target
 	var d:=pos.slide(Vector3.UP).distance_to(ally.pos)
@@ -229,7 +231,7 @@ func _spawn()->void:
 	index=_level
 	var spec:Array=KINDS[index-14]
 	var groups:Array=layout.groups
-	_max_active=(8 if index>=21 else 5)+difficulty
+	_max_active=(10 if index>=21 else 5)+difficulty
 	for sector in groups.size():
 		var points:Array=groups[sector]
 		for mark in points:
@@ -238,8 +240,18 @@ func _spawn()->void:
 			if slot in layout.snipers:kind="marksman"
 			elif index==19 and sector==groups.size()-1 and mark==points.back():kind="warden"
 			roster.append({"slot":slot,"sector":sector,"at":mark,"kind":kind})
+	# Existing ticket positions must not move, even for a checkpoint with
+	# casualties on both sides of the bridge. All new defenders are drawn
+	# with the main set, including those still waiting at a flank position.
+	var previous_count:=roster.size()
+	for entry in layout.get("flank_posts",[]):
+		roster.append({"slot":roster.size(),"sector":entry[0],"at":entry[2],"kind":entry[1]})
 	total=roster.size()
 	lost_mask=int(_checkpoint.get("mask",0))&((1<<total)-1)
+	# A completed pre-expansion save must not repopulate a cleared dock.
+	# Partial saves still get the new positions, ahead of the rally point.
+	if task>0 and previous_count<total and not _checkpoint.has("section") and lost_mask==(1<<previous_count)-1:
+		lost_mask=(1<<total)-1
 	prior_kills=0
 	if task>0 or (index==20 and _checkpoint.get("pair",0)==1):
 		var pos:Vector3=layout.stations[maxi(0,task-1)][0]
@@ -263,7 +275,8 @@ func _spawn()->void:
 	kills=prior_kills
 	# Draw every post from the first visible frame. The director releases
 	# movement and fire, not new bodies at an arbitrary distance.
-	var ready_now:=3
+	var ready_now:=5 if index>=21 else 3
+	if task>0 and index>=21:_regroup()
 	for row in roster:
 		if lost_mask&(1<<int(row.slot)):continue
 		_place(row)
@@ -271,6 +284,7 @@ func _spawn()->void:
 		row.actor=foes.size()-1
 		var sealed:bool=index==16 and task<2 and row.sector==3
 		var sniper:bool=row.kind=="marksman"
+		if index==22 and row.sector==4:sealed=true
 		f.standby=sealed or (not sniper and (ready_now<=0 or row.sector>task+1))
 		if f.standby:
 			_pool.append(row)
@@ -285,6 +299,38 @@ func _spawn()->void:
 	_until=1.25
 	_extreme=player.pos.z
 
+# A checkpoint remembers casualties, not an arbitrary moving transform.
+# Fall back to unoccupied positions ahead of BOTH operators before any
+# soldier is visible. A survivor keeps the same uniform, weapon and ticket.
+func _regroup()->void:
+	var edge:float=player.pos.z-10.
+	var seats:Array[Vector3]=[]
+	for row in roster:
+		if not (lost_mask&(1<<int(row.slot))) and row.at.z<=edge:seats.append(row.at)
+	for row in roster:
+		if lost_mask&(1<<int(row.slot)) or row.at.z<=edge:continue
+		var best:=Vector3.INF
+		var score:=INF
+		for n in 13:
+			var z:=edge-1.15-2.36*n
+			if z<space.floor_area.position.y+1.:break
+			for k in 19:
+				var x:float=float((k+int(row.slot)*7)%19-8)*2.34
+				var at:=Vector3(x,.0,z)
+				if not space.clear(at):continue
+				var gap:=INF
+				for prior in seats:gap=minf(gap,prior.distance_squared_to(at))
+				if gap<3.9:continue
+				var cost:=absf(x-float(row.at.x))*.27+absf(edge-z)
+				if cost<score:
+					score=cost
+					best=at
+			if best.is_finite() and edge-z>score:break
+		if best.is_finite():
+			row.at=best
+			seats.append(best)
+			row.sector=maxi(row.sector,task)
+
 func _place(row:Dictionary,at:Vector3=Vector3.INF)->void:
 	if not at.is_finite():at=row.at
 	_join(row.kind,at,foes.size(),-1)
@@ -295,6 +341,7 @@ func _place(row:Dictionary,at:Vector3=Vector3.INF)->void:
 	foe.wait=maxf(foe.wait,1.26+float(foe.uid%3)*.26)
 
 func _enemy_tick(dt:float)->void:
+	if battle and battle.platoon:battle.platoon.march.begin_tick(self,battle.platoon.troops)
 	for foe in foes:
 		if _sealed(foe):continue
 		if not _ending and not foe.munitions.is_empty():Tactics.Special.flight(self,foe,dt)
@@ -302,6 +349,11 @@ func _enemy_tick(dt:float)->void:
 		elif not _ending:
 			if battle and battle.take_guard(self,foe,dt):continue
 			defence.tick(self,foe,dt)
+
+func _collide()->void:
+	super._collide()
+	if battle and battle.platoon:
+		battle.platoon.march.guard_line(self)
 
 func _team_gap(at:Vector3)->float:
 	var gap:=at.distance_to(player.pos)
@@ -657,6 +709,11 @@ func _step()->void:
 		damage_age=.0
 	super._step()
 	if lost or player.hp<=.0:return
+	if approaching and stats.shot==0:
+		# Shao keeps watch at the foot of the stairs until contact. His
+		# normal formation would otherwise send him shooting into the yard.
+		ally.phase=fposmod(ally.phase+DT*.36,1.)
+		return
 	_stage_time+=DT
 	_update_ping()
 	# Either partner may arrive first. Arming the local interaction point

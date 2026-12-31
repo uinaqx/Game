@@ -32,7 +32,7 @@ def rows():
     for uid in expansion:
         if uid.startswith('eye_'):places[uid]='空中掩护'
     cues = {k for k in script if k.startswith('eye_') or re.match(r'f(1[4-9]|2[0-2]|XX)_',k)}
-    assert set(places) == cues | {f'A{i:03}' for i in [*range(7,15),21,22]}
+    assert set(places) == cues | {"bridge_warning"} | {f'A{i:03}' for i in [*range(7,15),21,22]}
     result = []
     for uid, line in script.items():
         if uid not in places:continue

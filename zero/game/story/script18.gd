@@ -6,6 +6,7 @@ static func read(id:String)->Dictionary:
 	if _data.is_empty():
 		_data=JSON.parse_string(FileAccess.get_file_as_string("res://story/lines18.json"))
 		_data.merge(JSON.parse_string(FileAccess.get_file_as_string("res://story/coast_lines.json")))
+		_data.merge(JSON.parse_string(FileAccess.get_file_as_string("res://story/comic_lines.json")))
 	assert(_data.has(id),"Unknown line "+id)
 	return _data.get(id,{})
 static func text(id:String)->String:return read(id).get("text","")

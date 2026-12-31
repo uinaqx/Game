@@ -151,7 +151,7 @@ func roster()->void:
 			check(row.uid==i+1,"stable roster uid")
 			if id!=13:numbers[row.kind]=int(numbers.get(row.kind,0))+1
 		if id==13:
-			check(all.size()==7 and all.back().kind=="smg","5 + 2 customs")
+			check(all.size()==6 and all.back().kind=="grenadier","5 + 1 customs")
 			continue
 		check(all.size()==s.total,"no missing or double counted reserves "+str(id))
 		if id<14:
@@ -169,7 +169,7 @@ func roster()->void:
 			if id==16:
 				for i in 36:s._feed(2.)
 				check(s.pending>=4 and s.foes.slice(15).all(func(g):return g.standby),"no wake through market gate")
-	check(numbers=={"blade":32,"sentry":52,"gunner":25,"marksman":27,"grenadier":27,"shield":30,"smg":7,"shotgun":6,"chief":1,"anchor":1,"warden":2},"210 posts "+str(numbers))
+	check(numbers=={"blade":24,"sentry":50,"gunner":25,"marksman":27,"grenadier":27,"shield":29,"smg":7,"shotgun":5,"chief":1,"anchor":1,"warden":2},"198 posts "+str(numbers))
 
 func dismount()->void:
 	var f:=lane("gunner",9.)

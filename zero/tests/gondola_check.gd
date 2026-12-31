@@ -243,15 +243,17 @@ func _connections(rig:Track)->void:
 	var line:=rig.lanyard.transform
 	var belt:=rig.rider.transform*Track.BELT
 	_expect(line.origin.distance_to(belt)<.0001 and (line*Vector3.UP).distance_to(Track.ANCHOR)<.0001,"Detached fall restraint")
-	_expect(rig.forearms.size()==2 and rig.upper_arms.size()==2,"Missing control contact")
-	for i in rig.forearms.size():
-		var sleeve:=rig.forearms[i].transform
-		var upper:=rig.upper_arms[i].transform
-		var elbow:=upper*Vector3.UP
-		var shoulder:Vector3=rig.rider.transform*Track.SHOULDERS[i]
-		_expect(upper.origin.distance_to(shoulder)<.0001 and absf(upper.basis.y.length()-Track.UPPER)<.0001,"Detached or stretched upper arm")
-		_expect(sleeve.origin.distance_to(elbow)<.0001 and (sleeve*Vector3.UP).distance_to(Track.GRIPS[i])<.0001,"Detached glove or sleeve")
-		_expect(sleeve.basis.y.length()>.23 and sleeve.basis.y.length()<.46 and absf(sleeve.basis.y.length()-Track.LOWER)<.0001,"Unphysical arm reach")
+	_expect(rig.rider.visible and rig.rider.role=="hero","Missing campaign operator")
+	for i in 2:
+		var side:="l" if i==0 else "r"
+		var shoulder:=rig.rider.point("shoulder_"+side)
+		var elbow:=rig.rider.point("elbow_"+side)
+		var wrist:=rig.rider.point("wrist_"+side)
+		var glove:=rig.rider.point("hand_"+side)
+		var contact:Vector3=rig.cabin.global_transform*rig.control(i)
+		_expect(absf(shoulder.distance_to(elbow)-Track.Operator.UPPER_ARM)<.0001,"Detached or stretched upper arm")
+		_expect(absf(wrist.distance_to(elbow)-Track.Operator.LOWER_ARM)<.0001,"Unphysical arm reach")
+		_expect(glove.distance_to(contact)<.0001,"Detached control hand "+side)
 
 func _compose()->void:
 	var vp:=SubViewport.new()

@@ -4,6 +4,7 @@ extends RefCounted
 
 const RIFLES:=["sentry","marksman","grenadier","smg","shotgun"]
 const UP:=Vector3.UP
+const Special=preload("res://combat/specialists.gd")
 # Leave room for the crouching rifle, which extends a metre from the root.
 const LIP_GAP:=1.18
 
@@ -52,13 +53,13 @@ static func observe(sim,f:Dictionary,dt:float,visible:bool)->void:
 	f.seek_time=maxf(0.,f.seek_time-dt)
 	if visible:
 		f.sight+=dt
-		f.memory=sim.ally.pos if f.get("aim_ally",false) else sim.player.pos
+		f.memory=Special.target(sim,f).pos
 		f.memory_time=.52
 	else:
 		f.sight=0.
 		f.memory_time-=dt
 		if f.memory_time<=0. or f.pos.distance_squared_to(f.memory)<.4:
-			f.memory=sim._contact if f.has("sector") and sim._contact.is_finite() else sim.player.pos
+			f.memory=sim._contact if f.has("sector") and sim._contact.is_finite() else Special.target(sim,f).pos
 			f.memory_time=.38
 	var struck:bool=f.hp<f.last_hp or f.armor<f.last_plate
 	var impulse:=_nearby(sim,f)
@@ -102,7 +103,7 @@ static func _taken(sim,f:Dictionary,point:Vector3)->bool:
 static func _shelter(sim,f:Dictionary,limit:float)->Vector3:
 	var best:=limit*limit
 	var found:=Vector3.INF
-	var eye:Vector3=sim.player.pos
+	var eye:Vector3=Special.target(sim,f).pos
 	for r:Rect2 in sim.space.low:
 		var center:=r.get_center()
 		var to:=center-Vector2(eye.x,eye.z)
@@ -122,7 +123,7 @@ static func _shelter(sim,f:Dictionary,limit:float)->Vector3:
 	return found
 
 static func _use_cover(sim,f:Dictionary,dt:float,d:float,pressured:bool)->bool:
-	var enemy:Vector3=sim.player.pos
+	var enemy:Vector3=Special.target(sim,f).pos
 	var sheltered:bool=d>2.75 and sim.space.shield_from(enemy,f.pos).is_finite()
 	var may_hide:bool=(f.kind!="shotgun" or pressured) and f.rise_cd<=0. and f.reserves<2 and f.flank<.85
 	var arrived:bool=f.seek_time>0. and f.pos.distance_squared_to(f.shelter)<.011
@@ -156,7 +157,7 @@ static func _use_cover(sim,f:Dictionary,dt:float,d:float,pressured:bool)->bool:
 		f.seek_time=0.
 	if not pressured:
 		if sheltered or f.look_for_cover>0. or f.wait<.22 and d<13.6:return false
-		if sim.player.hand=="knife":return false
+		if Special.target(sim,f).hand=="knife":return false
 	f.look_for_cover=.68
 	f.shelter=_shelter(sim,f,4.5 if pressured else (3.95 if f.kind=="marksman" else 3.1))
 	if f.shelter.is_finite():
@@ -173,8 +174,8 @@ static func _choose_side(sim,f:Dictionary,dir:Vector3,flanking:bool=false)->void
 		var point:Vector3=sim.space.first_hit(f.pos,f.pos+side*sign_side*(4.8 if flanking else 2.6),true)
 		var score:=point.distance_to(f.pos)
 		if sign_side==f.off:score+=.32
-		if not sim.space.can_shoot(point,sim.player.pos):score-=1.4
-		if flanking and not sim.space.shield_from(point,sim.player.pos).is_finite():score+=3.
+		if not sim.space.can_shoot(point,Special.target(sim,f).pos):score-=1.4
+		if flanking and not sim.space.shield_from(point,Special.target(sim,f).pos).is_finite():score+=3.
 		for partner in sim.foes:
 			if partner.uid==f.uid or partner.hp<=0.:continue
 			score-=maxf(0.,3.4-point.distance_to(partner.pos))

@@ -5,6 +5,15 @@ const INK=Color("121612ce")
 const RED=Color("ff6657")
 const DIM=Color("9d9b8f")
 
+# While the camera travels from the helm to the gun, the target is off
+# centre. Track the actual point of impact for that half second.
+static func _reticle(g,ui,mid:Vector2)->Vector2:
+	if g._cam and g.view and g.view._station and g.view._station._blend<1.:
+		var impact:Vector3=g.cannon._trace().at
+		if not g._cam.is_position_behind(impact):
+			return ui.to_local_ui(g._cam.unproject_position(impact))
+	return mid
+
 static func paint(g,ui,area:Rect2)->void:
 	var touch:bool=ui.mobile and not ui.pad
 	var c=g.cannon
@@ -31,19 +40,20 @@ static func paint(g,ui,area:Rect2)->void:
 		if c.cd>.001:ui.mono("%.1fs"%c.cd,pos.x+180.,pos.y+24.,18,DIM,1)
 		else:ui.mono("RKT",pos.x+180.,pos.y+24.,15,PINE,1)
 		ui.progress(pos+Vector2(14.,48.),168.,1.-c.cd/c.REARM,PINE,3.)
+		var mark:=_reticle(g,ui,mid)
 		var gap:=13. if c.rocket else 7.
 		var colored:=PINE if c.rocket and c.cd>0. else BONE
 		for j in 4:
 			var n:=Vector2.from_angle(j*PI*.5)
-			var a:=mid+n*gap
+			var a:=mark+n*gap
 			var b:=a+n*(12. if c.rocket else 7.)
 			ui.draw_line(a,b,INK,3.5)
 			ui.draw_line(a,b,colored,1.46)
 			if c.hit>0.:
 				var d:=n.rotated(.7854)
-				ui.draw_line(mid+d*8.,mid+d*16.,RED if c.kill>0. else BONE,2.)
-		ui.dot(mid.x,mid.y,1.87,BONE)
-		if c.rocket:ui.stroke(mid.x,mid.y,gap+6.,Color(colored,.56),1.1)
+				ui.draw_line(mark+d*8.,mark+d*16.,RED if c.kill>0. else BONE,2.)
+		ui.dot(mark.x,mark.y,1.87,BONE)
+		if c.rocket:ui.stroke(mark.x,mark.y,gap+6.,Color(colored,.56),1.1)
 		if g._cam:
 			for u in c.units:
 				if not u.on or u.hp<=0. or u.s<g.course+2. or u.s-g.course>82.:continue

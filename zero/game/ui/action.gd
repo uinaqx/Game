@@ -1,7 +1,7 @@
 extends "res://ui/menu.gd"
 const TOOLS={"attack":"攻击","heavy":"重击","guard":"格挡","dodge":"闪避","special":"特殊","ultimate":"终结","switch":"切换","target":"目标","aim":"瞄准","reload":"换弹","sprint":"冲刺","jump":"跳跃","center":"回正","shoulder":"换肩"}
 const BADGES={"attack":"attack","heavy":"heavy","guard":"guard","dodge":"dodge","special":"skill","ultimate":"ultimate","switch":"switch","target":"target","aim":"aim","reload":"reload","sprint":"run","jump":"jump","center":"target","shoulder":"user"}
-const KMAP={"attack":"J","heavy":"K","guard":"V","dodge":"空格","special":"E","ultimate":"Q","switch":"X","target":"T","aim":"RMB","reload":"R","sprint":"Shift","jump":"空格","center":"Home","shoulder":"C"}
+const KMAP={"attack":"J","heavy":"K","guard":"L","dodge":"空格","special":"E","ultimate":"Q","switch":"X","target":"T","aim":"RMB","reload":"R","sprint":"Shift","jump":"空格","center":"Home","shoulder":"C"}
 const PMAP={"attack":"RB","heavy":"X","guard":"LB","dodge":"B","special":"Y","ultimate":"↑","switch":"←","target":"→","aim":"LT","reload":"A","sprint":"RB","jump":"A","center":"RS","shoulder":"LS"}
 
 const Sights=preload("res://ui/sights.gd")
@@ -514,18 +514,18 @@ func _fight_touch(sim,training_range:=false)->void:
 		var active:bool=sim.wall.active()
 		_action_button("cover",x-186.,y-272.,71.,MOSS if active else WHITE,1.,"松开" if active else "贴靠","guard")
 	if p.gun!="":
-		_action_button("switch",x-30.,y-204.,74.)
+		_action_button("switch",x-30.,y-200.,74.)
 		if gun:
 			var loading:bool=p.reload>0.
 			var hue:=AMBER if loading or Sights.low_ammo(p) else MOSS
 			_action_button("reload",x-209.,y-173.,73.,hue,Sights.reload_fraction(p) if loading else 1.,"装填" if loading else "换弹")
-			_action_button("aim",x-25.,y-290.,69.)
-			_action_button("shoulder",x-107.,y-290.,69.)
+			_action_button("aim",x-25.,y-277.,69.)
+			_action_button("shoulder",x-107.,y-277.,69.)
 	if g.fight.get("is_operation")==true:
-		_action_button("command",w-138.,217. if tall else 111.,72.,MOSS,1.,"指令","signal")
+		_action_button("command",w-138. if tall else w-437. if sim.loadout.is_empty() else w-286.,217. if tall else 108.,72.,MOSS,1.,"指令","signal")
 		if sim.get("smoke")!=null:
 			var t:float=sim.smoke.cooldown[0]
-			_action_button("smoke",w-221.,217. if tall else 111.,70.,MOSS,1.-t/sim.smoke.RECHARGE,"烟幕" if t<=.0 else "%ds"%ceili(t),"gear")
+			_action_button("smoke",w-221. if tall else w-517. if sim.loadout.is_empty() else w-367.,217. if tall else 108.,70.,MOSS,1.-t/sim.smoke.RECHARGE,"烟幕" if t<=.0 else "%ds"%ceili(t),"gear")
 	if g.fight.infiltrating and (not sim.alert or sim._searching):return
 	if training_range and sim.remaining>0:
 		_action_button("center",w-56.,111. if not tall else 217.,66.)
@@ -539,9 +539,9 @@ func _fight_hint(sim)->void:
 	var text:String=""
 	var tint:=WHITE
 	if g.first_tip=="刀":
-		text="按住攻击连斩    金光格挡    红光闪避" if touch else ("RB 连斩   LB 格挡   B 闪避" if pad else "按住左键连斩    V 弹反    空格闪避    Shift 疾跑")
+		text="按住攻击连斩    金光格挡    红光闪避" if touch else ("RB 连斩   LB 格挡   B 闪避" if pad else "按住左键连斩    右键弹反    空格闪避    Shift 疾跑")
 	elif g.first_tip=="枪":
-		text="点切换后选武器    拖动开火键瞄准" if touch else ("RT 开火    LT 瞄准    十字左换武器" if pad else "1 刀    2 消音手枪    3、4 主武器    R 换弹")
+		text="点右侧图标换枪    拖动开火键瞄准" if touch else ("RT 开火    LT 瞄准    十字左换武器" if pad else "3、4 主武器    2 消音手枪    V 切刀    R 换弹")
 	if text=="":return
 	var x:=w*.5
 	var y:=h-144.
@@ -608,7 +608,7 @@ func _field_words()->void:
 	var alpha:=minf(smoothstep(.0,.15,g.line_span-g.line_left),smoothstep(.0,.32,g.line_left))
 	var message:String=g.field_line
 	var touch:=mobile and not pad
-	var span:=w-(380. if tall and touch else 108. if tall else 590. if touch else 384.)
+	var span:=w-(380. if tall and touch else 108. if tall else 590. if touch else 530.)
 	var center:=Vector2(w*.5,h-103.)
 	if g.mode=="fight" and g.fight.get("is_operation")==true and g.get("duo")!=null and g.duo.active:center.y=h-41.
 	if touch:
@@ -674,16 +674,8 @@ func _fight()->void:
 	elif not training_range and sim.counter>0.:
 		progress(Vector2(23.,103.),212.,sim.counter/1.08,MOSS,2.)
 	if training_range or lesson:sim.draw_hud(self)
-	if lesson and sim.lesson==7 and mobile and not pad:
-		var cx:float=(w-265.)*.5 if tall else (w-82.)*.5
-		var cy:float=h-36. if tall else h-174.
-		var r:=Rect2(cx-102.,cy-29.,204.,58.)
-		var active:=zone("take_drop",r)
-		_shade_at(r,.74)
-		_glyph("ammo",cx-74.,cy,24.,MOSS)
-		txt("长按拾取",cx+18.,cy,21,MOSS if active else WHITE,0,142.,2)
 	if g.fight.infiltrating:_inspection(sim)
-	if (sim.index==4 or g.fight.get("is_operation")==true) and not g.fight.infiltrating and g.prompt()!="":
+	if not g.fight.infiltrating and (sim.index==4 or g.fight.get("is_operation")==true or sim.get("approaching")==true or g.fight.get("approach_deck")!=null) and g.prompt()!="":
 		_interact_button()
 	for item in zones:_panels.append(item[1])
 	if not (training_range or lesson) and sim.index>0:_wall_state(sim)
@@ -813,7 +805,7 @@ func _inspection(sim)->void:
 			draw_arc(center,66.,theta-span,theta+span,24,shade,2.4,true)
 	if not touch and (not sim.alert or sim._searching):
 		var cy:=h-54.
-		var cx:=w-55.
+		var cx:=w-339. if not tall else w-55.
 		_glyph("sound",cx,cy,26.,MOSS if sim.case_timer<=0. else TEXT)
 		if sim.case_timer>.0:arc(cx,cy,19.,1.-sim.case_timer/sim.CASING_COOLDOWN,MOSS,2.)
 		elif g.guide_timer>.0:txt("十字下" if pad else "G",cx-21.,cy,16,TEXT,1,60.,3)
@@ -840,7 +832,7 @@ func _inspection(sim)->void:
 	if sim.blocked_drag>.0:
 		txt("换一侧拖动",w*.5,h-148.,17,WHITE,0,190.,4)
 	if ready:_interact_button()
-	elif not sim.alert and (sim.flash_key>0. or g.guide_timer>0. and sim.power<0):
+	elif not sim.alert and g.line_left<=.0 and (sim.flash_key>0. or g.guide_timer>0. and sim.power<0):
 		var msg:="两侧门禁选一处，解除北门封锁"
 		var op:="Ctrl 蹲下    G 投掷弹壳    F 交互"
 		if pad:op="按右摇杆蹲下    十字下投掷    A 交互"
@@ -928,7 +920,7 @@ func _transit()->void:
 		line(34.,39.,54.,39.,tint,2.4)
 		txt(title,66.,39.,21,Color(WHITE,alpha),-1,244.,2)
 	if p.has_method("at_panel") and p.at_panel():_interact_button()
-	elif gap<8. or (p.medical and p.open) or p.ready_at():_walk_marker(marker+Vector3.UP*(1.47 if not p.open else .68),gap)
+	elif gap<8. or (p.medical and p.open) or p.ready_at():_walk_marker(p.to_global(marker)+Vector3.UP*(1.47 if not p.open else .68),gap)
 
 func _door()->void:
 	_panels.clear()

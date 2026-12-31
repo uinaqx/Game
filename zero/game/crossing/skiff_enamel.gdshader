@@ -8,6 +8,7 @@ uniform int quality;
 uniform sampler2D grit : filter_linear_mipmap, repeat_enable;
 uniform sampler2D print_tex : filter_linear_mipmap, repeat_disable;
 uniform mat4 deck;
+uniform vec4 muzzle;
 uniform vec4 drive; // clock, motor phase, depth in lock, economy
 varying vec3 wp;
 varying vec3 local;
@@ -123,6 +124,14 @@ void fragment(){
 			base*=1.+.141*(flake.y-.5);
 			base+=sky*polish*.114*smoothstep(.713,.876,flake.x);
 		}
+	}
+	if(quality>0 && muzzle.w>.0){
+		// The bow flashes across the windscreen on the way into the turret.
+		vec3 toward=muzzle.xyz-wp;
+		float d2=dot(toward,toward);
+		float incidence=max(.0,dot(n,toward)*inversesqrt(.01+d2));
+		float sheen=.16+.61*incidence+.34*fres*polish;
+		base+=vec3(1.,.543,.23)*muzzle.w*sheen*(pigment+.172)/(.46+.27*d2);
 	}
 	float peak=max(max(base.r,base.g),base.b);
 	base/=1.+max(.0,peak-.52)*.78;

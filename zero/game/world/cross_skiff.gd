@@ -37,7 +37,7 @@ func build(link:int,tier:int,alerted:bool,path:Array[Vector3],w:float)->void:
 	_hauler(ISLANDS[1])
 	_signal_post()
 	_lifesaving_station()
-	_basin()
+	if not joined:_basin()
 
 # Half-spans, for thin paint and facing plates on the large welded parts.
 func _sheet(p:Vector3,u:Vector3,v:Vector3,tone:Color,finish_mode:float=.27,light:float=.0)->void:

@@ -10,8 +10,9 @@ void flex(inout vec3 point, inout vec3 normal, vec3 pivot, float angle) {
 }
 
 void vertex() {
-	float phase = INSTANCE_CUSTOM.x * 6.2831853;
-	float pace = INSTANCE_CUSTOM.y;
+	float phase = fract(INSTANCE_CUSTOM.x) * 6.2831853;
+	float pace = max(0.,INSTANCE_CUSTOM.y);
+	float fallen = max(0.,-INSTANCE_CUSTOM.y);
 	float low = INSTANCE_CUSTOM.z;
 	float lift = INSTANCE_CUSTOM.w;
 	float shift = sin(phase);
@@ -37,7 +38,22 @@ void vertex() {
 			VERTEX.y -= depth;
 		}
 	} else {
-		if (part==1) flex(VERTEX,NORMAL,vec3(.0,1.36,-.16),lift-.35*pace);
+		if (part==1 || part>=9) {
+			if (part>=9) {
+				// Full-length muzzle positions mirror op_sight.gd. Keep
+				// the sight aligned when exchanging the detail model.
+				float family = floor(INSTANCE_CUSTOM.x);
+				float scale = (family==1.) ? .654 : ((family==2.) ? 1.255 : 1.);
+				VERTEX.z = min(VERTEX.z+.415,0.)*scale + max(VERTEX.z,-.415);
+				if (part==10 && family==2.) {
+					VERTEX.x = .145+(VERTEX.x-.145)*2.1;
+					VERTEX.y -= .025;
+				}
+				VERTEX.x += .272*fallen;
+			}
+			flex(VERTEX,NORMAL,vec3(.0,1.36,-.16),lift-.35*pace);
+			VERTEX.z += .21*fallen;
+		}
 		flex(VERTEX,NORMAL,vec3(.0,.92,.0),-.123*pace-.068*low);
 		VERTEX.y -= depth;
 		VERTEX.x += .035*shift*pace;

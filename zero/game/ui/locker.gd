@@ -123,6 +123,7 @@ func _step_ground(g,p2:bool,dt:float)->void:
 	_meter[i]=float(state.get("progress",.0))
 	if state.get("done",false):
 		_tip[i]=str(state.get("msg",""))
+		if _tip[i].ends_with("选要换下的枪"):_tip[i]="先切到要换下的主武器"
 		_expires[i]=g.clock+1.35
 		_stop(g,p2)
 
@@ -302,14 +303,15 @@ func _row(ui,rect:Rect2,n:int)->void:
 		ui.blend(rect,Color(H.WHITE,.118 if active else .054),Color(H.WHITE,.0),false)
 		ui.line(at.x,at.y+4.,at.x,end.y-4.,H.VERMILION if active else H.MOSS,3.)
 	ui.line(at.x,end.y,end.x,end.y,H.RULE)
-	ui.mono("0%d"%(1+n),at.x+16.,y,15,H.MOSS)
+	if first:ui.mono("0%d"%(1+n),at.x+16.,y,15,H.MOSS)
 	var gw:=minf(rect.size.x*.25,139.)
-	var glyph:=Vector2(at.x+51.+gw*.5,y+3.)
+	var margin:=51. if first else 23.
+	var glyph:=Vector2(at.x+margin+gw*.5,y+3.)
 	ui._arms.glyph(ui,hand,glyph+Vector2(2.,2.),gw,Color(H.DARK,.76))
 	ui._arms.glyph(ui,hand,glyph,gw,ink)
-	var x:=at.x+gw+74.
+	var x:=at.x+margin+gw+23.
 	var span:=end.x-x-78.
-	ui.txt(H.WEAPONS[hand],x,y-13.,21,ink,-1,span,1)
+	ui.txt(ui._arms.gun_name(hand),x,y-13.,21,ink,-1,span,1)
 	var rounds:int=Arsenal.MAG_SIZE[hand]
 	var desc:String="%d 发   /   %d m   /   %s"%[rounds,Arsenal.GUNS[hand].reach,LABEL[hand]]
 	ui.txt(desc,x,y+14.,16,H.TEXT,-1,span,0,true)
@@ -323,11 +325,7 @@ func _row(ui,rect:Rect2,n:int)->void:
 func _slot(ui,rect:Rect2,n:int)->void:
 	var y:=rect.get_center().y
 	var x:=rect.position.x
-	var hand:String=pair[n] if first and n<pair.size() else "" if first else _slots(ui.g)[2+n]
-	var held:bool=false
-	if not first:
-		var sim=_sim(ui.g)
-		held=(sim.ally.hand if second else sim.player.hand)==hand
+	var hand:String=pair[n] if n<pair.size() else ""
 	ui.mono("%d"%(n+3),x+14.,y,22,H.MOSS,0)
 	ui.line(x+37.,y-11.,x+37.,y+11.,H.RULE)
 	var col:=H.WHITE if hand!="" else H.QUIET
@@ -337,10 +335,9 @@ func _slot(ui,rect:Rect2,n:int)->void:
 		for j in 5:
 			var pos:=x+54.+gw*.2*j
 			ui.line(pos,y,pos+gw*.106,y,H.RULE,2.)
-	var name:String="待选择" if hand=="" else H.WEAPONS[hand]
+	var name:String="待选择" if hand=="" else ui._arms.gun_name(hand)
 	var px:=x+gw+67.
 	ui.txt(name,px,y,18,col,-1,rect.end.x-px-5.)
-	if held:ui.line(x,y+21.,rect.end.x-12.,y+21.,H.VERMILION,2.)
 
 func _button(ui,id:String,label:String,r:Rect2,primary:bool)->void:
 	var lit:bool=ui.zone(id,r,primary) or (ui.selected=="" and id==focus)
@@ -352,6 +349,27 @@ func _button(ui,id:String,label:String,r:Rect2,primary:bool)->void:
 	else:
 		ui.txt(label,at.x,at.y,18,H.WHITE if lit else H.TEXT,0,r.size.x-9.)
 		if lit:ui.line(r.position.x+8.,r.end.y-4.,r.end.x-8.,r.end.y-4.,H.VERMILION,2.)
+
+func _supply(ui,box:Rect2,only_ammo:bool,key:String)->void:
+	# Use the same top-to-bottom comparison as a drop in the field.
+	# A second visit (or a gun we already own) can only refill.
+	var hand:String=choices[index]
+	var width:=box.size.x
+	var center:=box.get_center()
+	var h:=minf(171.,box.size.y-60.)
+	var y:=center.y-21.
+	var note:=""
+	if only_ammo:
+		ui._arms.emblem(ui,hand,Vector2(center.x,y-16.),minf(158.,width*.48),H.WHITE)
+		ui.txt(ui._arms.gun_name(hand),center.x,y+30.,21,H.WHITE,0,width,2)
+		if _stock_spent:note="这里已经换过枪了，还能补充弹药。"
+		elif _carry not in Kit.PRIMARY:note="先离开武器仓，切到要换下的主武器。"
+		else:note="这把枪已经带着了，可以补满弹药。"
+	else:
+		ui._arms.comparison(ui,Rect2(box.position.x,y-h*.5,width,h),hand,_carry,_holding,key)
+		note="换下的枪留在这里。"
+	if _message!="":note=_message
+	ui.txt(note,center.x,y+h*.5+29.,17,H.AMBER if _message!="" else H.TEXT,0,width,1,true)
 
 func paint(ui)->void:
 	var g=ui.g
@@ -365,14 +383,13 @@ func paint(ui)->void:
 	var right:=left+width
 	var bottom:=top+height
 	ui._curtain(false)
-	var tag:="01    /    LOADOUT" if first else ("P2" if second else "P1")+"    /    SUPPLY"
+	var tag:="LOADOUT" if first else "SUPPLY"
 	ui.line(left,top+6.,left+21.,top+6.,H.VERMILION,3.)
 	ui.mono(tag,left+34.,top+6.,15,H.MOSS)
 	ui.txt("选两把主武器" if first else ("邵宁" if second else "周恪")+"的武器仓",left,top+53.,32 if tall else 36,H.WHITE,-1,width-102.)
 	ui.ring_icon("back","close",right-22.,top+33.,60.)
 	var base:=top+103.
 	var list_px:=width if tall else width*.55
-	var extra:=14. if first else 40.
 	var step:=minf(92. if tall else 97.,(height-(393. if tall else 103.))/5.)
 	var list_start:=base if first else base+step*.5
 	var line_height:=step if first else step*1.32
@@ -381,36 +398,33 @@ func paint(ui)->void:
 		_row(ui,Rect2(left,list_start+i*line_height,list_px,line_height),i)
 	var x:=left if tall else left+list_px+minf(66.,width*.06)
 	var info_w:=right-x
-	var y:=base+5.*step+extra if tall else base
+	var y:=base+5.*step+14. if tall else base
 	if not tall:ui.line(x,y,right,y,H.RULE)
+	var control:="A" if pad else "" if touch else "F"
+	var supply:=_supply_only(g)
 	if not first:
 		var y_extra:=list_start+line_height*choices.size()+31.
 		ui.txt("每人只能换一把，弹药可单独补满。",left,y_extra,17,H.TEXT,-1,list_px,1,true)
-		ui.txt("换下的枪留在这里。",left,y_extra+28.,17,H.TEXT,-1,list_px,1,true)
-	if not tall:
-		ui.mono("03   +   04",x,y+28.,16,H.MOSS)
-		ui.txt("携行中" if not first else "按选择顺序装入",right,y+28.,17,H.TEXT,1,info_w*.58)
-		y+=59.
-	var row_h:=56. if tall else 64.
-	for i in 2:
-		_slot(ui,Rect2(x+(info_w*.5*i if tall else 0.),y+(row_h*i if not tall else 0.),info_w*.5 if tall else info_w,row_h),i)
-	y+=row_h*(1. if tall else 2.)
-	ui.line(x,y,right,y,H.RULE)
-	ui.icon("lock",x+9.,y+26.,17.,H.MOSS)
-	ui.txt("1  战术刀     2  消音手枪",x+28.,y+26.,17,H.TEXT,-1,info_w-110.)
-	ui.txt("常备",right,y+26.,16,H.MOSS,1)
-	var control:="A" if pad else "" if touch else "F"
-	var supply:=_supply_only(g)
-	var note:="离开后，只能用路上找到的枪替换。"
-	if not first:
-		note=str(g.drops.describe(second,index))
-		if not _stock_spent and _carry not in Kit.PRIMARY:
-			note="先离开武器仓，切到要换下的主武器。"
-	elif pair.size()==1:note="还差一把主武器"
-	elif pair.size()==2:note="确认后，途中只能靠缴获或武器仓换枪。"
-	if _message!="":note=_message
-	var y_note:=y+(62. if tall else 79.)
-	ui.vert(note,x,y_note,info_w,19,25.,H.AMBER if _message!="" else H.WHITE,2)
+		if tall:y=y_extra+19.
+		_supply(ui,Rect2(x,y,info_w,bottom-y-105.),supply,control)
+	else:
+		if not tall:
+			ui.txt("携行装备",x,y+28.,17,H.MOSS)
+			ui.txt("按选择顺序装入",right,y+28.,17,H.TEXT,1,info_w*.58)
+			y+=59.
+		var row_h:=56. if tall else 64.
+		for i in 2:
+			_slot(ui,Rect2(x+(info_w*.5*i if tall else 0.),y+(row_h*i if not tall else 0.),info_w*.5 if tall else info_w,row_h),i)
+		y+=row_h*(1. if tall else 2.)
+		ui.line(x,y,right,y,H.RULE)
+		ui.icon("lock",x+9.,y+26.,17.,H.MOSS)
+		ui.txt("战术刀    消音手枪" if pad or touch else "V  战术刀     2  消音手枪",x+28.,y+26.,17,H.TEXT,-1,info_w-110.)
+		ui.txt("常备",right,y+26.,16,H.MOSS,1)
+		var note:="离开后，只能用路上找到的枪替换。"
+		if pair.size()==1:note="还差一把主武器"
+		elif pair.size()==2:note="确认后，途中只能靠缴获或武器仓换枪。"
+		if _message!="":note=_message
+		ui.vert(note,x,y+(62. if tall else 79.),info_w,19,25.,H.AMBER if _message!="" else H.WHITE,2)
 	var keyline:=""
 	if first:keyline="十字键选择    A 确认    B 撤回" if pad else "再点一次即可放回" if touch else "方向键选择    Enter 确认    Esc 撤回"
 	elif supply:keyline="点按补满弹药" if touch else "左右选择    "+control+" 补弹    "+("B" if pad else "Esc")+" 返回"
@@ -435,36 +449,46 @@ func paint_pickup(ui,p2:=false,duo:=false)->void:
 	var item:=_near(g,p2)
 	if item.is_empty() and (not msg or _task(g,p2)):return
 	var touch:bool=ui.mobile and not ui.pad
-	var button:="A" if p2 or ui.pad else "F"
-	var note:String=_tip[i] if msg else str(g.drops.describe(p2))
-	var swap:bool=not item.is_empty() and not item.host and (not msg or _held[i]!=NONE)
-	if not msg and not item.host and note.find("长按")<0 and not note.begins_with("按 "):note="长按  "+note
-	if swap and item.get("ammo",-1)>=0:note+="   ·   %d 发"%item.ammo
-	if touch or ui.pad:
-		note=note.replace("按 3 或 4 选要换下的枪","先切到要换下的主武器")
-	var x:float=ui.w*.5
-	var y:float=ui.h-171.
-	var max_w:float=ui.w-96.
-	if duo:y=ui.h*.738
-	elif touch:
-		if ui.tall:
-			x=(ui.w-265.)*.5
-			max_w=ui.w-291.
-			y=ui.h-36.
-		else:
-			x=(ui.w-82.)*.5
-			max_w=ui.w-610.
-			y=ui.h-174.
-	var width:=minf(max_w,maxf(176.,ui.measure(note,18)+64.))
-	var r:=Rect2(x-width*.5,y-29.,width,58.)
-	if ui._optic_box.intersects(r):r.position.y=ui._optic_box.position.y-67.
-	if not item.is_empty() and not duo:ui.zone("take_drop",r)
-	ui._shade_at(r,.73)
-	var mid:=r.get_center()
-	var xx:=r.position.x+20.
+	var key:="A" if p2 or ui.pad else "" if touch else "F"
+	var note:String=_tip[i] if msg else ""
+	var gun:=""
+	var can_hold:=false
 	if not msg:
-		ui.stroke(xx,mid.y,15.,Color(H.WHITE,.65),1.7)
-		if _meter[i]>.0:ui.arc(xx,mid.y,17.,_meter[i],H.VERMILION,3.)
-		if touch:ui.icon("ammo",xx,mid.y,19.,H.WHITE)
-		else:ui.mono(button,xx,mid.y,17,H.WHITE,0)
-	ui.txt(note,mid.x+(.0 if msg else 16.),mid.y,18,H.WHITE,0,width-53.,3)
+		if item.host:
+			note="武器仓  ·  补弹" if item.used else "武器仓  ·  补弹与换枪"
+		else:
+			gun=item.hand
+			var sim=_sim(g)
+			var current:String=sim.ally.hand if p2 else sim.player.hand
+			if current not in Kit.PRIMARY:note="先切到主武器"
+			elif gun not in Kit.slots(sim,p2):
+				ui._arms.exchange(ui,gun,current,_meter[i],true,duo,p2)
+				return
+			elif item.ammo<=0:note="空弹匣"
+			else:
+				note="长按补充弹药"
+				can_hold=true
+	var r:Rect2=ui._arms.pickup_rect(ui,false,duo)
+	if not item.is_empty() and not duo:ui.zone("take_drop",r)
+	ui._panels.append(r)
+	ui._shade_at(r.grow(9.),.72)
+	var mid:=r.get_center()
+	var scale:=r.size.x/226.
+	var left:=r.position.x+12.*scale
+	var right:=r.end.x-12.*scale
+	if msg:
+		ui.txt(note,mid.x,mid.y,18,H.WHITE,0,right-left,3)
+		return
+	if item.host or can_hold:
+		ui.stroke(left+12.,mid.y,13.,Color(H.WHITE,.72),1.7)
+		if _meter[i]>.0:ui.arc(left+12.,mid.y,16.,_meter[i],H.MOSS,3.)
+		if key=="":ui.icon("ammo",left+12.,mid.y,18.,H.WHITE)
+		else:ui.mono(key,left+12.,mid.y,16,H.WHITE,0)
+		left+=36.
+	if item.host:
+		ui.txt(note,left,mid.y,18,H.WHITE,-1,right-left,3)
+	else:
+		ui._arms.emblem(ui,gun,Vector2(left+34.*scale,mid.y),68.*scale,H.MOSS)
+		left+=80.*scale
+		ui.txt(ui._arms.gun_name(gun),left,mid.y-11.,18,H.WHITE,-1,right-left,3)
+		ui.txt(note,left,mid.y+11.,16,H.TEXT,-1,right-left,2)

@@ -1,9 +1,10 @@
-"""Validate subtitle-only playback, or prepare the creator's own local recordings.
+"""Validate shipping dialogue or prepare the creator's own local recordings.
 
   python pipeline/articulation.py --check
   python pipeline/articulation.py --recordings /path/to/lines
+  python pipeline/voice_import.py /path/to/零点二秒1.9.1_百炼配音.zip
 
-Name each take v<uid>.wav or v<uid>.ogg using the recording sheet. Add a
+Use v<uid>.wav or v<uid>.ogg for a manual override of a single known line. Add a
 single line or a folder at once. Supply finished audio, with any intended
 radio effect already mixed. This importer never records, synthesizes, time-
 stretches or uploads a voice. Only the named lines are replaced. --check
@@ -51,6 +52,32 @@ def manifest(route):
                 raise ValueError(f'{key} 缺少台词或有效时长')
             cues[key]=Cue(row['who'],row['text'],room,
                           page.get('kind')=='shot' and not row['channel'] and row['role']!='gate')
+    return cues
+
+
+def game_manifest(route=None):
+    """All independent voice slots. Keep manifest() for the film-only worksheet."""
+    if route is None:
+        route=encoded(GAME/'story'/'route.json')
+    cues=manifest(route)
+    lines=encoded(GAME/'story'/'lines18.json')
+    lines.update(encoded(GAME/'story'/'coast_lines.json'))
+    lines.update(encoded(GAME/'story'/'comic_lines.json'))
+    for uid,row in lines.items():
+        if uid in ('A019','silence','tape0'):continue
+        if not re.fullmatch(r'[a-zA-Z0-9_-]+',uid):
+            raise ValueError(f'无效的台词编号 {uid!r}')
+        if uid in cues:
+            if (row['who'],row['text'])!=(cues[uid].speaker,cues[uid].text):
+                raise ValueError(f'{uid} 过场与剧本不一致')
+            continue
+        cues[uid]=Cue(row['who'],row['text'],row['seconds'],False)
+    # One take is also used in a street recording with a shorter window.
+    tape=lines['tape0']
+    raw=cues['rec_raw0']
+    if (tape['who'],tape['text'])!=(raw.speaker,raw.text):
+        raise ValueError('录音机回放与档案中的原录音不匹配')
+    cues['rec_raw0']=Cue(raw.speaker,raw.text,min(raw.allocated,tape['seconds']),raw.visible)
     return cues
 
 
@@ -151,8 +178,7 @@ def add_takes(cues,folder,source,index,motion,files):
         tasks[key]=path
     if not tasks:raise ValueError('目录中未找到台本对应的 WAV 或 Ogg 文件')
     # Make every conversion and validate the resulting full set before
-    # replacing even one input. No speech takes or metadata are bundled by
-    # default. Running --check alone never creates or modifies a game asset.
+    # replacing even one input. Running --check never changes a game asset.
     with tempfile.TemporaryDirectory(dir=folder.parent.parent,prefix='.voice-edit-') as tmp:
         tmp=Path(tmp)
         for key,path in tasks.items():
@@ -188,13 +214,13 @@ def main():
     group.add_argument('--check',action='store_true',help='核对录音与剧本，不修改游戏文件')
     group.add_argument('--subtitle-only',action='store_true',help='确认发布版只含字幕')
     opt=parser.parse_args()
-    cues=manifest(encoded(GAME/'story'/'route.json'))
+    cues=game_manifest()
     folder=GAME/'voice'
     index=encoded(folder/'index.json')
     motion=encoded(folder/'articulation.json')
     files={}
     for f in folder.glob('*.ogg'):
-        if not re.fullmatch(r'v[0-9a-zA-Z_]+',f.stem):
+        if not re.fullmatch(r'v[0-9a-zA-Z_-]+',f.stem):
             raise ValueError(f'录音目录中有未知文件 {f.name}')
         files[f.stem[1:]]=f
     if opt.recordings:add_takes(cues,folder,opt.recordings,index,motion,files)

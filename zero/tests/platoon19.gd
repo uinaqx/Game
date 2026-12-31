@@ -26,6 +26,10 @@ class Field:
 		f.standby=false
 		f.post=at
 		f.sector_id=0
+		f.aim_section=-1
+		f.reconsider=.0
+		f.aim_ally=false
+		Tactics.Move.prepare(self,f)
 		return f
 
 var checks:=0
@@ -112,12 +116,17 @@ func crossfire(s:Field,p:Platoon)->void:
 	var protected:=true
 	for j in 1080:
 		s.elapsed+=DT
+		s.alert_gap=maxf(.0,s.alert_gap-DT)
+		p.march.begin_tick(s,p.troops)
 		for f in s.foes:
+			if f.hp<=.0:continue
 			var warning:bool=f.warning!=""
-			if p.request(s,f,DT):
-				draws+=1
-				if f.standby or warning:protected=false
-			else:s.defence.tick(s,f,DT)
+			var prior:int=f.aim_section
+			s.defence.tick(s,f,DT)
+			if f.aim_section>=0 and f.warning!="":
+				if not warning:draws+=1
+				if f.standby or (warning and f.aim_section!=prior):protected=false
+		p.march.guard_line(s)
 		p.tick(s,DT)
 		for a in p.troops:
 			if a.pressure>.0:suppressed=true
@@ -125,7 +134,7 @@ func crossfire(s:Field,p:Platoon)->void:
 	check(p.fire.shots>10 and p.fire.replies>0 and suppressed,"Two-way fire, incoming pressure")
 	check(s.stats.support_damage>.0 and s.stats.damage==.0 and s.stats.shot==0,"Independent support damage")
 	check(reserve.hp==reserve.max_hp,"No damage to pending defender")
-	for f in s.foes:check(f.hp>f.max_hp*.85,"Squad cap for %s"%f.uid)
+	check(p.fire.kills>0 and p.fire.kills==s.stats.support_kills,"Real squad kills")
 	print("Site ",s.index," shots ",p.fire.shots,", replies ",p.fire.replies,", casualties ",p.fire.wounds)
 
 func rebuild(s:Field,p:Platoon)->void:
@@ -145,28 +154,37 @@ func rebuild(s:Field,p:Platoon)->void:
 		check(view._rigs.size()>0 and view._rigs.size()<=View.LIMITS[q],"Detail budget")
 		check(view._column.visible_instance_count>0 and view._contact.visible,"Distant batch and foot contacts")
 		check(p.clock==clock,"Rendering never advances the platoon")
+		for slot in view._rigs:
+			check(p.troops[slot].hand==view._rigs[slot].loadout,"Rendered and simulated weapon agree")
 	view.free()
 	camera.free()
 
 func casualties(s:Field,p:Platoon)->void:
 	s.foes.clear()
+	p.setup(s)
+	var fallen:=p.troops[0]
+	p.incoming(s,fallen,fallen.pos+Vector3.FORWARD*6.,fallen.pos+Vector3.UP,200.)
+	for j in 640:p.tick(s,DT)
+	check(fallen.hp==.0 and fallen.down and fallen.action=="death" and fallen.vel==Vector3.ZERO,"No casualty resurrection")
 	for help in [true,false]:
 		p.setup(s)
 		var a:=p.troops[4]
-		a.hp=.0
+		a.hp=17.
 		a.amount=.0
 		if not help:
-			for b in p.troops:b.hp=.0
+			for b in p.troops:
+				if b.uid!=a.uid:b.hp=.0
 		var contact:=false
 		for j in (240 if help else 420):
 			p.tick(s,DT)
 			if a.aid>.0 and a.medic>=0 and a.pos.distance_to(p.troops[a.medic].pos)<1.12:contact=true
-		check(a.hp>.0 and contact==help,"Buddy aid or independent bandage")
+		check(a.hp==(38. if help else 26.) and contact==help,"Buddy aid or independent bandage")
 
 func obstruction(s:Field,p:Platoon)->void:
 	p.setup(s)
 	var a:=p.troops[0]
 	var target:=s.foes[0]
+	target.hp=target.max_hp
 	var tested:=false
 	for r in s.space.high:
 		if r.size.x>5.:continue
@@ -183,10 +201,10 @@ func obstruction(s:Field,p:Platoon)->void:
 	target.pos=Vector3(3.,.0,2.)
 	s.player.pos=Vector3(0.,.0,2.)
 	s.ally.pos=Vector3(1.,.0,5.)
-	var first:=p.fire._trace(s,s.foes,a,target,false)
+	var first:=p.fire._trace(s,s.foes,a,target)
 	check(first.is_empty(),"Do not fire through either operator")
 	s.player.pos=s.layout.spawn
 	s.smoke.clouds.append({"center":Vector3(.0,1.35,2.),"radius":3.,"height":1.7,"density":1.,"flight":false})
-	check(p.fire._trace(s,s.foes,a,target,false).is_empty(),"Smoke obscures the squad's sightline")
+	check(p.fire._trace(s,s.foes,a,target).is_empty(),"Smoke obscures the squad's sightline")
 	s.smoke.clouds.clear()
-	check(not p.fire._trace(s,s.foes,a,target,false).is_empty(),"Restored line after smoke")
+	check(not p.fire._trace(s,s.foes,a,target).is_empty(),"Restored line after smoke")

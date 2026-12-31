@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="零点二秒"
-config/version="1.9.1"
+config/version="2.0.0"
 config/description="先听见的，是打火机的声音。"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="zero-point-two"

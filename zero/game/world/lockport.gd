@@ -376,7 +376,9 @@ func _perimeter(layout:Dictionary)->void:
 		_strip(Vector3(s*10.073,2.882,.247),3.67)
 	k.box(Vector3(.0,8.096,-.94),Vector3(31.,1.621,2.918),STEEL,F.ENAMEL)
 	_rail(Vector3(.0,8.928,.561),30.474,1.,ZINC)
-	_rail(Vector3(.0,.0,.2),12.,1.13,STEEL)
+	if k.arrival==12:
+		for s:float in [-1.,1.]:_rail(Vector3(3.94*s,.0,.2),4.12,1.13,STEEL)
+	else:_rail(Vector3(.0,.0,.2),12.,1.13,STEEL)
 	_intake()
 	k.pop()
 	k.layer=k.structure
@@ -911,7 +913,7 @@ func _intake()->void:
 		# The sliding rail latches onto the two original steel posts.
 		k.box(Vector3(s*1.936,.746,.207),Vector3(.156,.747,.094),STEEL)
 		k.face(Vector3(s*1.936,.893,.259),X*.137,Y*.355,BRASS,F.CAUTION)
-		k.face(Vector3(s*1.034,1.132,.238),X*1.646,Y*.055,BRASS)
+		if k.arrival!=12:k.face(Vector3(s*1.034,1.132,.238),X*1.646,Y*.055,BRASS)
 		k.box(Vector3(s*1.972,.543,.244),Vector3(.287,.203,.095),TAR)
 		k.layer=k.fine
 		for i in 4:
@@ -920,6 +922,7 @@ func _intake()->void:
 			k.face(p+Z*.065,X*.192,Y*.068,ZINC)
 		k.layer=k.background
 	_bridge_tracks()
+	if k.arrival==12:return
 	k.push(Vector3(.0,.0,-11.403))
 	_boarding_bridge()
 	_sluice_hall()

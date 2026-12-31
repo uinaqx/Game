@@ -33,7 +33,6 @@ static func _label(ui,text:String,p:Vector2,color:Color,size:int=17,width:=220.)
 	ui.txt(text,x,y,size,color,0,w-8.,3)
 
 static func _targets(g,ui,mid:Vector2)->void:
-	var scale:float=ui.frame.size.y/g.field
 	var area:=Rect2(41.,101.,ui.w-82.,ui.h-209.)
 	var light:Color=DAY if not g.scanned else ID
 	var hot:bool=g.jammed() and g.thermal
@@ -45,16 +44,21 @@ static func _targets(g,ui,mid:Vector2)->void:
 			if i==0:_pin(ui,mid,p,light)
 			continue
 		if hot:continue
-		var size:=clampf(scale*2.2,15.,68.)
+		var up:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(van,2.1)+Vector3.RIGHT*2.39))
+		var size:=clampf(up.distance_to(p),14.,69.)
 		_bracket(ui,p,size,1.61*size,light)
 		var call:="07" if i==0 else "12"
 		var msg:="装甲运兵车" if i==0 and not g.scanned and g.thermal else ("待核实" if not g.scanned else call)
 		if g.scanned and p.distance_to(mid)<32.:continue
 		if not g.scanned and not g.thermal:msg="白床单" if i==0 and g.zoom>.72 else "待核实"
-		var col:=p+Vector2(size+32.,.0)
-		if msg.length()>2:col.x=p.x+size+73.
+		var col:=p+Vector2(size+26.,.0)
+		if not g.scanned:
+			col.x=p.x-(size+74.)
+			if col.x<85. or col.distance_to(ui.to_local_ui(g.flight.image(g)))<89.:col.x=p.x+size+74.
 		if col.x>ui.w-70.:col.x=p.x-size-53.
-		if col.distance_to(mid)<61.:col.y=p.y-size*1.72-19.
+		var cross:Vector2=ui.to_local_ui(g.flight.image(g))
+		if col.distance_to(cross)<59.:col.y=p.y-size*1.72-19.
+		if i==1 and p.y>ui.h*.73:continue
 		_label(ui,msg,col,light,16,145.)
 	if not g.scanned:return
 	for i in g.attackers.size():
@@ -65,7 +69,8 @@ static func _targets(g,ui,mid:Vector2)->void:
 			_pin(ui,mid,p,CAUTION if unit.kind==2 else ALERT)
 			continue
 		if hot and unit.kind!=2:continue
-		var radius:=clampf(scale*2.98,16.,66.)
+		var side:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(unit.pos)+Vector3.RIGHT*3.13))
+		var radius:=clampf(side.distance_to(p),15.,66.)
 		var tint:=CAUTION if unit.kind==2 else ALERT
 		_bracket(ui,p,radius,radius,tint)
 		if unit.kind==2:
@@ -97,8 +102,9 @@ static func _reticle(g,ui,mid:Vector2)->void:
 		var hot:bool=g.heat>.81
 		ui.draw_arc(mid,32.,.54,2.6,24,DARK,5.,true)
 		ui.draw_arc(mid,32.,.54,.54+maxf(.001,2.06*g.heat),24,ALERT if hot else color,2.56,true)
-	if g.lockout>.0:_label(ui,"机炮冷却",mid+Vector2.DOWN*68.,CAUTION,18)
-	elif g._note_time>.0:_label(ui,g._note,mid+Vector2.DOWN*68.,CAUTION,18,310.)
+	var below:=mid+Vector2.DOWN*(61. if mid.y<ui.h*.67 else -64.)
+	if g.lockout>.0:_label(ui,"机炮冷却",below,CAUTION,18)
+	elif g._note_time>.0:_label(ui,g._note,below,CAUTION,18,310.)
 
 static func paint(g,ui,frame:Rect2)->void:
 	var mid:=frame.get_center()
@@ -128,7 +134,7 @@ static func paint(g,ui,frame:Rect2)->void:
 	var status:="热成像" if g.thermal else "光学"
 	ui.mono("D04  /  "+("IR" if g.thermal else "EO"),28.,31.,17,SKY)
 	ui.txt(status,153.,31.,19,DAY,-1,90.,3)
-	ui.mono("x%.1f"%lerpf(1.,2.86,g.zoom),229.,31.,16,DAY)
+	ui.mono("x%.1f"%(82.*g.flight.portrait/g.field),229.,31.,16,DAY)
 	var message:="复核标记车辆的身份"
 	if tracking:message="掩护两辆车前往渡场" if not hot else "找到转动的天线，摧毁干扰车"
 	if g.done:message="两辆救护车已抵达渡场"
@@ -141,8 +147,9 @@ static func paint(g,ui,frame:Rect2)->void:
 		ui.mono("07" if i==0 else "12",left,y+28.*i,16,color)
 		ui.progress(Vector2(left+34.,y+i*28.),131.,hp*.01,color,3.26)
 	if g.done:return
+	var aim:Vector2=ui.to_local_ui(g.flight.image(g))
 	_targets(g,ui,mid)
-	_reticle(g,ui,mid)
+	_reticle(g,ui,aim)
 	if tracking:
 		var start:=Vector2(29.,h-64.)
 		ui.progress(start,minf(212.,w*.38),g.progress/g.FINISH,ID,3.3)
@@ -157,7 +164,11 @@ static func paint(g,ui,frame:Rect2)->void:
 	elif g._auto:hint="示范中，操作即可接手"
 	elif hot and g.thermal:hint="热成像受干扰，切换光学"
 	elif (g.stage==0 and g.t<5.) or g._hint>.0:hint="瞄准红框，用"+trigger+"点射" if not touch else "滑动瞄准红框，短按开火"
-	if hint!="":_label(ui,hint,Vector2(w*.5,138. if not small else 182.),DAY,18 if not small else 17,448.)
+	if hint!="":
+		var hint_at:=Vector2(w*.5,133. if not small else 177.)
+		if absf(aim.y-hint_at.y)<73. and absf(aim.x-hint_at.x)<262.:
+			hint_at=Vector2(202.,106.) if not small else Vector2(w*.5,h*.67)
+		_label(ui,hint,hint_at,DAY,18 if not small else 17,448.)
 	if touch:
 		ui._round("swap",w-83.,h-268.,79.,DAY,1.,"切换","eye")
 		ui._round("aim",w-201.,h-133.,88.,DAY,1.,"放大","aim")

@@ -14,5 +14,5 @@ void fragment(){
 	vec3 c=mix(tint,far,falloff*.77);
 	if(!OUTPUT_IS_SRGB)c=pow(max(c,vec3(.0)),vec3(2.2));
 	ALBEDO=c;
-	ALPHA=smoothstep(.14,.76,coat)*.833;
+	ALPHA=smoothstep(.14,.76,coat)*.76;
 }

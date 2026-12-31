@@ -12,12 +12,10 @@ const Z:=Vector3.BACK
 const F=Kit.Finish
 var _plates:Carriers
 var _gate:MeshInstance3D
-var _runway:MeshInstance3D
-var _sweep:MeshInstance3D
-var _strip:MeshInstance3D
 var _lamps_on:Array[MeshInstance3D]=[]
+var _lean_mark:MeshInstance3D
 var _swap:Node3D
-var _old:Node3D
+var _old:Dictionary={}
 var _returned:Node3D
 
 func setup(_index:int,tier:int=1)->void:
@@ -48,28 +46,22 @@ func setup(_index:int,tier:int=1)->void:
 	_gate=part("Roller",door())
 	_gate.position=Vector3(0.,0.,-37.33)
 	_gate.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	_strip=part("Footprint",projection(false))
-	_strip.position=Vector3(0.,.016,-6.28)
-	_sweep=part("DodgeProjection",projection(true))
-	_sweep.position=Vector3(0.,.023,-6.28)
 	_swap=Supply.gun("shotgun")
 	add_child(_swap)
 	_swap.position=Room.MAT+Y*.024
 	_swap.rotation.y=-.076
-	_old=Supply.gun("rifle")
-	add_child(_old)
-	_old.position=Room.MAT+Y*.024
-	_old.rotation.y=.15
+	for hand in ["rifle","smg"]:
+		var returned:=Supply.gun(hand)
+		add_child(returned)
+		returned.position=Room.MAT+Y*.024
+		returned.rotation.y=.15
+		_old[hand]=returned
 	_returned=Supply.gun("shotgun")
 	add_child(_returned)
 	_returned.rotation.x=PI*.5
 	_returned.position=Vector3(.74,1.14,-39.21)
 	_lamps()
-	var stripe:=Kit.new()
-	stripe.layer=stripe.background
-	stripe.face(Vector3(.0,.013,.5),X*.065,-Z,Builder.LAMP,F.LIT)
-	_runway=part("WhiteLine",stripe.layer.mesh())
-	_runway.position=Vector3(.0,.0,-4.)
+	_lean_mark=part("LeanStation",lean_station())
 	set_quality(quality)
 	seek(0.)
 
@@ -94,59 +86,50 @@ static func door()->ArrayMesh:
 		k.box(Vector3(s*.83,1.36,.147),Vector3(.12,.57,.13),Builder.DARK,F.ENAMEL,.019)
 	return k.layer.mesh()
 
-static func projection(mover:bool)->ArrayMesh:
+# The light on the wall and the two floor brackets point to the same
+# shoulder position. They turn off when the barrel clears the corner.
+static func lean_station()->ArrayMesh:
 	var k:=Kit.new()
 	k.layer=k.background
-	var red:="e58576"
-	if mover:
-		k.face(Vector3.ZERO,X*.093,-Z*4.41,red,F.LIT)
-		for i in 14:
-			var z:=i*.31-2.02
-			k.face(Vector3(.0,.19,z),Z*.039,Y*.37,red,F.LIT)
-			k.face(Vector3(.0,.19,z),-Z*.039,Y*.37,red,F.LIT)
-	else:
-		for s in [-1.,1.]:
-			k.face(X*(s*1.55),X*.042,-Z*4.4,red,F.LIT)
-			for i in 8:
-				k.face(Vector3(s*1.42,.002,1.95-i*.54),X*.24,-Z*.063,red,F.LIT)
-		for i in 17:k.face(Z*(2.11-i*.26),X*.031,-Z*.17,Builder.LAMP,F.LIT)
+	var pad:=Room.LEAN_MARK+Y*.019
+	var pin:=Room.LEAN_MARK+Vector3(0.,1.33,-.485)
+	for s:float in [-1.,1.]:
+		var side:=s*X
+		for end:float in [-1.,1.]:
+			var corner:=side*.34+Z*.32*end
+			k.face(pad+corner-side*.105,X*.255,-Z*.055,Builder.SIGNAL,F.LIT)
+			k.face(pad+corner-Z*.11*end,X*.051,-Z*.27,Builder.SIGNAL,F.LIT)
+			var edge:=pin+side*.25+Y*.67*end
+			k.face(edge-side*.073,X*.186,Y*.042,Builder.SIGNAL,F.LIT)
+			k.face(edge-Y*end*.166,X*.04,Y*.374,Builder.SIGNAL,F.LIT)
+		var tip:=pin+Y*.81
+		k.face(tip+Y*.062+side*.103,X*.208+Y*.116*s,Y*.054,Builder.SIGNAL,F.LIT)
 	return k.layer.mesh()
 
 func _lamps()->void:
-	for j in 7:
+	for j in 5:
 		var k:=Kit.new()
 		k.layer=k.background
-		for side in [-1.,1.]:
-			if j<2:
-				k.face(Vector3(side*1.29,.024,Room.LAMPS[j]),X*.436,-Z*.106,Builder.SIGNAL,F.LIT)
-			elif j==2:
-				k.face(Vector3(side*2.4,1.084,-9.5),X*.39,-Z*.76,Builder.SIGNAL,F.LIT)
-			elif j in [3,4]:
-				k.face(Vector3((j-3.5)*2.75+side*.27,.233,-9.011),X*.487,Y*.047,Builder.SIGNAL,F.LIT)
-			elif j==5:
-				k.face(Vector3(side*2.462,2.581,-25.25),X*.40,-Z*.62,Builder.SIGNAL,F.LIT)
-			else:k.face(Room.MAT+X*.858*side+Y*.028,X*.044,-Z*.89,Builder.SIGNAL,F.LIT)
+		for side:float in [-1.,1.]:
+			match j:
+				0:k.face(Vector3(side*2.4,1.084,-9.5),X*.39,-Z*.76,Builder.SIGNAL,F.LIT)
+				1,2:k.face(Vector3((j-1.5)*2.75+side*.27,.233,-9.011),X*.487,Y*.047,Builder.SIGNAL,F.LIT)
+				3:k.face(Vector3(side*2.462,2.581,-25.25),X*.40,-Z*.62,Builder.SIGNAL,F.LIT)
+				4:k.face(Room.MAT+X*.858*side+Y*.028,X*.044,-Z*.89,Builder.SIGNAL,F.LIT)
 		_lamps_on.append(part("Cue%d"%j,k.layer.mesh()))
 
 func present(sim)->void:
 	_plates.present(sim.foes,reduced)
-	_runway.visible=sim.lesson==0
-	_runway.scale.z=8.*smoothstep(-.02,.62,sim.elapsed) if not reduced else 8.
 	_gate.position.y=2.81*smoothstep(.04,.97,sim.gate_time)
-	_strip.visible=sim.lesson==1
-	_sweep.visible=_strip.visible
-	if _sweep.visible:
-		_sweep.position.x=lerpf(1.46,-1.46,fmod(sim.local_time,1.86)/1.86)
 	_swap.visible=sim.lesson<8
-	_old.visible=sim.lesson==8
+	for hand in _old:_old[hand].visible=sim.lesson==8 and sim.returned_gun==hand
 	_returned.visible=sim.exit_time>.56
-	_lamps_on[0].visible=sim.distance>=4.
-	_lamps_on[1].visible=sim.lesson>=1
-	_lamps_on[2].visible=sim.lesson==2
-	_lamps_on[3].visible=sim.lesson==3 and sim.left<sim.STRAFE
-	_lamps_on[4].visible=sim.lesson==3 and sim.right<sim.STRAFE
-	_lamps_on[5].visible=sim.lesson==6
-	_lamps_on[6].visible=sim.lesson==7
+	_lamps_on[0].visible=sim.lesson==2
+	_lamps_on[1].visible=sim.lesson==3 and sim.left<sim.STRAFE
+	_lamps_on[2].visible=sim.lesson==3 and sim.right<sim.STRAFE
+	_lamps_on[3].visible=sim.lesson==6
+	_lamps_on[4].visible=sim.lesson==7
+	_lean_mark.visible=sim.lesson==6 and not (sim.at_box(Room.PARTITION) and sim.wall.side!=.0)
 
 # The last hand movement is matched to the radio at the start of the
 # campaign. Only override the off-hand after the trigger is relinquished.

@@ -17,7 +17,7 @@ func ok(v:bool,note:String)->void:
 
 func scenario(index:int,prior:Dictionary={},check:Dictionary={}):
 	var s:=Op.new()
-	var fallback:={"task":1,"mask":(1<<26)-1,"seconds":22.,"armor":1,"route_time":1.,"van":-39.} if index==21 else {}
+	var fallback:={"task":1,"mask":(1<<34)-1,"seconds":22.,"armor":1,"route_time":1.,"van":-39.} if index==21 else {}
 	s.setup(index,1,{"patrol":check if not check.is_empty() else fallback,"rescue":prior},Sites.plan(index),25)
 	s.event.connect(func(e):events.append(e))
 	return s

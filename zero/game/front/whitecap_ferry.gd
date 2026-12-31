@@ -57,6 +57,7 @@ func mount(root:Node3D,paint:Material,tier:int,at:Vector3)->void:
 	_keel()
 	_house()
 	_outfit()
+	_fittings()
 	_cargo()
 	hull=_part(root,paint,"EvacuationFerry")
 	if rich:hull.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
@@ -269,6 +270,53 @@ func _outfit()->void:
 		k.beam(Vector3(x+.51,.0,.0),Vector3(x,-.49,.0),.074,.22,SALT,F.FAIR)
 	k.pop()
 
+# Starboard is seen close-up across the apron. Leave the side gate and
+# the sightline into the sliding ambulance window completely clear.
+func _fittings()->void:
+	# Twin hose cabinets, pipework and emergency equipment along the trunk.
+	for z:float in [-16.,-4.67,6.67,15.]:
+		k.push(Vector3(-4.82,1.54,z),PI*.5)
+		k.box(O,Vector3(1.28,1.64,.32),RED,F.ENAMEL)
+		k.face(Z*.175,X*1.04,Y*1.39,INK,F.RIB)
+		k.ring(Y*.16+Z*.19,.286,.389,SALT,12)
+		k.face(-Y*.447+Z*.19,X*.56,Y*.069,AMBER)
+		k.box(Y*1.337,Vector3(1.71,.063,.32),LAMP,F.LIT)
+		k.pop()
+	for h:float in [3.62,3.95]:
+		k.tube(Vector3(-4.68,h,-18.),Vector3(-4.68,h,18.),.097,PLATE,6)
+		for j in 9:k.box(Vector3(-4.67,h,-16.+4.*j),Vector3(.32,.247,.087),SALT)
+	for x:float in [-2.76,.0,2.76,5.52]:
+		k.box(Vector3(x,4.32,.0),Vector3(.126,.226,37.5),PLATE)
+	for z:float in [-18.,-14.6,-3.,5.,14.,17.]:
+		k.push(Vector3(6.865,2.09,z),PI*.5)
+		k.box(Y*1.479,Vector3(.867,.637,.106),INK,F.GRILLE)
+		k.box(Y*1.996,Vector3(1.07,.14,.196),LAMP,F.LIT)
+		k.box(-Y*1.17,Vector3(1.26,.169,.107),PLATE)
+		for edge:float in [-1.,1.]:
+			k.box(X*edge*.559+Y*.052,Vector3(.081,2.36,.116),PLATE)
+		k.pop()
+	for edge:float in [-1.,1.]:
+		# Deck drains and a hull stripe following the starboard rubbing rail.
+		for i in 5:
+			var p:=Vector3(edge*7.392,-1.11,16.72-i*6.42)
+			k.box(p,Vector3(.087,.241,.677),INK)
+			k.box(p-Y*.19,Vector3(.064,.081,.798),SALT)
+		var arm:=Vector3(edge*5.75-.45,11.49,-11.31)
+		k.beam(arm,Vector3(.0,16.74,-10.31),.057,.061,PLATE)
+		k.beam(arm,Vector3(edge*3.61,2.36,-28.62),.039,.043,PLATE)
+	# Tensioned davits carry the raft canisters over their saddles.
+	if rich:
+		for j in 3:
+			var p:=Vector3(4.52,9.,-.18+j*6.8)
+			for e:float in [-1.,1.]:
+				var anchor:=p+Z*1.56*e
+				k.beam(anchor-X*.86-Y*.95,anchor-X*.856+Y*1.156,.107,.116,PLATE)
+				k.beam(anchor-X*.856+Y*1.156,anchor+X*1.096+Y*1.412,.122,.138,SALT)
+				k.beam(anchor+X*1.096+Y*1.412,anchor+X*.32+Y*.52,.056,.056,PLATE)
+				k.box(anchor+X*.81-Y*.547,Vector3(.103,.626,.186),PLATE)
+			k.box(p+X*.746,Vector3(.086,.17,2.941),SALT)
+			k.box(p+X*.755+Y*.3,Vector3(.101,.106,1.17),INK)
+
 func _cargo()->void:
 	for i in 9:
 		var x:float=[-3.34,.19,3.72][i%3]
@@ -290,6 +338,10 @@ func _cargo()->void:
 			k.box(Y*2.43-Z*.84,Vector3(1.45,.18,.32),"82cacf",F.LIT)
 		for dz in [-1.99,1.99]:
 			k.tube(Vector3(-1.26,.453,dz),Vector3(1.26,.453,dz),.42,INK,8,F.RUBBER)
+			if rich:
+				k.tube(Vector3(1.25,.453,dz),Vector3(1.293,.453,dz),.236,PLATE,8)
+				k.tube(Vector3(1.284,.453,dz),Vector3(1.324,.453,dz),.118,SALT,6)
+				k.box(Vector3(1.23,.14,dz+signf(dz)*.418),Vector3(.298,.234,.19),AMBER)
 			for sx in [-1.,1.]:
 				k.box(Vector3(sx*.94,.91,dz*1.475),Vector3(.31,.26,.083),LAMP if dz<0. else RED,F.FAIR)
 		k.pop()
@@ -363,6 +415,19 @@ func _gate()->void:
 	for i in 12:k.box(Vector3(.45+.54*i,.055,.0),Vector3(.064,.054,5.92),PLATE)
 	k.box(Vector3(3.49,-.269,.0),Vector3(6.38,.09,5.99),SALT)
 	for i in 8:k.box(Vector3(.89+i*.737,-.328,.0),Vector3(.051,.035,5.75),PLATE)
+	for edge:float in [-1.,1.]:
+		k.box(Vector3(3.49,-.363,edge*2.179),Vector3(6.41,.114,.22),PLATE)
+		k.box(Vector3(3.49,-.421,edge*2.178),Vector3(6.41,.118,.132),BLUE)
+		k.box(Vector3(.327,-.354,edge*2.87),Vector3(.273,.171,.43),AMBER)
+		if rich:
+			for i in 4:
+				var p:=Vector3(1.21+i*1.38,-.418,edge*2.181)
+				k.box(p,Vector3(.156,.162,.34),PLATE)
+				k.box(p-Y*.092,Vector3(.081,.032,.125),SALT)
+	k.box(Vector3(5.946,-.389,.0),Vector3(1.358,.156,2.13),BLUE,F.ENAMEL)
+	for i in 2:
+		var x:=5.43+.482*i
+		for side:float in [-1.,1.]:k.beam(Vector3(x,-.497,side*.721),Vector3(x+.371,-.497,.0),.187,.067,SALT,F.FAIR)
 	k.box(Vector3(2.73,-.333,.0),Vector3(.66,.05,5.97),RED)
 
 func seek(clock:float,age:float)->void:

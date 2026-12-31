@@ -105,7 +105,7 @@ func _sim(id:int,level:=1,c:Dictionary={},prior:Dictionary={}):
 	s.event.connect(func(x):events.append(x))
 	for p in [false,true]:Kit.restore(s,Kit.fresh("rifle","sniper","sniper"),p)
 	ok(s.space.used_bake,"uses graph "+str(id))
-	ok(s.total==[14,26,28][id-20] and s.roster.size()==s.total,"surveyed roster")
+	ok(s.total==[14,34,36][id-20] and s.roster.size()==s.total,"surveyed roster")
 	return s
 
 func steer(s,i:int,fire:=false,mate:=-1,second:=false)->void:
@@ -194,7 +194,7 @@ func _noise()->void:
 
 func _columns()->void:
 	for idx in [21,22]:
-		var cp:={"task":1,"x":0.,"z":-46.,"mask":(1<<int([26,28][idx-21]))-1,"seconds":32.5,"van":-38.,"route_time":.0}
+		var cp:={"task":1,"x":0.,"z":-46.,"mask":(1<<int([34,36][idx-21]))-1,"seconds":32.5,"van":-38.,"route_time":.0}
 		var s=_sim(idx,1,cp)
 		var b=s.battle
 		ok(b.platoon.troops.size()==12 and b.tanks.size()==idx-20,"landing force")

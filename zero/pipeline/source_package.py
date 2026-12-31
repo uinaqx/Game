@@ -11,7 +11,7 @@ import zipfile
 from release import ROOT, OUT, MTIME, PAGE, ASSETS, THE_ZIP
 
 FILES = {
-    'game': {'.import','.ogg','.uid','.gd','.res','.gdshader','.png','.json','.otf','.svg','.godot','.cfg','.tscn','.webp','.scn','.ttf'},
+    'game': {'.import','.ogg','.uid','.gd','.res','.gdshader','.gdshaderinc','.png','.json','.otf','.svg','.godot','.cfg','.tscn','.webp','.scn','.ttf'},
     'pipeline': {'.csv','.py','.gd','.md','.blend','.html','.asf','.amc','.nsi','.ico'},
     'web': {'.js','.html','.svg','.css','.txt'},
     'tests': {'.gd','.py','.cjs'},
@@ -106,6 +106,16 @@ def inventory():
     })
     essential.update(f'game/world/light_{i}.png' for i in range(12))
     essential.update(f'game/combat/garrison_{i:02}.res' for i in range(12))
+    essential.update({'game/story/comic_lines.json', 'game/story/interlude.gd', 'game/ui/interlude_view.gd',
+                      'game/sound/voice_pack.gd','game/sound/voice_pack.json','pipeline/voice_import.py',
+                      'pipeline/voice_addendum.py','tests/voice_delivery20.py','tests/voice_pack20.gd','tests/voice_assets20.gd',
+                      'tests/voice_route20.gd','tests/voice_cache20.gd','tests/arrival20.gd',
+                      'tests/comic_route20.gd','tests/cancel20.gd','tests/warmup20.gd'})
+    import json
+    bank=json.loads(files['game/voice/index.json'].read_text(encoding='utf-8'))
+    essential.update('game/voice/v'+key+'.ogg' for key in bank)
+    essential.update('game/story/panels/'+key+'.webp' for key in
+                     'runway apron flyover lookout market quay escape yard green recognition rally air landing climb'.split())
     assert essential<=set(files),essential-set(files)
     assert {f'web/{k}' for k in PAGE}<=set(files)
     return files
@@ -138,7 +148,7 @@ def rebuild(archive,dest,expected):
     with zipfile.ZipFile(archive) as z:z.extractall(dest)
     extracted=dest/'zero'
     for args in [['pipeline/release.py'],['tests/host_check.py'],['tests/story_check.py'],
-                 ['pipeline/field_sheet.py','--check'], ['tests/script_check.py','--csv','pipeline/配音台本.csv']]:
+                 ['pipeline/field_sheet.py','--check'], ['tests/voice_delivery20.py'], ['tests/script_check.py','--csv','pipeline/配音台本.csv']]:
         subprocess.run([sys.executable,*args],check=True,cwd=extracted)
     built=extracted/'outputs'/THE_ZIP.name
     with zipfile.ZipFile(built) as a,zipfile.ZipFile(expected) as b:

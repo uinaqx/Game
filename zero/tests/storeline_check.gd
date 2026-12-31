@@ -159,7 +159,7 @@ func fight(level:int,inherited:bool)->void:
 		furthest=minf(furthest,s.player.pos.z)
 	var label:="fight level %d inherited=%s @%.2fs"%[level,inherited,s.elapsed]
 	check(s.breached and s.inherited==inherited and not s.escaped and s.alarms==1,label+" alarm persists")
-	check(s.won and s.kills==s.total and s.total==10,label+" defeat garrison")
+	check(s.won and s.kills==s.total and s.total==9,label+" defeat garrison")
 	check(furthest< -20.8,label+" combat continues beyond first bend")
 	print("f07 ",label," guards ",s.kills,"/",s.total)
 

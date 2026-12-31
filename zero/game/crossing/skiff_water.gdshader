@@ -10,6 +10,7 @@ uniform vec2 drawbridge;  // cos and sin of the heel angle
 uniform vec4 flow;      // hull xz, speed, elevation
 uniform vec4 tangent;   // forward and right of channel
 uniform vec4 scene;     // time, steering, recent impact, signed turn
+uniform vec4 muzzle;    // operating bow station, zero in reduced mode
 uniform vec4 blast;     // strongest explosion position, intensity
 uniform vec4 escort;    // nearest launch xz, cosine and sine of yaw
 uniform vec4 berth_0;
@@ -156,7 +157,7 @@ void fragment(){
 		float bankLight=line(light,.16,.712+blur)*line(y-2.44,.45,2.94)*(1.-.93*blur);
 		vec3 sun=normalize(vec3(.339,.223,-.929));
 		float spec=clamp(dot(refl,sun),.0,1.);
-		float glint=pow(spec,161.)*.68+pow(spec,13.)*.274;
+		float glint=pow(spec,118.)*.45+pow(spec,13.)*.24;
 		vec3 sunlight=vec3(1.,.886,.66);
 		sky+=glint*sunlight;
 		vec3 dock=mix(sky,building,facing*(1.-.66*sea));
@@ -177,8 +178,10 @@ void fragment(){
 		color=mix(depth,dock,.084+.776*fres);
 		color+=sunlight*bankLight*facing*(.162+.371*noise.x)*(1.-.79*sea);
 		if(sea>.18 && abs(x)>9.)color=feeder(color,p+noise.xy*.78,normalize(refl+vec3(b.y-.5,.0,a.x-.5)*.052),2.32*(a.x-.5));
-		float silver=pow(spec,638.)*crisp*sharpness;
-		color+=sunlight*(.163*glint+.58*silver)*(.5+.51*windrow);
+		// Keep the chase horizon legible under the low sun. Compress
+		// subpixel peaks where wave normals change across the pixel.
+		float silver=pow(spec,324.)*crisp*sharpness;
+		color+=sunlight*(.151*glint+.32*silver)*(.5+.51*windrow);
 		color+=vec3(.188,.274,.261)*smoothstep(.62,.84,windrow)*sea*crisp;
 		float cover=1.-smoothstep(4.,15.,abs(s-175.5));
 		color*=1.-.247*cover;
@@ -367,6 +370,15 @@ void fragment(){
 		color+=vec3(1.,.553,.237)*blast.w*(reflection+spill)*(.54+.88*turbulence);
 	}
 
+	// Reflected fire is local to the bow, never a screen-space filter.
+	if(muzzle.w>.0 && dist<23. && quality>0){
+		vec3 delta=muzzle.xyz-world;
+		float d2=dot(delta,delta);
+		vec3 toward=delta*inversesqrt(d2+.01);
+		float centre=pow(max(.0,dot(refl,toward)),12.);
+		float spread=(.22+.83*centre+.11*windrow)/(1.+.135*d2);
+		color+=vec3(1.,.485,.137)*spread*muzzle.w*(.56+.68*turbulence);
+	}
 	float fog=1.-exp(-max(.0,dist-6.5)*haze_rate*(1.+.27*bore));
 	float lock_haze=smoothstep(77.,124.,min(dist,-p.y-811.));
 	fog=mix(fog,1.,lock_haze);

@@ -24,6 +24,10 @@ var _light:DirectionalLight3D
 var _effects:Plumes
 var _tracers:=ImmediateMesh.new()
 var _tape:StandardMaterial3D
+const Mount=preload("res://crossing/overwatch_mount.gd")
+const DISTRICTS:=len(Port.SURVEY)
+const PIECES:=DISTRICTS+9
+var mount:Mount
 var _steady:=false
 var _task:={"site":23,"sun_dir":Vector3(-.45,.64,-.54).normalized(),"horizon":"8d908a","sky":"5d737e","fog":.002,"sun":"ffe6c8","fires":[]}
 var _proxy
@@ -32,6 +36,48 @@ class Stage:
 	var tier:=1
 	var sim:={"task":0}
 	var reduced:=false
+
+# Native look-ahead runs the vertex writers off-thread, without accessing
+# the scene or renderer. On cancellation we only wait for the current
+# district. Web and synchronous entry share exactly the same batch layout.
+class Survey:
+	var lock:=Mutex.new()
+	var cancelled:=false
+
+	static func piece(index:int,route:Script,detail:bool)->Array:
+		if index<DISTRICTS:return [Port.new().landscape(route,index,detail)]
+		match index-DISTRICTS:
+			0:return [Port.new().water()]
+			1,2:return [Port.new().rescue(index-DISTRICTS-1)]
+			3,4,5:
+				var kind:=index-DISTRICTS-3
+				return [Port.new().vehicle(kind),Port.new().armament(kind)]
+			7:return [Port.new().ferry_shell(detail)]
+			8:return Mount.sheets()
+		return []
+
+	func prepare(route:Script,detail:bool)->Array:
+		var sheets:=[]
+		for i in PIECES:
+			lock.lock()
+			var halt:=cancelled
+			lock.unlock()
+			if halt:break
+			sheets.append(piece(i,route,detail))
+		return sheets
+
+var _survey:Survey
+var _worker:Thread
+var _sheets:Array=[]
+
+func _exit_tree()->void:
+	if _worker:
+		_survey.lock.lock()
+		_survey.cancelled=true
+		_survey.lock.unlock()
+		_worker.wait_to_finish()
+		_worker=null
+		_survey=null
 
 func _ink(hot:float)->ShaderMaterial:
 	var m:=ShaderMaterial.new()
@@ -60,6 +106,12 @@ func _base(s:Vector2)->void:
 func setup(g)->void:
 	name="CoastalCamera"
 	_low=g.quality==0
+	if g.streaming and not OS.has_feature("web"):
+		_survey=Survey.new()
+		_worker=Thread.new()
+		if _worker.start(_survey.prepare.bind(g.get_script(),not _low),Thread.PRIORITY_LOW)!=OK:
+			_worker=null
+			_survey=null
 	_steady=g.reduced
 	_heat=1. if g.thermal else .0
 	_tint=_ink(.0)
@@ -74,7 +126,7 @@ func setup(g)->void:
 	_light.light_color=Color("ffe4c4")
 	_light.light_energy=1.08
 	_light.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	_light.directional_shadow_max_distance=244.
+	_light.directional_shadow_max_distance=230.
 	_light.shadow_normal_bias=.81
 	_light.shadow_bias=.022
 	_light.shadow_opacity=.89
@@ -104,12 +156,28 @@ void fragment(){
 	part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func build(g)->bool:
-	var n:=Port.SURVEY.size()
+	if _worker:
+		if _worker.is_alive():return false
+		_sheets=_worker.wait_to_finish()
+		_worker=null
+		_survey=null
+	if _part>=PIECES:
+		_sheets.clear()
+		refresh(g)
+		return true
+	# Consume a single district or rig at a time. Drop the CPU copy as
+	# soon as it has been handed to the render server.
+	var batch:Array
+	if _sheets.is_empty():batch=Survey.piece(_part,g.get_script(),not _low)
+	else:
+		batch=_sheets[_part]
+		_sheets[_part]=null
+	var n:=DISTRICTS
 	if _part<n:
-		var district:=_piece(Port.new().landscape(g,_part,not _low),_tint)
+		var district:=_piece(batch[0].mesh(),_tint)
 		district.name="Yard%02d"%_part
 	elif _part==n:
-		_piece(Port.new().water(),_tint).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_piece(batch[0].mesh(),_tint).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_proxy=Stage.new()
 		_proxy.data=_task
 		_proxy.tier=g.quality
@@ -120,14 +188,13 @@ func build(g)->bool:
 	elif _part<=n+2:
 		var i:=_part-n-1
 		var m:=_ink(.48)
-		var van:=_piece(Port.new().rescue(i),m)
+		var van:=_piece(batch[0].mesh(),m)
 		van.name="Medic07" if i==0 else "Medic12"
 		_vehicles.append(van)
 		_base(Vector2(4.42,8.1))
 	elif _part<=n+5:
-		var idx:=_part-n-3
-		_hull.append(Port.new().vehicle(idx))
-		_turret.append(Port.new().armament(idx))
+		_hull.append(batch[0].mesh())
+		_turret.append(batch[1].mesh())
 	elif _part==n+6:
 		for i in g.attackers.size():
 			var unit:Dictionary=g.attackers[i]
@@ -135,14 +202,22 @@ func build(g)->bool:
 			_bodies.append(_piece(_hull[unit.kind],material))
 			_guns.append(_piece(_turret[unit.kind],material,_bodies[i]))
 			_base(Vector2(6.4,6.4) if unit.kind==1 else Vector2(4.58,7.42))
-	else:
-		refresh(g)
-		return true
+	elif _part==n+7:
+		var ferry:=_piece(batch[0].mesh(),_tint)
+		ferry.position=Port.SLIP
+		ferry.name="WhitecapFerry"
+	elif _part==n+8:
+		mount=Mount.new()
+		add_child(mount)
+		var housing:=_ink(.0)
+		housing.set_shader_parameter("aircraft",true)
+		mount.setup(housing,batch)
 	_part+=1
 	return false
 
 func refresh(g)->void:
 	_light.shadow_enabled=g.quality>0
+	_light.directional_shadow_max_distance=238.*g.flight.portrait
 	for mat in _materials:
 		mat.set_shader_parameter("detail",g.quality)
 		mat.set_shader_parameter("steady",g.reduced)
@@ -152,33 +227,64 @@ func refresh(g)->void:
 func blast(p:Vector3,size:float,kind:String)->void:
 	if _effects:_effects.blast(p,size,kind)
 
-func _tracer(a:Vector3,b:Vector3,width:float,color:Color)->void:
-	var dx:=a.direction_to(b).cross(Vector3(.0,137.,69.).normalized()).normalized()*width
+func impact_point(g,at:Vector2)->Vector3:
+	# Sample once on trigger down. Use the hull's sight plane for a vehicle
+	# shot, or extend the exact same ray to the concrete or sea for a miss.
+	var sight:Vector3=g.point(at)
+	for unit in g.attackers:
+		if unit.hp>.0 and unit.pos.distance_squared_to(at)<=27.8784:return sight
+	var eye:Vector3=g.cam.global_position
+	var ray:Vector3=(sight-eye)/(eye.y-sight.y)
+	var deck:=sight+ray*(sight.y-.18)
+	if Port.on_water(g,Vector2(deck.x,deck.z)):
+		return sight+ray*(sight.y-Port.WATERLINE-.06)
+	return deck
+
+func fire(g,at:Vector3)->Vector3:
+	return mount.fire(g,at)
+
+func _tracer(a:Vector3,b:Vector3,eye:Vector3,base:float,tip:float,c:Color,fade:=.12)->void:
+	var side:=(b-a).cross(a-eye).normalized()
+	if side.length_squared()<.5:side=X
 	for j:int in [0,1,2,0,2,3]:
-		var tip:=j in [1,2]
-		_tracers.surface_set_color(color if tip else Color(color,.067))
-		_tracers.surface_add_vertex((b if tip else a)+dx*(1. if j in [0,1] else -1.))
+		var end:=j in [1,2]
+		_tracers.surface_set_color(c if end else Color(c,c.a*fade))
+		_tracers.surface_add_vertex((b if end else a)+side*(tip if end else base)*(1. if j in [0,1] else -1.))
 
 func _lines(g)->void:
 	_tracers.clear_surfaces()
 	if g.shells.is_empty() and g.reports.is_empty():return
 	_tracers.surface_begin(Mesh.PRIMITIVE_TRIANGLES,_tape)
+	var eye:Vector3=g.cam.global_position
 	for report in g.reports:
 		var u:float=1.-report.left/.53
 		var a:Vector3=g.point(report.from,2.34)
 		var b:Vector3=g.point(report.to,1.06)
-		_tracer(a.lerp(b,maxf(.0,u-.36)),a.lerp(b,u),.116,Color(1.52,.18,.049))
+		_tracer(a.lerp(b,maxf(.0,u-.36)),a.lerp(b,u),eye,.073,.153,Color(1.52,.18,.049))
 	for shell in g.shells:
-		var u:float=1.-shell.left/g.DELAY
-		var a:Vector3=g.point(shell.from,31.)
-		var b:Vector3=g.point(shell.to,.05)
-		_tracer(a.lerp(b,maxf(.0,u-.28)),a.lerp(b,u),.146,Color(1.7,1.58,.87))
+		var u:float=clampf(1.-shell.left/g.DELAY,.0,1.)
+		var a:Vector3=shell.from
+		var b:Vector3=shell.impact
+		var front:=a.lerp(b,u)
+		var tail:=a.lerp(b,maxf(.0,u-.37))
+		if u<.37:
+			# The near end of the short exposure is still on the moving
+			# airframe. The nose of the round never tracks the gunner.
+			tail=mount.muzzle().lerp(tail,smoothstep(.24,.37,u))
+		var width:float=clampf(eye.distance_to(front)*.00177,.017,.247)
+		var narrow:float=clampf(eye.distance_to(tail)*.00115,.008,.177)
+		# A short exposure keeps the adjacent muzzle visually connected to
+		# the first frames of each shot under perspective foreshortening.
+		_tracer(tail,front,eye,narrow*3.1,width*2.5,Color(1.,.4,.12,.21),.31)
+		_tracer(tail,front,eye,narrow,width,Color(1.31,1.07,.57),.53)
+		_tracer(front,a.lerp(b,minf(1.,u+.076)),eye,width,width*.39,Color(1.,.98,.88),1.)
 	_tracers.surface_end()
 
 func sync(g,dt:float)->void:
 	if not _effects:return
+	_tint.set_shader_parameter("clock",g.clock)
 	var blend:=1. if g.thermal else .0
-	if _steady!=g.reduced:
+	if _steady!=g.reduced or not is_equal_approx(_light.directional_shadow_max_distance,238.*g.flight.portrait):
 		_steady=g.reduced
 		refresh(g)
 	if not is_equal_approx(blend,_heat):
@@ -207,5 +313,6 @@ func sync(g,dt:float)->void:
 		hull.material_override.set_shader_parameter("blink",.0 if _steady else a.shot*5.)
 		_shadows[i+2].position=hull.position+Y*(.23 if lost else .064)
 		_shadows[i+2].rotation.y=hull.rotation.y
+	mount.pose(g)
 	_lines(g)
 	_effects.sync(_proxy,dt)

@@ -72,6 +72,10 @@ func _fx(key:String,a:Vector3,b:Vector3,tint:Color)->void:
 	var owner=_emitter.get_ref() if _emitter else null
 	if owner and not owner.round_source.is_empty():
 		var f:Dictionary=owner.round_source
+		if owner.index in [21,22]:
+			var model:String="sniper" if f.kind=="marksman" else "lmg" if f.kind=="gunner" else f.hand
+			platoon_report(owner,model,true,a,int(f.uid+f.get("attacks",0)+f.get("volley",1)))
+			gain*=.76
 		match f.kind:
 			"marksman":
 				speed*=.78
@@ -190,3 +194,16 @@ func tick(dt:float,aim:bool)->void:
 			_cocked=true
 		_last_phase=t
 	_previous=p.action
+
+# Platoon rounds keep a separate set of sample voices. Dense background
+# volleys can never take the first transient away from the player's gun.
+static func platoon_report(sim,gun:String,enemy:bool,muzzle:Vector3,shot:int)->void:
+	var gap:float=sim.player.pos.distance_to(muzzle)
+	if gap>106.:return
+	var variation:int=FAMILY[posmod(shot+(3 if enemy else 0),FAMILY.size())]
+	var kind:String={"smg":"compact","pistol":"sidearm","lmg":"lightmg","sniper":"sniper","shotgun":"shotgun"}.get(gun,"carbine")
+	var key:=kind+str(variation) if kind not in ["sniper","shotgun"] else kind
+	var level:=lerpf(.58,.135,smoothstep(2.,73.,gap))
+	if gap>75.:level*=1.-smoothstep(75.,108.,gap)
+	var speed:float=(.903 if enemy else 1.081)+.021*(variation-2)
+	sim.cue.emit("line_"+key,level,speed)

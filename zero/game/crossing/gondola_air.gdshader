@@ -19,7 +19,7 @@ void fragment() {
 		vec2 wave=texture(vapor,vec2(q.x*.31+phase*.014+clock*.009,depth*.33-clock*.019)).gb;
 		float cut=1.-smoothstep(.04,width,abs(q.x)+(wave.y-.5)*.106);
 		float flare=step(3.5,UV.x);
-		float fog=(.082+.013*flare)*(.744+.318*wave.x);
+		float fog=(.059+.011*flare)*(.744+.28*wave.x);
 		l=fog*cut*smoothstep(.0,.122,depth)*(1.-smoothstep(.142,.989,depth));
 	}else if(UV.x>1.5) {
 		float h=clamp(UV2.y,.0,1.);
@@ -35,5 +35,5 @@ void fragment() {
 	vec3 tint=COLOR.rgb;
 	if(!OUTPUT_IS_SRGB)tint=pow(tint,vec3(2.2));
 	ALBEDO=tint;
-	ALPHA=l;
+	ALPHA=l*.86;
 }

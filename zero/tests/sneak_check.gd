@@ -73,7 +73,8 @@ func rules()->void:
 		play(s,26)
 		check(s.stats.quiet==1 and s.kills==1 and not s.alert and s.stealth_count==1 and f.hp<=0.,"quiet restraint")
 		s._trigger()
-		check(s._reinforcements.size()>=2,"guard called support")
+		var backup:=["grenadier"] if level<2 else ["grenadier","marksman"]
+		check(s._reinforcements==backup,"customs dispatch by difficulty "+str(level))
 		s.player.pos=Vector3(6.72,0.,-23.18)
 		s.use()
 		check(s.power==1 and s._reinforcements.is_empty() and s.lamp_on(),"radio cancels backlog")
@@ -223,7 +224,19 @@ func input()->void:
 	for i in 16:g.advance(1./30.)
 	s.player.pos=s.EXIT
 	g.action("breach")
+	check(g.mode=="comic_read" and g.pages20.source=="inspection" and g.pages20.dest=="f14","north gate opens the runway interlude")
+	check(g.pages20.index==0 and g.pages20.count()==2 and "f14_opening_01" in g.pages20.current_ids(),"meet the partner")
+	keys.tap(KEY_LEFT)
+	check(g.mode=="comic_read" and g.pages20.index==0,"first page cannot go backwards")
+	keys.tap(KEY_RIGHT)
+	check(g.pages20.index==1 and "f14_opening_05" in g.pages20.current_ids(),"second page reaches the apron")
+	keys.tap(KEY_LEFT)
+	keys.tap(KEY_RIGHT)
+	keys.tap(KEY_SPACE)
 	check(g.beat.id=="f14" and g.run.silent and g.run.reader==-1 and g.run.lap==.0,"north gate continues campaign")
+	for i in range(1,6):
+		var uid:="f14_opening_%02d"%i
+		check(g.run.radio_log.count(uid)==1 and not g.field_radio.queue.any(func(row):return row[3]==uid),"record once, no replay "+uid)
 func run()->void:
 	check_sight()
 	rules()

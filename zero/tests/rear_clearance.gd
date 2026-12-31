@@ -80,7 +80,8 @@ func run()->void:
 		for q in [3,0,1,2,3]:
 			loc.set_quality(q)
 			loc.seek(1.253)
-			for mat in [loc._sky,loc._paint,loc._ground,loc._weather.mat]:
+			check(loc._sky.get_shader_parameter("quality")==q,"cloud quality")
+			for mat in [loc._paint,loc._ground,loc._weather.mat]:
 				check(mat.get_shader_parameter("fine_light")== (q==3),"quality reset")
 			check((loc._key.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)==(q==3),"shadow preset")
 		print("Site ",i," retreat ",snappedf(back.z-spawn.z,.01)," m")

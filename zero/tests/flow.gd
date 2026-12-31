@@ -136,8 +136,10 @@ func start()->void:
 	verify(sim.player.hand=="sniper" and sim.player.ammo==5,"X selects sniper")
 	press(KEY_7);time(20)
 	verify(sim.player.hand=="sniper" and sim.player.ammo==5,"slot 7 cannot bypass the two primaries")
-	press(KEY_X);time(12)
-	verify(sim.player.hand=="knife","X wraps to knife")
+	press(KEY_X);time(20)
+	verify(sim.player.hand=="pistol" and sim.player.ammo==12,"X wraps to sidearm")
+	press(KEY_V);time(12)
+	verify(sim.player.hand=="knife","V draws knife")
 	var hp:float=sim.player.hp
 	g.push("pause")
 	g.action("settings")

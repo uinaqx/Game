@@ -338,6 +338,7 @@ func begin(_game,camera:Camera3D,quality:int)->void:
 	for mat in [_finish,_paint]:mat.set_shader_parameter(&"print_tex",preload("res://world/stencil.png"))
 	_water.shader=Ripples
 	_clouds.shader=SkyPaint
+	_clouds.set_shader_parameter(&"cloud_atlas",preload("res://world/marine_clouds.png"))
 	_splashes.shader=Droplets
 	_spill.shader=preload("res://crossing/skiff_spill.gdshader")
 	var grain:=preload("res://crossing/skiff_grain.png")

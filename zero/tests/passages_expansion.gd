@@ -2,6 +2,9 @@
 ## Supply a directory as the first user argument to save in-game views.
 extends SceneTree
 const Passage=preload("res://world/passage.gd")
+const Driver=preload("campaign_keys.gd")
+const Store=preload("res://story/storage.gd")
+const Loadout=preload("res://combat/loadout.gd")
 const UP:=Vector2.UP
 const Y:=Vector3.UP
 const DT:=1./30.
@@ -39,7 +42,7 @@ func check(ok:bool,label:String)->void:
 	total+=1
 	if ok:return
 	failed+=1
-	if failed<20:push_error(label+" at "+str(p.pos))
+	if failed<20:push_error(label+" at "+(str(p.pos) if is_instance_valid(p) else "story checkpoint"))
 
 func main_route(ward:bool)->void:
 	load_walk(ward)
@@ -107,6 +110,17 @@ func walk(x:float,z:float)->void:
 	check(Vector2(x-p.pos.x,z-p.pos.z).length()<.091,"walk to "+str(Vector2(x,z)))
 	print("reached ",p.pos)
 
+# The trigger and the moving mesh must open the same gap. Use both
+# sides of the seam so the narrow rubber seal cannot give a false pass.
+func ward_gate(road:Passage,clear:bool)->void:
+	var center:=Vector3(.0,1.25,-11.994)
+	for x:float in [-.56,.56]:
+		var line:=center+Vector3.RIGHT*x
+		var hit:=road.arms.route.cast(line+Vector3.BACK*.56,line-Vector3.BACK*.56)
+		check((hit.zone=="miss")==clear,"live door shot at "+str(x))
+		check(road._fits(line,road.BODY)==clear,"door walking clearance at "+str(x))
+	check(not road._fits(center+Vector3.RIGHT*1.2,road.BODY),"jamb blocks shoulder")
+
 func walk_tower()->void:
 	load_walk(false)
 	walk(-2.06,.0)
@@ -127,10 +141,14 @@ func walk_tower()->void:
 	turn(.0,.17)
 	await capture("upper-flight")
 	check(p.runner_z> -24. and p.other.visible,"runner still visible")
+	var waiting:=p.runner_z
+	for i in 45:p.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
+	check(is_equal_approx(waiting,p.runner_z) and not p.open,"detour never sends runner ahead")
 	walk(-7.61,-24.867)
 	turn(-.662,.187)
 	await capture("lookout")
 	check(absf(p.pos.y-8.8)<.008 and not p.ready_at(),"outer left landing")
+	check(p.open and not p.other.visible and not p.handle(),"runner exits, no remote roof prompt")
 	walk(6.624,-24.867)
 	turn(1.163,.044)
 	await capture("high-return")
@@ -156,8 +174,15 @@ func walk_ward()->void:
 	turn(.0)
 	for i in 26:p.advance(DT,UP,Vector2.ZERO,true)
 	check(p.pos.z> -11.402 and p.ready_at(),"ward door stops a sprint")
+	ward_gate(p,false)
+	var before:=p.arms.sim
+	var launch:=p.boat
 	check(not p.handle() and p.open,"opened door after side route")
+	for i in 23:p.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
+	ward_gate(p,true)
+	check(not p.ready_at() and not p.handle(),"opening the door cannot board remotely")
 	walk(.0,-20.35)
+	check(p.boat==launch and p.arms.sim==before and p._light_mix==1.,"ward and pier share one boat, light rig and player")
 	turn(1.187)
 	await capture("davit")
 	walk(-4.497,-20.35)
@@ -173,12 +198,19 @@ func walk_ward()->void:
 	turn(.0,-.059)
 	check(p.ready_at() and p.handle(),"return to boarding")
 	p.refresh_detail(1 if tier==0 else 0,false)
-	check(p.open and p.ready_at(),"quality change keeps location")
+	check(p.open and p.ready_at() and p.boat==launch and p.arms.sim==before,"quality change keeps location")
+	ward_gate(p,true)
 	load_walk(true,true)
 	check(p.pos.z< -12. and p.open and p.open_t==1.,"resume outside")
 	await capture("restored-deck")
 	walk(.0,-9.854)
-	check(p.pos.z> -10. and p.open,"can re-enter ward")
+	check(p.pos.z> -10. and p.open and p._light_mix==.0,"can re-enter ward")
+	ward_gate(p,true)
+	# Loop through the two workroom doors in reverse after a cold resume.
+	walk(-9.315,-9.617)
+	walk(-9.315,-2.47)
+	walk(.0,-2.47)
+	check(not p.ready_at() and not p.handle(),"workroom cannot bypass boarding point")
 
 # Verify collision against the rendered solids, independent of the rectangles
 # defining travel. Walkable samples must have floor within one riser and must
@@ -208,12 +240,69 @@ func survey()->void:
 	check(cells.is_empty(),"all areas connected to spawn")
 	check(count*.04>(215. if p.medical else 285.),"extended area")
 
+# Drive the real campaign dispatcher as well as the mesh fixture. Save
+# after opening the ward, round-trip the JSON and re-enter via the menu.
+func story_checkpoint()->void:
+	var g=load("res://main.tscn").instantiate()
+	g.shelf.testing=true
+	g.capture=true
+	g.sound.enabled=false
+	root.add_child(g)
+	g.set_process(false)
+	g.shelf.prefs.quality=tier
+	g.apply()
+	var driver:=Driver.new(g)
+	g.run=Store.start(6687)
+	g.run.choice=1
+	g.run.armed=true
+	g.run.loadout=Loadout.fresh("rifle","smg")
+	g.run.loadout.magazines.rifle[0]=16
+	g.enter(g.lookup.infirmary)
+	var first:Passage=g.passage
+	check(g.mode=="passage" and first.medical and not first.open and g.prompt()=="","initial ward")
+	driver.tap(KEY_F)
+	check(not first.open and not g.shelf.slot.pier,"no remote opening")
+	driver.tap(KEY_4)
+	for j in 18:g.advance(DT)
+	driver.steer(UP,true)
+	for j in 72:g.advance(DT)
+	driver.steer(Vector2.ZERO,false)
+	check(g.prompt()=="开门" and first.arms.sim.player.hand=="smg","switch and reach door")
+	ward_gate(first,false)
+	driver.tap(KEY_F)
+	for j in 24:g.advance(DT)
+	check(first==g.passage and first.open and g.shelf.slot.pier and g.prompt()=="","real F opens ward, not a new scene")
+	ward_gate(first,true)
+	var saved:String=g.shelf.dump()
+	g.menu()
+	check(g.shelf.read(saved),"read ward checkpoint")
+	g.resume()
+	var live:Passage=g.passage
+	check(not is_instance_valid(first) and live.open and live.open_t==1. and live.pos.z< -12.,"resume outside open door")
+	check(live.arms.sim.player.hand=="smg" and g.run.loadout.magazines.rifle[0]==16,"carry both magazines through checkpoint")
+	ward_gate(live,true)
+	driver.steer(Vector2.DOWN,false)
+	for j in 34:g.advance(DT)
+	check(live.pos.z> -10. and live._light_mix==.0 and not g.transfer.active,"re-enter after resume")
+	driver.steer(UP,true)
+	for j in 140:
+		g.advance(DT)
+		if live.ready_at():break
+	driver.steer(Vector2.ZERO,false)
+	check(g.passage==live and live.open and g.prompt()=="登艇" and live.pos.z< -28.,"return to the boat")
+	driver.tap(KEY_F)
+	check(g.mode=="work" and g.job_id=="skiff" and g.shelf.slot.at==g.lookup.skiff,"manual boarding advances campaign")
+	check(g.run.loadout.hand=="smg" and g.run.loadout.magazines.rifle[0]==16,"boarding preserves selected gun and ammo")
+	g.purge()
+	g.free()
+
 func run()->void:
 	var args:=OS.get_cmdline_user_args()
-	if args.size()>0:
-		out=args[0]
-		DirAccess.make_dir_recursive_absolute(out)
-	if args.size()>1:tier=int(args[1])
+	for arg in args:
+		if arg.is_valid_int():tier=clampi(int(arg),0,3)
+		elif arg!="sides" and DisplayServer.get_name()!="headless":
+			out=arg
+			DirAccess.make_dir_recursive_absolute(out)
 	camera=Camera3D.new()
 	root.add_child(camera)
 	if not "sides" in args:
@@ -226,6 +315,7 @@ func run()->void:
 	camera.environment=null
 	p.free()
 	camera.free()
+	story_checkpoint()
 	for i in 3:await process_frame
 	print("Walking passages ",total," checks ",failed," failures")
 	quit(int(failed>0))

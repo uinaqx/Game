@@ -9,6 +9,8 @@ uniform int sector=0;
 // Reuse the final landing during a handoff. The object-to-probe mapping
 // keeps the original surface texture, reflections and light positions.
 uniform bool threshold=false;
+uniform vec3 landing_shift=vec3(0.0);
+uniform float ride_view=0.;
 uniform float reveal=1.;
 uniform mat4 to_landing=mat4(1.0);
 uniform vec4 sill=vec4(0.0);
@@ -71,7 +73,7 @@ void vertex(){
 	if(UV.y==14.)VERTEX.y-=.98*(1.-smoothstep(0.,.069,lift));
 	if(UV.y==15.)VERTEX.y-=.98*smoothstep(.931,1.,lift);
 	model=VERTEX;
-	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz-landing_shift;
 	wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	if(threshold){
 		ws=(to_landing*vec4(ws,1.)).xyz;
@@ -277,7 +279,21 @@ vec3 spill(vec3 at,vec3 n){
 }
 
 void fragment(){
-	vec3 eye=CAMERA_POSITION_WORLD;
+	vec3 eye=CAMERA_POSITION_WORLD-landing_shift;
+	if(sector==13 && landing_shift.z>0. && ride_view>.0 && ws.z>player.z+.54){
+		// Cut back only the entry deck in front of the running hoist.
+		// The near edge retreats with the dolly. A sightline to the actual
+		// cabin clears its outer guards even at either end of the travel.
+		float span=max(.1,eye.z-player.z);
+		float depth=clamp((ws.z-player.z)/span,.0,1.);
+		vec2 line=mix(player.xy+vec2(.0,1.73),eye.xy,depth);
+		vec2 width=mix(vec2(2.47,2.37),vec2(2.02,1.87),depth);
+		vec2 q=abs(ws.xy-line)/width;
+		float blocked=1.-smoothstep(.98,1.68,max(q.x,q.y));
+		float pull=smoothstep(.24-.19*blocked,.99-.17*blocked,ride_view);
+		float clear=mix(span+1.74,.72,pull);
+		if(ws.z-player.z>clear)discard;
+	}
 	if(threshold){
 		// Retain only the approach side of the wall and the moving leaves.
 		float depth=(ws.z-sill.z)*sill.w;

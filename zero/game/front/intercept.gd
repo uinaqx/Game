@@ -214,11 +214,11 @@ func tick(s,dt:float)->void:
 		if incoming<=.0:_launch(s)
 	elif _shoots<2 and clock>=[3.,7.][_shoots]:
 		var flyer:=_air*HARDPOINT
-		var unit:Dictionary=s.player
-		if _shoots>0 and s.partner.local and s.partner.is_up(s):unit=s.ally
+		var team=s.battle.platoon
+		var unit:Dictionary=team.fire.choose(s,team.troops,flyer,106.,_shoots,true)
 		_shoots+=1
-		target=unit.pos+UP*.16
-		if s.battle.visible(s,flyer,target+UP):
+		if not unit.is_empty():target=unit.pos+UP*.16
+		if not unit.is_empty() and s.battle.visible(s,flyer,target+UP):
 			s.cue.emit("warn",.47,.85)
 			incoming=[1.83,1.43,1.11][s.difficulty]
 		else:

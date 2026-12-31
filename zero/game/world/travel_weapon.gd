@@ -102,8 +102,8 @@ func _kick(hit:Dictionary)->void:
 
 func press(action:String)->void:
 	if action=="shoulder":shoulder=-shoulder;return
-	if action=="switch":action="cycle"
-	if action in ["cycle","reverse","attack","reload","guard","heavy","dodge","slot1","slot2","slot3","slot4"] or action in Sim.WEAPONS:sim.press(action)
+	if action=="switch":action="wheel_next"
+	if action in ["wheel_next","wheel_prev","blade_slot","cycle","reverse","attack","reload","guard","heavy","dodge","slot1","slot2","slot3","slot4"] or action in Sim.WEAPONS:sim.press(action)
 
 func operate(owner,dt:float,move:Vector2,look:Vector2,held:Dictionary)->void:
 	var camera:Camera3D=owner.camera
@@ -146,7 +146,7 @@ func motion(owner,desired:Vector3,dt:float,acceleration:float)->Vector3:
 	var weight:=.63 if sim.aiming else .78 if sim._state=="reload" else 1.
 	return owner.velocity.move_toward(desired*weight,dt*acceleration)
 
-func present(owner,dt:float,incline:=.0)->void:
+func present(owner,dt:float,incline:=.0,sprint:=false)->void:
 	var p:=sim.player
 	var actor=owner.actor
 	p.pos=owner.pos
@@ -165,9 +165,16 @@ func present(owner,dt:float,incline:=.0)->void:
 	actor.locomotion(_stride,owner.cycle,incline*.25,Y*owner.pos.y)
 	if dt>.0:actor.blend_step(dt)
 	var pose:String=p.action
-	if sim._state=="" and not sim.guarding and not sim.aiming and sim.shot_age>.43:
-		pose="carry" if p.hand!="knife" else "run" if v.length()>.07 else "idle"
-	var phase:float=owner.cycle if pose=="run" else fposmod(owner.clock*.417,1.) if pose in ["idle","carry"] else p.phase
+	if sim._state=="" and not sim.guarding and not sim.aiming:
+		# The fixed-step travel sim owns the weapon but cannot translate
+		# the actor. Read the distance actually covered on the ramp/deck.
+		if sprint and _stride.length_squared()>1.44 and p.hand!="knife" and sim.shot_age>=.18 and not _held.get("attack",false):
+			pose="sprint"
+		elif sim.shot_age>.43:
+			pose="carry" if p.hand!="knife" else "run" if v.length()>.07 else "idle"
+		p.action=pose
+	var phase:float=owner.cycle if pose in ["run","sprint"] else fposmod(owner.clock*.417,1.) if pose in ["idle","carry"] else p.phase
+	if pose=="sprint":p.phase=phase
 	actor.pose(pose,phase,p.amount,p.pitch+incline*.15)
 	if not can and p.get("suppressed",false) and p.hand=="pistol":
 		can=Can.new()

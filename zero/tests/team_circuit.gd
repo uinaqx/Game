@@ -109,7 +109,7 @@ func _go():
 			print("AT ",n,"  ",s.task,"  ",s.kills," p1 ",s.player.pos,"  p2 ",s.ally.pos," hp ",s.player.hp," / ",s.ally.hp,"  down ",s.ally.down," waiting ",s.partner.waiting," confirmed ",s.confirmed," ready ",s.ready," goal ",s.point())
 			break
 		if g.shelf.slot!=saved:err="main checkpoint changed";break
-	if err.is_empty() and (g.mode!="result" or not g.summary.convoy or g.summary.score!=seen or seen<113 or seen>177 or entered!=9 or presses<17):
+	if err.is_empty() and (g.mode!="result" or not g.summary.convoy or g.summary.score!=seen or seen<113 or seen>193 or entered!=9 or presses<17):
 		err="result missing"
 	if err.is_empty():
 		g.action("retry")

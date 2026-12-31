@@ -8,9 +8,11 @@ const Kit=preload("res://combat/loadout.gd")
 const ScriptLines=preload("res://story/script18.gd")
 const Readout=preload("res://ui/tutorial_hud.gd")
 const INTRO:=["A001","A002","A003"]
-const DIST:=8.
+const Drops=preload("res://combat/drops.gd")
+# A few real sprint strides are sufficient. No route, heading or start pad.
+const DIST:=.7
 const STRAFE:=1.20
-const HOLD:=.45
+const HOLD:=Drops.HOLD
 
 # Stage also hosts the timed gallery. This course never starts its clock.
 var remaining:=0
@@ -35,7 +37,7 @@ var talk_time:=.0
 var _line:=-1
 var _old_pos:=Vector3.ZERO
 var _old_block:=-1
-var _dash_origin:=Vector3.INF
+var returned_gun:="rifle"
 var _wait_take:=false
 var _wait_shot:=false
 var red_plate:=-1
@@ -56,13 +58,16 @@ static func clean(data:Variant)->Dictionary:
 	var value:Variant=data.get("step",0)
 	var step:=int(_valid(value,8.))
 	if not (value is int or value is float) or value!=step:step=0
-	return {"step":step,"distance":_valid(data.get("distance",0.),DIST) if step==0 else DIST,
+	# Credit distance already logged in older eight-metre exercises.
+	var travelled:=_valid(data.get("distance",0.),DIST) if step==0 else DIST
+	if step==0 and travelled>=DIST:step=1
+	return {"step":step,"distance":travelled,"returned_gun":"smg" if step==8 and data.get("returned_gun","")=="smg" else "rifle",
 		"left":STRAFE if step>3 else _valid(data.get("left",0.),STRAFE) if step==3 else .0,
 		"right":STRAFE if step>3 else _valid(data.get("right",0.),STRAFE) if step==3 else .0,
 		"switched":step>4 or (step==4 and data.get("switched",false) is bool and data.get("switched",false))}
 
 func snapshot()->Dictionary:
-	return {"step":lesson,"distance":distance,"left":left,"right":right,"switched":switched}
+	return {"step":lesson,"distance":distance,"left":left,"right":right,"switched":switched,"returned_gun":returned_gun}
 
 func setup(_step:int,level:int,options:Dictionary,survey:Dictionary,seed_no:int=23)->void:
 	super.setup(6,level,{},survey,seed_no)
@@ -73,6 +78,7 @@ func setup(_step:int,level:int,options:Dictionary,survey:Dictionary,seed_no:int=
 	left=data.left
 	right=data.right
 	switched=data.switched
+	returned_gun=data.returned_gun
 	_starting=lesson==0 and distance<.01
 	_enter()
 	dirty=false
@@ -109,12 +115,15 @@ func _enter()->void:
 	player.action="carry"
 	player.cover_weight=.0
 	player.invulnerable=.0
-	Kit.restore(self,Kit.fresh("shotgun" if lesson==8 else "rifle","smg","smg" if lesson==4 and switched else ""))
+	if lesson==8:
+		var first:=returned_gun=="rifle"
+		Kit.restore(self,Kit.fresh("shotgun" if first else "rifle","smg" if first else "shotgun","shotgun"))
+	else:
+		Kit.restore(self,Kit.fresh("rifle","smg","smg" if lesson==4 and switched else ""))
 	_old_pos=player.pos
 	_old_block=-1
 	_old_switch=stats.switch
-	_last_marker=floori(distance) if lesson==0 else int(left>=STRAFE)+2*int(right>=STRAFE)
-	_dash_origin=Vector3.INF
+	_last_marker=int(left>=STRAFE)+2*int(right>=STRAFE)
 	ready_time=.0
 	local_time=.0
 	marked=false
@@ -165,6 +174,7 @@ func _next()->void:
 	_old_switch=stats.switch
 	_wait_shot=bool(_held.get("attack",false)) or _has_press("attack")
 	_wait_take=bool(_held.get("take",false))
+	if lesson==4:switched=player.hand=="smg"
 	if lesson==8:
 		_line=-1
 		_speak("A004")
@@ -180,9 +190,7 @@ func _hint(message:String)->void:
 
 func press(action:String)->void:
 	if exit_time>0. or action in ["special","heavy","ultimate"]:return
-	if action=="cover" and lesson<2:
-		_hint("先完成白线上的动作")
-		return
+	if action=="cover" and lesson<2:return
 	super.press(action)
 
 func _collide()->void:
@@ -215,26 +223,25 @@ func _drive(dt:float)->void:
 		player.vel.z=maxf(.0,player.vel.z)
 
 func _roll()->void:
-	# Require a direction. The normal auto-dodge on a lone Space press
-	# still works but cannot certify a left/right exercise by accident.
+	# This fires only when the normal dodge controller accepts a press.
+	# Honour sprint-to-slide in one continuous input, in any direction.
 	super._roll()
-	if lesson!=1:return
-	_dash_origin=Vector3.INF
-	if not in_lane():
-		_hint("回到两盏灯之间的白线，再侧闪")
-	elif movement.length()>.25 and absf(_dash_dir.x)>.72 and player.action=="dodge":
-		_dash_origin=player.pos
-	else:_hint("先给左右方向，再闪避")
-
-func in_lane()->bool:
-	return player.pos.z<=Room.LINE_END+.54 and player.pos.z>=-8.73 and absf(player.pos.x)<1.78
+	if lesson==0 and distance>.0 and _held.get("run",false) and movement.length_squared()>.01:
+		distance=DIST
+		# One continuous gesture earns both steps and one confirmation tone.
+		lesson=1
+	if lesson==1:_next()
 
 func at_box(which:int)->bool:
 	return wall.block==which and wall.normal==Vector3.BACK
 
 func at_mat()->bool:
 	var d:=Room.MAT-Vector3(player.pos)
-	return d.length_squared()<=1.35*1.35 and (d.length_squared()<.18 or forward(player).dot(d.normalized())>.29)
+	var view:Vector3=_held.get("view_forward",forward(player))
+	return d.length_squared()<=Drops.REACH*Drops.REACH and (d.length_squared()<=.28 or view.dot(d.normalized())>=.37)
+
+func can_exchange()->bool:
+	return lesson==7 and not wall.active() and player.hand in Kit.PRIMARY and at_mat()
 
 func _enemy_tick(dt:float)->void:
 	local_time+=dt
@@ -258,19 +265,15 @@ func _enemy_tick(dt:float)->void:
 		plate.fold=move_toward(plate.fold,float(plate.hp<=0.),dt*4.8)
 		plate.panel=Faces.panel(plate.pos,-1.49*smoothstep(.0,1.,plate.fold))
 	var motion:=Vector3(player.pos)-_old_pos
+	if lesson in [5,6] and not _introduced and talk.is_empty():
+		_introduced=true
+		_line=-1
+		_speak("drill_red")
 	match lesson:
 		0:
-			if _held.get("run",false) and not aiming and not guarding and _state=="" and absf(player.vel.z)>5.57 and absf(player.pos.x)<2.:
-				distance=minf(DIST,distance+absf(motion.z))
-				if floori(distance)>_last_marker:
-					_last_marker=floori(distance)
-					if _last_marker in [4,8]:dirty=true
-			if distance>=DIST and player.pos.z<=Room.LINE_END and absf(player.pos.x)<1.78:_next()
-		1:
-			if _dash_origin.is_finite() and absf(player.pos.x-_dash_origin.x)>=1.1 and absf(player.pos.x)>1.44:
-				_dash_origin=Vector3.INF
-				_next()
-			elif _state!="dodge":_dash_origin=Vector3.INF
+			if _held.get("run",false) and not aiming and not guarding and _state=="" and movement.length_squared()>.01:
+				distance=minf(DIST,distance+Vector2(motion.x,motion.z).length())
+				if distance>=DIST:_next()
 		2:
 			ready_time=ready_time+dt if at_box(Room.BARRICADE) and player.pos.distance_to(wall.base)<.06 else .0
 			if ready_time>=.25:_next()
@@ -292,10 +295,6 @@ func _enemy_tick(dt:float)->void:
 					cue.emit("tick",.85,.99)
 				elif switched and player.hand=="rifle":_next()
 		5:
-			if not _introduced and talk.is_empty():
-				_introduced=true
-				_line=-1
-				_speak("drill_red")
 			if foes[0].hp<=.0:_next()
 		6:
 			if marked:
@@ -306,12 +305,18 @@ func _enemy_tick(dt:float)->void:
 				elif not aiming and not _held.get("attack",false) and wall.peek<=.01 and player.in_cover:
 					_next()
 		7:
-			if not _wait_take and _held.get("take",false) and at_mat() and player.hand=="rifle" and _state=="" and not wall.active():
+			var available:=can_exchange() and _state==""
+			if pickup>0. and (_old_switch!=stats.switch or not available):
+				# Just like a field pickup, the hold belongs to one weapon.
+				_wait_take=true
+			_old_switch=stats.switch
+			if not _wait_take and _held.get("take",false) and available:
 				pickup+=dt
 				if pickup+.0001>=HOLD:
 					var result:=Kit.exchange(self,"shotgun")
-					if result.ok and result.weapon=="rifle" and Kit.slots(self)==["knife","pistol","shotgun","smg"]:
-						cue.emit("switch",.88,.95)
+					if result.ok:
+						returned_gun=result.weapon
+						cue.emit("pickup",.8,1.02)
 						_next()
 					pickup=.0
 			else:pickup=.0

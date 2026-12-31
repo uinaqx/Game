@@ -8,7 +8,14 @@ const Parts=preload("res://world/passage_build.gd")
 const Site=preload("res://world/location.gd")
 const Routes=preload("res://front/routes.gd")
 const BATCH:=[&"Shell",&"Print",&"Detail",&"Horizon"]
+const Field=preload("res://front/field_scene.gd")
 const JOBS:=["roofs","skiff","gondola","overwatch"]
+const ACTIVITIES:={
+	"roofs":preload("res://crossing/roofs.gd"),
+	"skiff":preload("res://crossing/skiff.gd"),
+	"gondola":preload("res://crossing/gondola.gd"),
+	"overwatch":preload("res://crossing/overwatch.gd")
+}
 const STAIRS:=20
 const PIER:=21
 
@@ -93,7 +100,6 @@ var _walk_worker:Thread
 var _room_worker:Thread
 var _parts:Dictionary={}
 var _cache:Dictionary={}
-var _assets:Array=[]
 var _web:=false
 var _batch:=0
 var _rigged:=false
@@ -102,6 +108,7 @@ var _path_ready:=false
 var _room_ready:=false
 var _job_script:Script
 var _walk_used:=false
+var united:=false
 
 static func _hot(g,way:int)->bool:
 	return way in [6,8,9,10,13,14] and int(g.run.get("hot_from",-1))>=6
@@ -112,6 +119,7 @@ func matches(g,id:int,way:int,activity:String)->bool:
 func plan(g,id:int,way:int,activity:String,single_threaded:bool=false)->void:
 	site=id
 	route=way
+	united=Link.JOINED.get(way,-9)==id or (way==13 and activity=="gondola")
 	job=activity
 	tier=g.shelf.prefs.quality
 	low_motion=g.shelf.prefs.reduced
@@ -124,7 +132,7 @@ func plan(g,id:int,way:int,activity:String,single_threaded:bool=false)->void:
 		if way>=STAIRS:
 			_entry=Parts.new(way==PIER,tier)
 			build=_entry.prepare
-		else:build=Link.survey.bind(way,tier,alert)
+		else:build=Link.survey.bind(way,tier,alert,united)
 		if not _web:
 			_walk_worker=Thread.new()
 			if _walk_worker.start(build,Thread.PRIORITY_LOW)!=OK:_walk_worker=null
@@ -132,31 +140,17 @@ func plan(g,id:int,way:int,activity:String,single_threaded:bool=false)->void:
 	if site>=0:
 		# In particular the two A07 shots can already own this location.
 		# Copy the table only, never the mutable actors, lights or timers.
-		if site<14 and g.film.geography.get("id",-1)==site:
+		if site<14 and g.film.geography.get("id",-1)==site and int(g.film.geography.get("arrival",-1))==(way if united else -1):
 			_cache=g.film.geography.duplicate()
 		elif not _web:
 			_room_worker=Thread.new()
-			if _room_worker.start(_survey.bind(site,tier),Thread.PRIORITY_LOW)!=OK:_room_worker=null
-	elif job!="" and not _web:
-		_room_worker=Thread.new()
-		if _room_worker.start(_script.bind(g.JOBS[job]),Thread.PRIORITY_LOW)!=OK:_room_worker=null
+			if _room_worker.start(_survey.bind(site,tier,way if united else -1),Thread.PRIORITY_LOW)!=OK:_room_worker=null
+	elif job!="":
+		_job_script=ACTIVITIES[job]
 
-static func _script(address:String)->Resource:
-	return ResourceLoader.load(address)
-
-static func _survey(id:int,quality:int)->Dictionary:
-	if id<Routes.FIRST:return Site.survey(id)
-	var builder=load("res://front/field_scene.gd")
-	var payload:Dictionary=builder.survey(id,quality)
-	# Retain the builders until setup consumes them. Otherwise Godot may
-	# release the script between the worker finishing and the next frame.
-	payload.scripts=[builder,load("res://front/%s.gd"%Routes.IDS[id-Routes.FIRST]),load("res://front/operation.gd"),load("res://front/smoke_view.gd")]
-	if id==19:payload.scripts.append(load("res://front/escort.gd"))
-	if id>=20:
-		payload.scripts.append(load("res://front/coast.gd"))
-		payload.scripts.append(load("res://front/coast_view.gd"))
-		if id>=21:payload.scripts.append(load("res://front/platoon.gd"))
-	return payload
+static func _survey(id:int,quality:int,arrival:int=-1)->Dictionary:
+	if id<Routes.FIRST:return Site.survey(id,arrival)
+	return Field.survey(id,quality,null,arrival)
 
 func _upload()->bool:
 	if _cache.has("id"):return true
@@ -165,8 +159,7 @@ func _upload()->bool:
 			if _room_worker.is_alive():return false
 			_parts=_room_worker.wait_to_finish()
 			_room_worker=null
-		else:_parts=_survey(site,tier)
-		_assets=_parts.get("scripts",[])
+		else:_parts=_survey(site,tier,route if united else -1)
 		_cache={"air":[],"meshes":{},"lamps":_parts.kit.lamps}
 		return false
 	# Match Site.commit and Field.commit, one material batch per slice.
@@ -182,6 +175,7 @@ func _upload()->bool:
 		_cache.domain=_parts.light.domain
 	else:_cache.fixture_indices=_parts.indices
 	_cache.id=site
+	_cache.arrival=route if united else -1
 	_parts.clear()
 	return false
 
@@ -195,7 +189,7 @@ func _build_walk(g)->void:
 		_entry=_walk_worker.wait_to_finish()
 		_walk_worker=null
 	elif not _entry:
-		_entry=Link.survey(route,tier,alert)
+		_entry=Link.survey(route,tier,alert,united)
 		return
 	if _entry is Parts and not _entry.upload_one():return
 	if route>=STAIRS:
@@ -204,6 +198,9 @@ func _build_walk(g)->void:
 	else:
 		path.open(g,Link.new())
 		path.body.setup(path.camera,route,tier,low_motion,Callable(),g.run.weapon,alert,_entry)
+	if united and route!=13:
+		var f:Vector3=path.body.destination()
+		path.camera.look_at_from_position(f+Vector3(1.,2.,6.3),f+Vector3.UP*1.33)
 	_entry=null
 	path.submit()
 
@@ -230,13 +227,6 @@ func _build_floor(g)->void:
 	room.submit()
 
 func _build_job(g)->void:
-	if not _job_script:
-		if _room_worker:
-			if _room_worker.is_alive():return
-			_job_script=_room_worker.wait_to_finish()
-			_room_worker=null
-		else:_job_script=load(g.JOBS[job])
-		return
 	if not room.body:
 		room.open(g,_job_script.new())
 		var activity=room.body
@@ -271,7 +261,7 @@ func take_walk(g):
 	road._cue=g._cue
 	road.arms.audio._view=g.cam
 	road.arms.audio._send=g._cue
-	road.arms.sim.equip(g.run.weapon)
+	if not united or route==13:road.arms.sim.equip(g.run.weapon)
 	return road
 
 func take_floor(g):
@@ -311,6 +301,5 @@ func close()->void:
 	_entry=null
 	_parts.clear()
 	_cache={}
-	_assets=[]
 	path.close()
 	room.close()

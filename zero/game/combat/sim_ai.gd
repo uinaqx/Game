@@ -136,11 +136,13 @@ static func _open_slot(sim,f:Dictionary,mode:String="shot")->bool:
 	var budget:int=1 if sim.index==0 else sim.difficulty+1
 	var cost:int=mini(budget,2 if mode=="shot" and f.kind=="gunner" else 1)
 	var partner:bool=f.get("aim_ally",false)
+	var coast:bool=f.has("aim_section")
 	var coop:bool=sim.index>=14 and sim.get("partner")!=null and sim.partner.get("local")==true
 	# During rescue there is only one player left to move and interact.
 	if partner and sim.player.get("down",false):budget=1;cost=1
 	for other in sim.foes:
 		if other.hp<=0. or other.uid==f.uid or (coop and other.get("aim_ally",false)!=partner):continue
+		if coast and f.get("assigned_uid",-1)!=other.get("assigned_uid",-1):continue
 		if other.rush_left>.0:return false
 		if other.warning!="":
 			cost+=2 if other.pattern=="shot" and other.kind=="gunner" else 1
@@ -242,7 +244,7 @@ static func _telegraph(sim,f:Dictionary,style:String,_d:float) -> bool:
 	else:_trace(sim,f)
 	sim.alert_gap=float([.53,.39,.31][sim.difficulty])
 	if style=="shot":
-		sim.alert_gap=[.31,.20,.16][sim.difficulty]
+		sim.alert_gap=.066 if f.has("aim_section") else [.31,.20,.16][sim.difficulty]
 		return true
 	sim.stats[f.warning]+=1
 	if style!="rocket" and not f.get("aim_ally",false):sim.cue.emit("red" if red else "warn",1. if red else .71,1.)
@@ -425,7 +427,8 @@ static func _in_lane(f:Dictionary,delta:Vector3)->bool:
 
 static func danger(sim,f:Dictionary) -> bool:
 	# Only the player can trigger a timed dodge or parry.
-	return not f.get("aim_ally",false) and _danger(sim,f,sim.player)
+	if f.pattern in ["grenade","rocket"]:return Special.danger(sim,f)
+	return not f.get("aim_ally",false) and f.get("aim_section",-1)<0 and _danger(sim,f,sim.player)
 
 static func _danger(sim,f:Dictionary,mark:Dictionary) -> bool:
 	var delta:Vector3=mark.pos-f.pos
@@ -466,7 +469,7 @@ static func _shoot(sim,f:Dictionary,red:bool,power:float,miss:bool) -> void:
 	var mark:=Special.target(sim,f)
 	var partner:bool=f.get("aim_ally",false)
 	var strikes:=not miss and _danger(sim,f,mark)
-	if partner and mark.down:strikes=false
+	if mark.get("down",false) or mark.hp<=.0:strikes=false
 	elif not partner and mark.action in ["dodge","slide"] and mark.invulnerable>0.:strikes=false
 	var cover:=Vector3.INF
 	if strikes and mark.in_cover:cover=sim.space.shield_from(f.pos,mark.pos)
@@ -491,7 +494,7 @@ static func _shoot(sim,f:Dictionary,red:bool,power:float,miss:bool) -> void:
 	var trace:Dictionary=sim.space.cast(origin,target)
 	var contact:Vector3=trace.point
 	if cover.is_finite():
-		if not partner:sim.stats.absorbed+=1
+		if not partner and f.get("aim_section",-1)<0:sim.stats.absorbed+=1
 		# At a glancing angle the muzzle offset can put the tracer just
 		# outside the lip. Honour the same protection shown by the HUD.
 		if trace.zone=="miss":contact=cover+Vector3.UP*.89
@@ -509,7 +512,11 @@ static func _shoot(sim,f:Dictionary,red:bool,power:float,miss:bool) -> void:
 	sim.fx.emit("shot",origin,contact,BULLET)
 	sim.round_source={}
 	sim.cue.emit(f.hand,.6,.91)
-	if strikes:
+	if f.get("aim_section",-1)>=0:
+		# The actual burst, clipped tracer and casualty use one order.
+		# Suppression still applies when the target made it behind cover.
+		sim.battle.platoon.incoming(sim,mark,origin,contact,power if strikes else .0)
+	elif strikes:
 		if partner:sim.partner.receive(sim,power,f.pos,true)
 		else:sim.incoming(f,power,red,true)
 

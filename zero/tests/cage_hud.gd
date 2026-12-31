@@ -107,7 +107,7 @@ func check_view(label:String)->void:
 	if game.mode=="work":
 		verify(("job_lower" in ids)==job.ready_to_lower(),label+" manual lowering")
 		verify("耐久" in ui.labels and "%d / %d"%[job.hp,job.max_hp] in ui.labels,label+" durability")
-		verify(("糟了，他们看见我了！" in ui.labels)==job.spotted(),label+" discovery")
+		verify(("自动炮台锁定" in ui.labels)==job.spotted(),label+" discovery")
 		verify(("火箭弹" in ui.labels)==job.in_flight,label+" stale or missing warning")
 		if job.done:verify("breach" in ids,label+" no exit")
 		if not job.done and (ui.mobile and not ui.pad or game.coach or game.guide_timer>0.):

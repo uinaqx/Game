@@ -135,7 +135,7 @@ func _patrols()->void:
 		for turn in s._max_active:s._feed(3.)
 		s._feed(3.)
 		ok(s.foes.size()==s._max_active,"local headcount bound")
-	ok(count==101,"campaign enemy count")
+	ok(count==89,"campaign enemy count")
 
 func _abilities()->void:
 	var s:=_dummy(0)

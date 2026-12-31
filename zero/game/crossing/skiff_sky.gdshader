@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,fog_disabled,depth_draw_never;
 
-uniform int quality;
+#include "res://world/marine_sky.gdshaderinc"
 uniform sampler2D grit:filter_linear_mipmap,repeat_enable;
 uniform float clock=0.;
 varying vec3 ray;
@@ -16,29 +16,10 @@ void fragment(){
 	vec3 sun=normalize(vec3(.339,.223,-.929));
 	float d=length(v-sun);
 	float dip=sqrt(max(0.,v.y));
-	vec2 cloud=v.xz/(.184+max(.01,v.y));
-	// Two scales of coastal stratus. The low sun diffuses through the
-	// moving cover. Even the opening in the cloud has a restrained peak.
-	vec2 weather=texture(grit,cloud*vec2(.071,.124)+vec2(clock*.00047,.0)).gb;
-	vec2 wisp=texture(grit,cloud*vec2(.239,.425)+weather*.067+vec2(clock*.001,.0)).rb;
-	float cover=.56*weather.r+.24*weather.g+.20*wisp.r;
-	if(quality>=2){
-		vec2 roll=texture(grit,cloud*vec2(.373,.782)+wisp*.079+vec2(clock*.0016,.0)).rb;
-		cover+=.197*(roll.x-.5);
-		if(quality==3)cover+=.072*(texture(grit,cloud*vec2(.863,1.74)+roll*.091).g-.5);
-	}
-	float veil=smoothstep(.29,.69,cover);
 	float band=exp(-abs(v.y-.135)*3.);
-	vec3 col=mix(vec3(.866,.849,.808),vec3(.237,.362,.513),dip);
-	vec3 overcast=mix(vec3(.587,.633,.692),vec3(.135,.183,.289),dip);
-	col=mix(col,overcast,.18+.71*veil);
 	float halo=exp(-d*1.833);
-	col+=vec3(.249,.221,.153)*band*halo;
-	col+=vec3(.312,.278,.187)*exp(-d*5.67)*(.94-.54*veil);
-	float rim=1.-smoothstep(.019,.112,abs(cover-.427));
-	col+=vec3(.11,.11,.12)*(wisp.y-.51)*band;
-	col+=vec3(.172,.152,.131)*rim*halo;
-	col=mix(col,vec3(1.,.966,.856),(.81-.69*veil)*(1.-smoothstep(.018,.049,d)));
+	vec3 col=coastal_sky(v,vec3(.876,.835,.742),vec3(.183,.317,.462),
+		sun,vec3(.96,.865,.726),.43,clock*.00092,1.,.0);
 	// A broken double ridgeline, with a distant coastal city below it.
 	// This is the horizon only. The working docks and towers have parallax.
 	float ridge=.048+texture(grit,vec2(v.x*.119,v.z*.08)).b*.086;

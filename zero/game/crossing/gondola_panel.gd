@@ -113,7 +113,7 @@ static func _status(g,ui,b:Rect2,large:bool)->void:
 		# The first alarm can overlap the first lock. Give each its own anchor.
 		var cx:=b.get_center().x
 		var ty:=y+(70. if b.size.x<897. else 2.)
-		var msg:="糟了，他们看见我了！"
+		var msg:="自动炮台锁定"
 		var reach:float=ui.measure(msg,px+3)*.5+9.
 		_shade(ui,Rect2(cx-reach,ty-14.,reach*2.,28.),.56)
 		for side:float in [-1.,1.]:
@@ -248,7 +248,7 @@ static func _scale(x:float)->float:
 
 
 ## The brackets show each threatened detent, including those vacated by
-## the cage. Point in from the gunner until launch, then from the rocket.
+## the cage. Point in from the tracking pod until launch, then from the rocket.
 static func _sight(g,ui,b:Rect2)->void:
 	var left:=b.position.x+5.
 	var right:=b.end.x-5.
@@ -278,7 +278,7 @@ static func _sight(g,ui,b:Rect2)->void:
 		ui.line(cx-len,bottom,cx+len,bottom,Color(INK,.88),4.5)
 		ui.line(cx-len,bottom,cx+len,bottom,ALERT,2.1)
 
-		var source:Vector3=g.fire.tubes[g.fire.stations[g.volley]+i].global_position
+		var source:Vector3=g.fire.tubes[g.fire.stations[g.volley]+i].global_transform*(Vector3.BACK*g.fire.MUZZLE)
 		if g.fire.missiles[i].visible:source=g.fire.missiles[i].global_position
 		var origin:=Vector2(cx,(top+bottom)*.5)
 		var from:Vector2=ui.to_local_ui(g.camera.unproject_position(source))-origin

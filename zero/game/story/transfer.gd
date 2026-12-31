@@ -5,13 +5,17 @@ const WalkParts=preload("res://world/passage_build.gd")
 const Boarding=preload("res://world/boarding.gd")
 const Threshold=preload("res://world/threshold.gd")
 const Site=preload("res://world/location.gd")
-# Keep scripts referenced until their scene is instantiated. Native first
-# visits can parse the next job while the current view fades away.
-var _script_worker:Thread
+# Resolve scripts under the initial loader. A manual Thread.join must
+# never be waiting on a resource load that itself waits for the main loop.
+const SHOTS:=[
+	preload("res://shots/field.gd"),preload("res://shots/relay.gd"),
+	preload("res://shots/vault.gd"),preload("res://shots/insert.gd"),
+	preload("res://jobs/bells.gd"),preload("res://jobs/mirrors.gd"),preload("res://jobs/pigeon.gd")
+]
+var warmup:=preload("res://story/warmup.gd").new()
 var board:Boarding
 var _approach:Thread
 var prepared:RefCounted
-var _fetched:Resource
 var active:=false
 var short_cut:=false
 var crossing:=false
@@ -76,6 +80,7 @@ func _step_ahead(g)->void:
 		if forecast_room.room.submitted or forecast_room.path.submitted and not forecast_room.path.ready:break
 
 func forecast(g)->void:
+	if g.mode=="passage" and g.get("_boarder")!=null:return
 	if not g.animated() or g.theatre or (g.training and not g.screening and not g.convoy) or g.mode not in ["fight","walk","locker","film","work","passage"]:return
 	var dest:String=""
 	var way:=-1
@@ -113,8 +118,14 @@ func request_pair(g,dest:String,id:int,arrival:bool)->void:
 	_plan(g,dest,id)
 	_needed=true
 	_road=true
-	if arrival:aboard(g,id)
+	if arrival and id!=12:aboard(g,id)
 	_capture(g)
+	if forecast_room.united:
+		# A single loading cover precedes the full scene. No second dissolve,
+		# camera reset or shader compilation on the shared landing.
+		_flow=false
+		short_cut=false
+		_view.clear()
 
 func _capture(g)->void:
 	_view.clear()
@@ -193,14 +204,14 @@ func collect_job(g,id:String):
 	return activity
 
 static func survey_for(id:int,tier:int)->Dictionary:
-	if id>=14:return load("res://front/field_scene.gd").survey(id,tier)
+	if id>=14:return Foyer.Field.survey(id,tier)
 	return Site.survey(id)
 
 static func commit_for(cache:Dictionary,result:Dictionary)->void:
-	if int(result.get("id",-1))>=14:load("res://front/field_scene.gd").commit(cache,result)
+	if int(result.get("id",-1))>=14:Foyer.Field.commit(cache,result)
 	else:Site.commit(cache,result)
 
-func begin(label:String,task:Callable,id:int,shared:Dictionary,script_path:String="")->void:
+func begin(label:String,task:Callable,id:int,shared:Dictionary,_script_path:String="")->void:
 	assert(not active)
 	_needed=false
 	_road=false
@@ -216,24 +227,9 @@ func begin(label:String,task:Callable,id:int,shared:Dictionary,script_path:Strin
 	target=id
 	_decks=shared
 	if _decks.get("id",-2)==target:target=-1
-	if script_path!="" and not OS.has_feature("web") and not ResourceLoader.has_cached(script_path):
-		_script_worker=Thread.new()
-		if _script_worker.start(_read_script.bind(script_path))!=OK:_script_worker=null
 	active=true
 	_first=true
 	phase=0;age=.0;tail=.0;_progress=.0
-
-# Loading an individual GDScript this way keeps its preloads on a single
-# worker and avoids pending threaded subresource requests on window close.
-static func _read_script(path:String)->Resource:
-	return ResourceLoader.load(path)
-
-func _request_ready()->bool:
-	if not _script_worker:return true
-	if _script_worker.is_alive():return false
-	_fetched=_script_worker.wait_to_finish()
-	_script_worker=null
-	return true
 
 func stage_walk(medical:bool,tier:int)->void:
 	assert(active and phase==0 and not _approach)
@@ -259,6 +255,7 @@ func through(p)->void:
 		"leaves":leaves,"clock":p.clock,"side":p.arms.shoulder}
 
 func close()->void:
+	warmup.close()
 	reset_forecast()
 	if board:board.close()
 	board=null
@@ -270,10 +267,6 @@ func close()->void:
 	_sill=null
 	_match.clear()
 	crossing=false
-	if _script_worker:
-		_script_worker.wait_to_finish()
-		_script_worker=null
-	_fetched=null
 	if _worker:
 		_worker.wait_to_finish()
 		_worker=null
@@ -282,6 +275,7 @@ func close()->void:
 
 func step(dt:float,g)->void:
 	age+=dt
+	var primed:bool=g.sound.prime_fx()
 	if _needed:_step_ahead(g)
 	if _first:
 		_first=false
@@ -289,7 +283,7 @@ func step(dt:float,g)->void:
 	match phase:
 		0:
 			if board:
-				if board.route==13 and _request_ready():
+				if board.route==13:
 					if _needed:board.ready=forecast_room.ready()
 					else:board.load_car(g)
 				var near:bool=board.approach(g,age,dt)
@@ -325,9 +319,6 @@ func step(dt:float,g)->void:
 					g.fight.scene.tick(dt)
 				_progress=lerpf(_progress,.77,1.-exp(-dt*2.66))
 				return
-			if not _request_ready():
-				_progress=maxf(_progress,lerpf(_progress,.46,1.-exp(-dt*2.56)))
-				return
 			if _worker:
 				if _worker.is_alive():
 					_progress=lerpf(_progress,.72,1.-exp(-dt*2.4))
@@ -348,10 +339,12 @@ func step(dt:float,g)->void:
 				g.add_child(_sill)
 				_sill.setup(g,_match)
 				_match.clear()
-			_fetched=null
 			_job=Callable()
 			_progress=maxf(_progress,.55)
 		3:
+			if g._drill_build and not g._drill_step():
+				_progress=lerpf(_progress,.89,1.-exp(-dt*3.))
+				return
 			if is_instance_valid(g.job) and g.job is Node and g.job.has_method("build_step"):
 				if not g.job.build_step():
 					_progress=lerpf(_progress,.91,1.-exp(-dt*2.45))
@@ -360,6 +353,9 @@ func step(dt:float,g)->void:
 			phase=4
 			_progress=.94
 		4:
+			if not warmup.step(g) or not primed:
+				_progress=lerpf(.94,.99,warmup.progress())
+				return
 			# The new camera and shaders have already rendered behind the cover.
 			_progress=1.
 			phase=5

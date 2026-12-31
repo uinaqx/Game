@@ -7,6 +7,7 @@ uniform int quality;
 uniform sampler2D grit : filter_linear_mipmap, repeat_enable;
 uniform sampler2D print_tex : filter_linear_mipmap, repeat_disable;
 uniform vec4 flash; // world position, intensity
+uniform vec2 launcher; // selected mode, normalized recharge
 varying vec3 part;
 varying vec3 wp;
 varying vec3 normal_w;
@@ -32,7 +33,13 @@ void fragment(){
 	float polish=clamp(UV.y,.05,1.);
 	bool glass=UV.y>1.18;
 	bool casing=UV.y>1.04&&!glass;
-	if(lamp>1.95){
+	if(lamp>1.48 && lamp<1.9){
+		float on=step((lamp-1.51)/.35+.191,launcher.y);
+		float charging=1.-step(.998,launcher.y);
+		vec3 state=mix(vec3(.44,.98,.67),vec3(1.,.53,.11),charging);
+		pigment=mix(vec3(.064,.082,.083),state,on*(.32+.68*launcher.x));
+		lamp=on*(.38+.62*launcher.x);
+	}else if(lamp>1.95){
 		float ink=smoothstep(.16,.74,texture(print_tex,UV-vec2(2.,.0)).r);
 		pigment=mix(vec3(.052,.063,.063),pigment,ink);
 		lamp=.32*ink;
@@ -129,7 +136,13 @@ void fragment(){
 		vec3 delta=flash.xyz-wp;
 		float d=dot(delta,delta);
 		float incidence=max(.0,dot(n,delta)*inversesqrt(d+.002));
-		c+=vec3(1.,.646,.303)*flash.w*(.17+.71*incidence)*(pigment+.18)/(d+.32);
+		// The ported brake throws two bands of fire across the face of
+		// the steel. Specular spill should travel as each case spins.
+		float lit_edge=.7*rim+.3*polish;
+		float surf=.43+.61*incidence+.48*lit_edge;
+		vec3 heat=vec3(1.,.535,.199);
+		c+=heat*flash.w*surf*(.36+.56*pigment)/(.69+d*.61);
+		c+=vec3(1.,.744,.338)*flash.w*(.12+.57*polish)*lit_edge/(.76+d*.75);
 	}
 	c/=1.+.72*max(.0,max(c.r,max(c.g,c.b))-.69);
 	c=mix(c,pigment*1.19,clamp(lamp,.0,1.));

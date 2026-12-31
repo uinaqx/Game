@@ -4,7 +4,7 @@ extends RefCounted
 
 const UP:=Vector3.UP
 const FWD:=Vector3.FORWARD
-const SAFE:=["stand","idle","aim","carry","run","back","strafe_l","strafe_r","transmit"]
+const SAFE:=["stand","idle","aim","carry","sprint","run","back","strafe_l","strafe_r","transmit"]
 var _left:Array=[]
 var _right:Array=[]
 var _head:=Vector3.ZERO

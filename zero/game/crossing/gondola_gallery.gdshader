@@ -24,6 +24,11 @@ void fragment(){
 	vec3 N=normalize(n);
 	if(dot(N,v)<0.) N=-N;
 	vec3 pigment=COLOR.rgb;
+	// The loading walkway, hoist and gallery use the same warm graphite
+	// concrete. Cool glazing is confined to the dry-dock clerestory.
+	float neutral=dot(pigment,vec3(.32,.52,.16));
+	float slate=smoothstep(.012,.09,pigment.b-pigment.r);
+	pigment=mix(pigment,vec3(1.02,1.,.963)*neutral,.36*slate);
 	float h=p.y+p.x*.078;
 	float z=-p.z;
 	float dock=smoothstep(26.,44.,p.x)*(1.-smoothstep(73.,90.,p.x));
@@ -31,7 +36,7 @@ void fragment(){
 	float upper=smoothstep(-12.,7.,h);
 	float deep=smoothstep(7.,39.,z);
 	vec3 noise=texture(grain_tex,tex*.183).rgb-.5;
-	float grain=dot(noise,vec3(.25,.27,.34));
+	float grain=dot(noise,vec3(.151,.19,.181));
 	float metal=.17;
 	vec3 emit=vec3(0.);
 	if(f>.5 && f<2.5) {
@@ -63,7 +68,7 @@ void fragment(){
 		float mist=smoothstep(-15.,4.,p.y);
 		float sun=1.-smoothstep(.0,27.,abs(p.x-59.));
 		vec3 daylight=mix(vec3(.42,.54,.57),vec3(.98,.904,.753),sun);
-		emit=(daylight+noise.g*.084)*(.57+.41*mist);
+		emit=(daylight+noise.g*.044)*(.41+.31*mist);
 		pigment*=.17;
 	} else if(f>17.5 && f<18.5) {
 		// Anti-fouling paint, rectangular hull welds and the light reflected
@@ -76,7 +81,7 @@ void fragment(){
 	} else if(f>18.5 && f<19.5) {
 		// The far end of a cylindrical intake catches cool spill from above.
 		float center=1.-smoothstep(.1,.57,length(UV2-.5));
-		emit=pigment*(.17+.61*center)*(.38+.72*UV2.y);
+		emit=pigment*(.051+.19*center)*(.37+.56*UV2.y);
 	} else if(f>19.5) {
 		vec2 uv=p.xz*vec2(.08,.31);
 		float ripple=texture(grain_tex,uv+vec2(.0,.032)*clock).r-.5;
@@ -93,13 +98,20 @@ void fragment(){
 	float occlusion=.63+.37*smoothstep(.0,1.44,abs(h+2.22));
 	float mouth=1.-smoothstep(2.,6.,abs(h-2.38));
 	float dawn=pool*mouth;
-	vec3 ambient=mix(vec3(.506,.621,.663),vec3(.69,.712,.684),dock);
+	vec3 ambient=mix(vec3(.588,.589,.565),vec3(.66,.696,.671),dock);
 	ambient=mix(ambient,vec3(.765,.666,.572),station);
 	vec3 patina=vec3(dot(pigment,vec3(.32,.53,.15)));
 	pigment=mix(pigment,patina*vec3(1.03,.976,.88),station*.48);
-	vec3 key=mix(vec3(.734,.93,.92),vec3(1.,.835,.616),dock+.6*station);
+	vec3 key=mix(vec3(.93,.909,.832),vec3(1.,.894,.78),dock+.6*station);
 	vec3 field=ambient*(.26+.43*upper+.26*sky);
-	field+=key*(.36*sky+.22*rake+.47*dawn)*(.5+.5*upper);
+	field+=key*(.31*sky+.16*rake+.37*dawn)*(.47+.53*upper);
+	// Unlit webs and slowly tapering pools behind the service gantries.
+	float leg=abs(mod(p.x+5.4,10.8)-5.4);
+	float contact=1.-smoothstep(.23,1.21,abs(leg-5.4));
+	field*=1.-.37*contact*smoothstep(6.,16.,z);
+	field*=.905+.095*smoothstep(.27,2.57,abs(h+1.97));
+	float lamp=1.-smoothstep(.0,4.4,length(vec2(leg,h+3.16)));
+	field+=vec3(.341,.295,.227)*lamp;
 	// Isolate the loading portal with two banks of warm institutional lamps.
 	float portal=1.-smoothstep(4.2,10.,abs(p.x-99.));
 	float entry=station*portal*mouth;
@@ -109,7 +121,7 @@ void fragment(){
 	vec3 R=reflect(-v,N);
 	float edge=1.-max(.0,dot(N,v));
 	float sheen=max(.0,1.-abs(R.y-.46*R.x-.36)*3.61);
-	float gleam=.041+.15*edge*edge+.16*sheen*sheen;
+	float gleam=.032+.117*edge*edge+.092*sheen*sheen;
 	if(!economy){
 		float rim=max(.0,dot(R,vec3(-.16,.49,.855)));
 		float slats=1.-smoothstep(.02,.16,abs(fract(.061*p.x-.042*h+.039*z)-.42));
@@ -122,19 +134,25 @@ void fragment(){
 			gleam*=1.+noise.r*.74;
 		}
 	}
-	vec3 c=(pigment*(.95+grain)*field+key*gleam*metal)*occlusion;
-	c+=emit;
+	vec3 c=(pigment*(.96+grain)*field+key*gleam*metal)*occlusion;
+	c*=.793+.071*station;
+	// Preserve the important lamp colours but roll off reflected light
+	// from panes and the backlit pump, especially when passing the berth.
+	float bulb=step(3.5,f)*(1.-step(4.5,f));
+	c+=emit*mix(.72,.96,bulb);
+	vec3 hi=max(vec3(0.),c-.56);
+	c+=hi/(1.+1.37*hi)-hi;
 	c+=vec3(.082,.11,.111)*spill*leaf;
 	float chasm=1.-smoothstep(-18.,-4.,h);
 	c*=1.-.59*chasm;
 	// Fog is reserved for the recesses. Keep the ship dark against the glass.
 	float air=.09*smoothstep(3.,14.,z)+.29*deep+.126*chasm;
-	vec3 mist=mix(vec3(.205,.353,.393),vec3(.493,.528,.507),dock);
+	vec3 mist=mix(vec3(.221,.244,.242),vec3(.366,.385,.387),dock);
 	mist=mix(mist,vec3(.302,.355,.37),station);
 	mist*=.49+.51*upper;
 	if(f>16.5 && f<17.5) air*=.33;
 	c=mix(c,mist,air);
-	c+=vec3(.012,.021,.026);
+	c+=vec3(.023,.024,.023);
 	if(!OUTPUT_IS_SRGB)c=pow(max(c,vec3(0.)),vec3(2.2));
 	ALBEDO=c;
 }

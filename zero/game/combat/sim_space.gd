@@ -7,6 +7,8 @@ const SKIN:=.001
 const INF_COST:=1.e6
 const GRAPH_FILE:="res://combat/inspection_graph.res"
 var used_bake:=false
+var approach
+var joined_entry:=-1
 var bounds:Rect2
 var floor_area:Rect2
 var blocks:Array[Rect2]=[]
@@ -15,6 +17,9 @@ var high:Array[Rect2]=[]
 var low:Array[Rect2]=[]
 var _low_heights:=PackedFloat32Array()
 var _boxes:Array[AABB]=[]
+# A scene may supply a static accelerator for irregular cover.
+var _hulls:TriangleMesh
+var _hull_surfaces:=PackedStringArray()
 # Hull and turret are sampled on the simulation clock. They live outside
 # the navigation survey and must not occlude a cast *to* the turret.
 var rolling:Array[AABB]=[]
@@ -31,6 +36,7 @@ var costs:Array[PackedFloat32Array]=[]
 var _to_end:=PackedFloat32Array()
 
 func _init(layout:Dictionary,allow_baked:bool=true) -> void:
+	joined_entry=layout.get("arrival",-1)
 	bounds=layout.bounds
 	floor_area=layout.get("walk_bounds",bounds).grow(-R-SKIN)
 	_holes.assign(layout.get("holes",[]))
@@ -42,6 +48,9 @@ func _init(layout:Dictionary,allow_baked:bool=true) -> void:
 		# Match the open strip of lockport.sea beyond the seaward rail.
 		# No second coping, and no imaginary deck at y=0 over this water.
 		if layout.get("sector",false):_holes.append(Rect2(-75.,10.,150.,48.))
+	if layout.has("hulls") and layout.hulls.has("faces"):
+		_hulls=layout.hulls.faces
+		_hull_surfaces=layout.hulls.materials
 	for item in layout.blocks:
 		var box:Rect2=item.rect
 		blocks.append(box)
@@ -49,6 +58,13 @@ func _init(layout:Dictionary,allow_baked:bool=true) -> void:
 		var h:=float(item.h)
 		var kind:=str(item.get("type","wall"))
 		var solid:=AABB(Vector3(box.position.x,0.,box.position.y),Vector3(box.size.x,h,box.size.y))
+		if _hulls and item.has("cabin"):
+			# Navigation uses the bumper outline, the two cover heights
+			# inform AI, and the shot itself meets the inclined surface.
+			high.append(item.cabin)
+			low.append(item.hood)
+			_low_heights.append(item.lip)
+			continue
 		if kind=="road":
 			# Low concrete dividers have a wide foot and a narrower breast.
 			_add_box(kind,solid.position,Vector3(solid.size.x,.29,solid.size.z))
@@ -69,7 +85,10 @@ func _init(layout:Dictionary,allow_baked:bool=true) -> void:
 		_add_box("wall",Vector3(-14.,.0,-53.),Vector3(.64,7.,65.))
 		_add_box("wall",Vector3(13.5,.0,-53.),Vector3(.71,4.,65.))
 		_add_box("wall",Vector3(-14.,.0,-51.65),Vector3(28.,7.1,1.15))
-		_add_box("wall",Vector3(-14.,.0,11.62),Vector3(28.,12.58,.7))
+		if joined_entry==1:
+			for x:float in [-14.,1.85]:_add_box("wall",Vector3(x,.0,11.62),Vector3(12.15,12.58,7.59))
+			_add_box("wall",Vector3(-1.85,4.7,11.62),Vector3(3.7,7.88,7.59))
+		else:_add_box("wall",Vector3(-14.,.0,11.62),Vector3(28.,12.58,.7))
 	elif layout.get("sector",false):
 		var h:=float(layout.get("ceiling",12.))
 		var z:=bounds.position.y-.96
@@ -82,8 +101,12 @@ func _init(layout:Dictionary,allow_baked:bool=true) -> void:
 			# The lock opens onto the harbour. Only the piers and railing
 			# intercept a shot from the extended landing.
 			for edge in [-x,6.]:_add_box("wall",Vector3(edge,.0,z+depth),Vector3(x-6.,top,.5))
-			for y in [.49,1.1]:_add_box("steel",Vector3(-6.037,y,9.427),Vector3(12.074,.06,.068))
-			for j in 7:_add_box("steel",Vector3(j*2.-6.033,.0,9.427),Vector3(.066,1.13,.068))
+			for y in [.49,1.1]:
+				if joined_entry==12:
+					for rail_x:float in [-6.037,1.864]:_add_box("steel",Vector3(rail_x,y,9.427),Vector3(4.173,.06,.068))
+				else:_add_box("steel",Vector3(-6.037,y,9.427),Vector3(12.074,.06,.068))
+			for j in 7:
+				if j!=3 or joined_entry!=12:_add_box("steel",Vector3(j*2.-6.033,.0,9.427),Vector3(.066,1.13,.068))
 		else:_add_box("wall",Vector3(-x,.0,z+depth),Vector3(x*2.,top,.5))
 		if h>0.:_add_box("ceiling",Vector3(-x,h,z),Vector3(2.*x,.5,depth))
 	elif layout.has("deck"):_architecture(layout.deck,layout.get("second",false))
@@ -147,7 +170,10 @@ func _architecture(deck:int,second:bool)->void:
 		_add_box("wall",Vector3(-w-.5,0.,-29.),Vector3(.5,h,46.))
 		_add_box("wall",Vector3(w,0.,-29.),Vector3(.5,h,46.))
 		_add_box("wall",Vector3(-w,0.,-29.42),Vector3(2.*w,h,.5))
-		_add_box("wall",Vector3(-w,0.,17.82),Vector3(2.*w,h,.5))
+		if joined_entry==2:
+			for edge:float in [-w,1.23]:_add_box("wall",Vector3(edge,0.,17.82),Vector3(w-1.23,h,.5))
+			_add_box("wall",Vector3(-1.23,3.1,17.82),Vector3(2.46,h-3.1,.5))
+		else:_add_box("wall",Vector3(-w,0.,17.82),Vector3(2.*w,h,.5))
 		_add_box("ceiling",Vector3(-w,h,-29.5),Vector3(2.*w,.5,47.))
 	elif deck==0:
 		_add_box("wall",Vector3(-14.,0.,-30.),Vector3(28.,7.2,1.76))
@@ -155,7 +181,10 @@ func _architecture(deck:int,second:bool)->void:
 		_add_box("wall",Vector3(-22.,0.,17.59),Vector3(35.5,8.5,.5))
 	elif deck==2:
 		_add_box("wall",Vector3(-12.5,0.,-30.),Vector3(25.,7.,.95))
-		_add_box("wall",Vector3(-12.,0.,17.68),Vector3(24.,12.,.5))
+		if joined_entry==11:
+			for edge:float in [-12.,2.22]:_add_box("wall",Vector3(edge,0.,17.68),Vector3(9.78,5.5,3.1))
+			_add_box("wall",Vector3(-2.22,5.23,17.68),Vector3(4.44,3.,.5))
+		else:_add_box("wall",Vector3(-12.,0.,17.68),Vector3(24.,12.,.5))
 	elif deck==4:
 		_add_box("wall",Vector3(-12.,0.,-29.57),Vector3(23.,15.7,.5))
 		_add_box("wall",Vector3(-12.,0.,17.16),Vector3(23.,15.7,.5))
@@ -189,7 +218,7 @@ func cast(a:Vector3,b:Vector3)->Dictionary:
 	var best:=d.length_squared()
 	if a.y>0. and b.y<=0.:
 		var floor_point:=a+d*(a.y/-d.y)
-		if absf(floor_point.x)<=maxf(16.,bounds.end.x) and floor_point.z>=bounds.position.y-4. and floor_point.z<=maxf(18.,bounds.end.y) and not _open(flat(floor_point)):
+		if absf(floor_point.x)<=maxf(16.,bounds.end.x) and floor_point.z>=bounds.position.y-4. and floor_point.z<=(approach.threshold_z if approach else maxf(18.,bounds.end.y)) and not _open(flat(floor_point)):
 			point=floor_point
 			normal=Vector3.UP
 			best=a.distance_squared_to(point)
@@ -214,6 +243,17 @@ func cast(a:Vector3,b:Vector3)->Dictionary:
 		best=dist
 		material=_surface[i]
 		zone="cover"
+	if _hulls:
+		var profile:=_hulls.intersect_segment(a,point)
+		if not profile.is_empty():
+			if approach and maxf(a.z,profile.position.z)>approach.threshold_z-2.8:
+				var near:Dictionary=approach.arms.route.cast(a,profile.position)
+				if near.zone!="miss":return near
+			return {"point":profile.position,"normal":profile.normal,"zone":"cover",
+				"material":_hull_surfaces[profile.face_index],"exact":true}
+	if approach and maxf(a.z,point.z)>approach.threshold_z-2.8:
+		var physical:Dictionary=approach.arms.route.cast(a,point)
+		if physical.zone!="miss":return physical
 	return {"point":point,"normal":normal,"zone":zone,"material":material}
 
 func trace_machines(origin:Vector3,nearest:Dictionary)->void:
@@ -330,6 +370,13 @@ func clear(at:Vector3) -> bool:
 	for rect in solids:
 		if rect.has_point(p):return false
 	return true
+
+## The room graph is immutable. Only the player's feet may leave its
+## perimeter for the attached stairs. Patrols retain their authored beats.
+func walker(at:Vector3,delta:Vector3)->Vector3:
+	if approach and maxf(at.z,at.z+delta.z)>approach.threshold_z-1.89:
+		return approach.advance_foot(at,delta,floor_area,solids)
+	return slide(at,delta)
 
 ## Axis separation prevents corner pinning. Ordinary simulation steps move at
 ## most 0.32 m; bounded subdivisions also handle an exceptional shove.

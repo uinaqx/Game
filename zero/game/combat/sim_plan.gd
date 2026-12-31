@@ -28,12 +28,12 @@ const PATROL:=[
 	["sentry:0","blade:2","shield:3"],["blade:0","sentry:3","marksman:4"]
 ]
 const BACKUP:=[
-	"blade grenadier","grenadier smg marksman blade","shield grenadier shotgun marksman",
-	"shield grenadier blade marksman smg","marksman grenadier smg shield blade",
-	"grenadier marksman chief","blade grenadier marksman gunner shield",
-	"marksman marksman grenadier gunner shield shotgun sentry","marksman gunner blade shield grenadier sentry sentry",
-	"blade grenadier marksman shield shotgun blade gunner shield","marksman gunner sentry grenadier shield blade warden",
-	"marksman grenadier blade gunner blade anchor sentry shield shotgun"
+	"blade grenadier","grenadier smg marksman","shield grenadier marksman",
+	"shield grenadier marksman smg","marksman grenadier smg shield",
+	"grenadier marksman chief","grenadier marksman gunner shield",
+	"marksman marksman grenadier gunner shield shotgun","marksman gunner blade shield grenadier sentry",
+	"blade grenadier marksman shield shotgun gunner","marksman gunner sentry grenadier shield warden",
+	"marksman grenadier gunner anchor sentry shield shotgun"
 ]
 # The inner patrol stays on its authored quiet route. Once the radio calls
 # the reserve, a rifleman from these floors takes the upper maintenance walk.

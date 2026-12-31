@@ -35,6 +35,7 @@ var hit_bystander:Callable
 # Keep foot control live when the last threat falls. A resolved extraction
 # (the stealth route) and a player death still use the normal exit hold.
 var clear_floor:=false
+var approaching:=false
 var weapons_ready:=false
 var at_ease:=false
 
@@ -171,6 +172,7 @@ static func _person(uid:int,role:String,pos:Vector3,hp:float,weapon:String) -> D
 func setup(step:int,level:int,_legacy:Dictionary,survey:Dictionary,seed_no:int=23) -> void:
 	loadout=[]
 	clear_floor=false
+	approaching=false
 	at_ease=false
 	bystanders.clear()
 	hit_bystander=Callable()
@@ -368,17 +370,25 @@ func press(action:String) -> void:
 	var arms:=WEAPONS if loadout.is_empty() else loadout
 	if action in ["slot1","slot2","slot3","slot4"]:
 		action=arms[int(action.right(1))-1]
-	if not loadout.is_empty() and action=="switch":action="cycle"
+	if action=="blade_slot":
+		if not weapons_ready or player.gun=="" or layout.get("range",false) and not layout.get("tutorial",false):return
+		var prior:=_requested if _has_press("switch") and _requested!="" else String(player.hand)
+		action=player.gun if prior=="knife" else "knife"
+	if not loadout.is_empty() and action=="switch":action="wheel_next"
+	var wheel:=action in ["wheel_next","wheel_prev"]
+	if wheel:action="cycle" if action=="wheel_next" else "reverse"
 	if action in WEAPONS or action in ["cycle","reverse"]:
 		if not weapons_ready or player.gun=="":return
 		var training:bool=loadout.is_empty() and layout.get("range",false)
 		if training and action=="knife":return
 		var next:=action
 		if action in ["cycle","reverse"]:
-			var first:=1 if training else 0
+			var first:=1 if training or wheel else 0
 			var previous:=_requested if _has_press("switch") and _requested!="" else String(player.hand)
 			var step:=1 if action=="cycle" else -1
-			next=arms[first+posmod(arms.find(previous)-first+step,arms.size()-first)]
+			if wheel and previous=="knife":
+				next=player.gun if player.gun in arms and player.gun!="knife" else arms[first]
+			else:next=arms[first+posmod(arms.find(previous)-first+step,arms.size()-first)]
 		if next not in arms:return
 		_requested=next
 		_buffer["switch"]=.36
@@ -459,6 +469,7 @@ func _step() -> void:
 		# The fall plays out independently, including during movement,
 		# firing, aiming and a reload that started on the last round.
 		if _finish_wait<=0.:won=true
+	if space.approach:space.approach.pre_step(player,dt)
 	_timers(dt)
 	wall.tick(self,dt)
 	_lock()
@@ -473,6 +484,11 @@ func _step() -> void:
 			if not foe.get("munitions",[]).is_empty():Tactics.Special.flight(self,foe,dt)
 			if foe.hp<=.0:_fallen(foe,dt)
 		for i in door_times.size():door_times[i]=maxf(.0,door_times[i]-dt)
+	elif approaching and stats.shot==0 and not layout.get("stealth",false) and not layout.get("sector",false):
+		# Distant men already have live rigs. Wait for a sightline rather
+		# than converging on a closed door or firing at the rooftop.
+		for foe in foes:
+			if foe.hp>0.:foe.phase=fposmod(foe.phase+dt*.41,1.)
 	else:
 		_enemy_tick(dt)
 		_collide()
@@ -483,7 +499,7 @@ func _step() -> void:
 		var left:bool=player.walk<.5
 		footstep(left,.39)
 	for foe in foes:_stride(foe,dt)
-	if not free_floor():_feed(dt)
+	if not free_floor() and (not approaching or stats.shot>0):_feed(dt)
 	if not _live(target):_lock()
 	for action in INPUTS:
 		if _buffer.has(action):
@@ -492,6 +508,9 @@ func _step() -> void:
 	if not _has_press("attack"):_tap_eye=Vector3.INF
 
 func footstep(left:bool,gain:float)->void:
+	if space.approach and player.pos.z>space.approach.threshold_z:
+		cue.emit("ironstep" if left else "ironstep_b",gain*1.33,1.018 if left else .958)
+		return
 	var p:Vector3=player.pos
 	var surface:="step"
 	if index in [2,3,20] or (index==8 and p.z< -3.2 and p.z> -31.) or (index==7 and absf(p.x)<2.6):
@@ -661,13 +680,13 @@ static func gait(actor:Dictionary,dt:float) -> void:
 static func _stride(actor:Dictionary,dt:float) -> void:
 	if actor.action in ["drag","dragged"]:return
 	actor.stride=Vector2.ZERO
-	if actor.hp<=0. or actor.action not in ["run","back","strafe_l","strafe_r","guard","shoot","reload","aim","carry","charge","cover"]:return
+	if actor.hp<=0. or actor.action not in ["run","back","strafe_l","strafe_r","guard","shoot","reload","aim","carry","sprint","charge","cover"]:return
 	var speed:float=actor.vel.length()
 	if speed<.12:return
 	var local:Vector3=actor.vel.rotated(Vector3.UP,-actor.yaw)
 	actor.stride=Vector2(local.x,local.z)
 	actor.walk=fposmod(actor.walk+dt*Gait.cadence(actor.stride),1.)
-	if actor.action in ["run","back","strafe_l","strafe_r"]:actor.phase=actor.walk
+	if actor.action in ["run","back","strafe_l","strafe_r","sprint"]:actor.phase=actor.walk
 
 func _collide() -> void:
 	for i in foes.size():
@@ -974,7 +993,12 @@ func _drive(dt:float) -> void:
 	var start:Vector3=p.pos
 	var goal:Vector3=_goal()
 	var face:=_direction(goal)
-	var relaxed:bool=(at_ease or free_floor()) and not (aiming or _kick_clock<.43 or p.exposed)
+	# A centred reticle still supplies the live shot ray while the hands
+	# carry the weapon. Firing has already committed its pose in _controls.
+	var run:bool=_held.get("run",false) and (not aiming or p.hand=="knife")
+	var sprint:bool=run and movement.length_squared()>.04 and p.hand!="knife" and _state=="" \
+			and not (guarding or p.exposed or wall.active() or _held.get("attack",false)) and _kick_clock>=.18
+	var relaxed:bool=sprint or ((at_ease or free_floor()) and not (aiming or _kick_clock<.43 or p.exposed))
 	var raised:bool=p.hand!="knife" and not relaxed and (aiming or manual_aim or _kick_clock<.43 or p.exposed)
 	if relaxed and _held.has("view_forward"):face=_held.view_forward
 	if raised or _state=="shoot":face=Vector3.FORWARD.rotated(Vector3.UP,_barrel.yaw)
@@ -982,7 +1006,7 @@ func _drive(dt:float) -> void:
 		p.pitch=_barrel.pitch
 	elif _state not in ["shoot","special","finisher"]:
 		p.pitch=move_toward(p.pitch,0.,dt*7.5)
-	var speed:=6.9 if bool(_held.get("run",false)) else 5.52
+	var speed:=6.9 if run else 5.52
 	var desired:=movement*speed
 	if p.hand!="knife":
 		var gun:Dictionary=Arsenal.GUNS[p.hand]
@@ -997,15 +1021,15 @@ func _drive(dt:float) -> void:
 		if p.action=="slide":
 			p.vel=_dash_dir*(2.45+10.4*(1.-smoothstep(.06,.92,p.phase)))
 		else:p.vel=_dash_dir*(5.2+(1.-p.phase)*10.8)
-		p.pos=space.slide(p.pos,p.vel*dt)
+		p.pos=space.walker(p.pos,p.vel*dt)
 		orient(p,_dash_dir,22.,dt)
 	elif _state=="hurt" or _state=="parry":
 		p.vel=p.vel.move_toward(Vector3.ZERO,36.*dt)
-		p.pos=space.slide(p.pos,p.vel*dt)
+		p.pos=space.walker(p.pos,p.vel*dt)
 	elif guarding:
 		orient(p,face,18.,dt)
 		p.vel=p.vel.move_toward(desired*.37,52.*dt)
-		p.pos=space.slide(p.pos,p.vel*dt)
+		p.pos=space.walker(p.pos,p.vel*dt)
 		p.action="guard";p.phase=.75;p.amount=1.
 	elif _state in ["slash","heavy"] or (_state in ["special","finisher"] and p.hand=="knife"):
 		var fast:=_state in ["special","finisher"]
@@ -1021,12 +1045,12 @@ func _drive(dt:float) -> void:
 				var pace:=minf(30. if fast and p.phase<.38 else 8.5,(gap-1.1)/dt)
 				rush=face*pace
 		p.vel=desired*.23 if rush.is_zero_approx() else rush
-		p.pos=space.slide(p.pos,p.vel*dt)
+		p.pos=space.walker(p.pos,p.vel*dt)
 		_melee_frame()
 	elif _state in ["shoot","special","finisher"]:
 		orient(p,face,31.,dt)
 		p.vel=p.vel.move_toward(desired*.7,46.*dt)
-		p.pos=space.slide(p.pos,p.vel*dt)
+		p.pos=space.walker(p.pos,p.vel*dt)
 		if _state=="shoot":
 			p.amount=1. if _aimed_shot() else .65
 			if p.phase<.54:p.yaw=atan2(-_bore.x,-_bore.z)
@@ -1063,10 +1087,12 @@ func _drive(dt:float) -> void:
 			# Keep the navigation steering free of residual tangential inertia.
 			p.vel=desired
 		else:p.vel=p.vel.move_toward(desired,56.*dt)
-		p.pos=space.slide(p.pos,p.vel*dt)
+		p.pos=space.walker(p.pos,p.vel*dt)
 		orient(p,direction,14.,dt)
 		if _state!="reload":
-			if raised or (aiming and p.vel.length_squared()<.09):
+			if sprint and (p.pos-start).length_squared()>dt*dt*1.44:
+				p.action="sprint";p.phase=p.walk;p.amount=1.
+			elif raised or (aiming and p.vel.length_squared()<.09):
 				p.action="aim";p.phase=.7;p.amount=1. if aiming else .65
 			elif relaxed and p.hand!="knife":
 				p.action="carry";p.phase=fposmod(p.phase+dt*.37,1.);p.amount=clampf(p.vel.length()/6.,.0,1.)
@@ -1292,7 +1318,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 	if buckshot:
 		# Each real plate contact wears 13 at point blank. A pellet that
 		# breaks the final millimetre does not also reach the person.
-		plate=13.*Arsenal.falloff("shotgun",from.distance_to(at))
+		plate=13.*Arsenal.falloff("shotgun",from.distance_to(at))*float(contact.get("partner_power",1.))
 	if ballistic:
 		plated=shield or (plated and f.kind!="shield" and zone=="body")
 		if zone=="head":

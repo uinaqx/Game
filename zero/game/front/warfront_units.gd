@@ -11,7 +11,6 @@ const DARK:="26323c"
 const CHINE:="919c99"
 const GLASS:="183946"
 const LIT:=3
-const RIGHT_BANK:=6.
 const DECK:=1.51
 const BARREL:=Vector3(-5.68,9.57,-19.45)
 
@@ -105,7 +104,18 @@ static func corvette()->ArrayMesh:
 		for i in 6:
 			k.box(Vector3(s*3.88,8.12,-9.5+1.02*i),Vector3(.28,.84,.86),GLASS)
 		k.beam(Vector3(s*2.55,9.6,-4.2),Vector3(s*.45,17.36,-3.74),.34,.3,STEEL)
-		k.box(Vector3(s*4.09,9.32,-8.4),Vector3(.27,.23,.57),"ffbf62",LIT)
+		k.box(Vector3(s*4.09,9.32,-8.4),Vector3(.27,.23,.57),"f05448" if s<0. else "64d6ac",LIT)
+		# Walkway supports, bow rails and coat of antifouling paint.
+		for i in 6:
+			var leg:=Vector3(s*(3.01+.226*i),4.57-.056*i,-20.42+1.62*i)
+			k.box(leg,Vector3(.091,.89,.087),CHINE)
+		k.beam(Vector3(s*3.01,4.98,-20.42),Vector3(s*4.14,4.69,-12.32),.083,.085,CHINE)
+		for i in 4:
+			var support:=Vector3(s*3.78,7.13,-9.62+i*1.91)
+			k.beam(support+X*s*.46,support-Y*.98,.184,.185,STEEL)
+		k.beam(Vector3(s*4.09,9.32,-8.4),Vector3(0.,18.17,-4.01),.064,.071,DARK)
+		k.beam(Vector3(s*3.97,4.45,23.27),Vector3(0.,16.68,-4.01),.062,.062,STEEL)
+		k.box(Vector3(s*4.04,4.49,-12.29),Vector3(.47,.19,.46),DARK)
 		k.cylinder(Vector3(s*2.18,9.64,5.11),.56,4.75,DARK,6)
 		k.box(Vector3(s*5.09,2.73,-5.21),Vector3(.12,.99,.35),CHINE)
 	# Screened aft deck, open safety rails and reserve canisters.
@@ -127,6 +137,11 @@ static func corvette()->ArrayMesh:
 	k.box(Vector3(.0,1.08,23.92),Vector3(8.26,4.89,2.18),STEEL)
 	k.box(Vector3(.0,3.57,14.98),Vector3(8.,.14,.27),CHINE)
 	k.box(Vector3(.0,3.56,18.58),Vector3(.26,.14,7.1),CHINE)
+	for i in 2:
+		k.box(Vector3(0.,3.61,17.47+2.16*i),Vector3(2.23,.121,.26),CHINE)
+	k.cylinder(Vector3(.0,10.07,6.42),.41,1.39,STEEL,6)
+	k.box(Vector3(.0,10.8,6.42),Vector3(2.27,.47,.67),CHINE)
+	k.tube(Y*5.92-Z*16.53,(Y*5.87-Z*16.53).lerp(BARREL,.54),.41,STEEL,8,0,true,.293)
 	k.cylinder(Vector3(.0,9.98,-8.2),1.15,.65,STEEL,8)
 	k.tube(Vector3(.0,10.18,-8.2),Vector3(.0,11.61,-8.2),1.05,CHINE,8,0,true,.64)
 	k.box(Vector3(.0,7.78,.47),Vector3(4.04,2.92,3.89),"586266")
@@ -148,25 +163,34 @@ static func corvette()->ArrayMesh:
 	k.tube(Y*5.87-Z*16.53,BARREL,.253,DARK,5,0,true,.158)
 	return k.background.mesh()
 
-static func rifleman()->ArrayMesh:
+# The bases are seawall caissons, not combat actors. Each turret's pitch
+# and recoil share the launch solution with its visible tracer.
+const PIVOT:=Vector3(0.,2.58,0.)
+const TUBE:=7.64
+
+static func battery()->ArrayMesh:
 	var k:=_kit()
-	# Leg labels are used to animate a stride about the hip.
-	for s:float in SIDES:
-		var foot:=10 if s<0. else 11
-		k.box(Vector3(s*.131,.5,s*.091),Vector3(.184,.824,.249),"454942",foot)
-		k.box(Vector3(s*.131,.123,s*.091-.066),Vector3(.197,.224,.372),DARK,foot)
-		k.beam(Vector3(s*.271,1.392,-.027),Vector3(s*.266,1.205,-.247),.173,.168,"67655a")
-		k.beam(Vector3(s*.266,1.205,-.247),Vector3(.1,1.359,-.492+s*.167),.133,.157,"706e63")
-	k.box(Vector3(.0,1.115,-.025),Vector3(.514,.629,.399),"52584c")
-	k.box(Vector3(.0,1.14,-.23),Vector3(.458,.182,.094),"8a876d")
-	k.box(Vector3(.0,1.38,-.023),Vector3(.531,.078,.411),CHINE,4)
-	k.box(Vector3(.0,1.246,.257),Vector3(.418,.482,.216),DARK)
-	k.box(Vector3(.0,1.563,-.093),Vector3(.292,.316,.317),"786453")
-	k.box(Vector3(.0,1.61,-.247),Vector3(.296,.102,.059),DARK)
-	k.tube(Vector3(.0,1.64,-.09),Vector3(.0,1.84,-.07),.241,"59614e",6,0,true,.141)
-	k.box(Vector3(.0,1.651,-.171),Vector3(.418,.057,.36),DARK)
-	k.box(Vector3(.119,1.391,-.488),Vector3(.127,.168,.94),"212429")
-	k.box(Vector3(.119,1.414,-.986),Vector3(.086,.072,.442),DARK)
+	k.tube(-Y*30.,-Y*.39,8.2,"61615b",8,0,true,6.49)
+	k.cylinder(-Y*.5,6.78,.94,"9f9a87",8)
+	k.cylinder(Y*.43,3.32,.96,DARK,10)
+	k.cylinder(Y*.96,3.57,.4,CHINE,10)
+	k.box(Y*2.16+Z*.38,Vector3(5.04,2.29,4.23),"4e5c56")
+	k.box(Y*3.43+Z*.58,Vector3(5.34,.32,4.38),"748484")
+	k.box(Y*3.81+Z*.91,Vector3(1.94,.63,1.33),DARK)
+	k.box(Y*3.94+Z*.22,Vector3(1.65,.29,.16),GLASS)
+	k.box(PIVOT-Z*1.74,Vector3(2.15,1.86,.55),DARK)
+	for side:float in SIDES:
+		k.box(Vector3(side*2.54,2.91,.47),Vector3(.12,.59,3.88),CHINE,4)
+		k.box(Vector3(side*2.56,1.92,.12),Vector3(.29,.84,1.97),DARK)
+		k.box(Vector3(side*2.72,1.97,.12),Vector3(.15,.41,1.64),STEEL)
+		k.box(Vector3(side*4.51,.58,1.47),Vector3(.78,1.28,3.19),STEEL)
+		k.box(Vector3(side*4.51,1.28,1.47),Vector3(.99,.23,3.27),CHINE)
+		k.box(Vector3(side*4.32,.74,-2.69),Vector3(.73,1.59,.73),DARK)
+		k.box(Vector3(side*4.32,1.66,-2.69),Vector3(.34,.31,.34),"ffc46d",LIT)
+	k.tube(PIVOT-Z*1.32,PIVOT-Z*TUBE,.34,DARK,8,10,true,.205)
+	k.tube(PIVOT-Z*1.48,PIVOT-Z*4.22,.43,STEEL,8,10,true,.34)
+	k.tube(PIVOT-Z*6.93,PIVOT-Z*(TUBE-.03),.32,CHINE,8,10)
+	k.tube(PIVOT-Z*7.21,PIVOT-Z*7.47,.36,DARK,8,10)
 	return k.background.mesh()
 
 static func seawall()->ArrayMesh:
@@ -192,6 +216,15 @@ static func seawall()->ArrayMesh:
 				k.box(p+Y*.486,Vector3(.62,.16,.81),CHINE)
 				k.box(p-Y*.94,Vector3(.52,.46,.7),"dca648")
 				k.box(p+Y*.71,Vector3(.38,.35,.4),"ffa153",LIT)
+		for j in 3:
+			var anchor:=Vector3(-3.89,-1.12,-11.96+j*11.96)
+			k.tube(anchor+X*.31,anchor-X*.16,1.04,DARK,10)
+			k.tube(anchor-X*.15,anchor-X*.21,.56,STEEL,10)
+			for d:float in SIDES:
+				k.beam(anchor+X*.44+Y*1.32+Z*d*1.11,anchor-X*.12+Y*.72+Z*d*.54,.11,.12,CHINE)
+		for s:float in SIDES:
+			k.box(Vector3(-3.72,-1.61,3.24+s*.37),Vector3(.114,3.95,.12),CHINE)
+		for j in 9:k.box(Vector3(-3.72,.29-.42*j,3.24),Vector3(.15,.086,.81),"b3a67b")
 		k.box(Vector3(.0,-1.7,17.99),Vector3(6.96,1.3,.24),"545e5c")
 		k.box(Vector3(.0,-.384,17.99),Vector3(6.92,.63,.31),"a19a88")
 		k.box(Vector3(1.84,.61,13.29),Vector3(1.83,1.21,2.18),STEEL)

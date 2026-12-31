@@ -1,26 +1,32 @@
-# 零点二秒 · 1.9.1
+# 零点二秒 · 2.0.0
 
-**[下载 Windows 安装包，附图解](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Windows-Setup.zip)　·　[免安装 EXE](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Windows-x64.exe)　·　[全部文件与校验值](https://github.com/uinaqx/Game/releases/tag/v1.9.1)**
+**[Windows 安装包](https://github.com/uinaqx/Game/releases/download/v2.0.0/ZeroPointTwo-2.0.0-Windows-Setup.zip)　·　[免安装 EXE](https://github.com/uinaqx/Game/releases/download/v2.0.0/ZeroPointTwo-2.0.0-Windows-x64.exe)　·　[全部下载与校验值](https://github.com/uinaqx/Game/releases/tag/v2.0.0)**
 
-「桥头的白袖标，能听见吗？我是七号车。」
+> 「周恪！白袖标，别开枪！是我，邵宁！」
+>
+> 「阿宁？你不是跟车去接许棠了吗？」
 
-天还没亮，一辆救护车躲在桥墩后面。周恪和邵宁各守一扇窗，桥上两盏红灯下各站着一名哨兵。司机把一条白床单扎在了车顶。他说，怕你们认不出他。
+凌晨两点十七分，周恪接到许棠的死讯。等他一路追到货运机场，本该和许棠在一起的人，却从一架飞机底下钻了出来。
 
-[![岬湾公路上的救援车队](docs/zero/foreshore-191.jpg)](https://github.com/uinaqx/Game/releases/tag/v1.9.1)
+[![停机坪上，邵宁举手示意周恪放下枪](docs/zero/apron-200.png)](https://github.com/uinaqx/Game/releases/tag/v2.0.0)
 
-### 从哪里开始
+### 第一次玩
 
-- **直接玩新剧情**　首页选「小队行动 → 七号车 · 剧情」。从引航楼的同步狙击，到公路救援、空中掩护、白塔渡场撤离，单人可以完成全部任务。退出此独立行动后重新开始，主线存档与单场纪录保留。
-- **追查凌晨的那通电话**　选「开始行动」。完成八项基础训练后，从港北物流场进入剧情。新任务已穿插在主线中。旧存档可以继续，错过的内容可以从选关补玩。
-- **两个人在一台电脑上玩**　Windows 版九张小队地面地图支持分屏。连一支手柄，进场按 **F2**，周恪用键鼠，邵宁用手柄。空中任务和其他剧情由一人操作。网页版由电脑控制邵宁。
+- **从头追查许棠的下落**　选「开始行动」。训练场里向任意方向跑，按空格闪避。第一场实战用刀，打完去枪架选两把主武器。按 **V** 拔刀或收刀，滚轮只切枪。按 **L** 或持刀时按右键格挡。
+- **直接玩救援战役**　选「小队行动 → 七号车 · 剧情」。从引航楼的同步狙击，到公路救援、空中掩护和渡场撤离，单人可以完成全部任务。独立战役不会覆盖主线存档。
+- **同机双人**　Windows 版九处小队地面战场支持分屏。接一支手柄，进场按 **F2**。周恪用键鼠，邵宁用手柄。空中任务和其他剧情由一人操作。
 
-| [引航楼 · 同步狙击](docs/zero/sync-191.jpg) | [白塔渡场 · 掩护撤离](docs/zero/whitecap-191.jpg) | [本机双人](docs/zero/tandem-191.jpg) |
+| [消防梯下的车辆段](docs/zero/rail-200.jpg) | [快艇上的重机枪](docs/zero/boat-200.jpg) | [空中掩护七号车](docs/zero/overwatch-200.jpg) |
 | --- | --- | --- |
-| ![双人狙击](docs/zero/sync-191.jpg) | ![直升机追击](docs/zero/whitecap-191.jpg) | ![双人分屏](docs/zero/tandem-191.jpg) |
+| ![消防梯与车辆段](docs/zero/rail-200.jpg) | ![港内交火](docs/zero/boat-200.jpg) | ![光学视角下的车队](docs/zero/overwatch-200.jpg) |
 
-**第一次狙击**　按住右键，瞄准一名红灯下的哨兵，按 **G**。等邵宁说「我瞄住了。你开枪我就跟。」再瞄准另一人，按左键。警报响了也能继续。
+### 从 1.9.1 升级
 
-[六页图解](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Field-Guide.pdf) · [协作路线图](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Route-Map.pdf) · [操作与存档](zero/README.md) · [小队选关](docs/zero/squad-191.jpg) · [Godot 工程](zero/game/project.godot) · [制作与声音说明](zero/制作与校验.md) · [B 站 Toy](zero/B站发布说明.md) · [旧版 1.7.1](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
+退出游戏后覆盖安装即可沿用存档。安装版与免安装版共用同一份进度。初次启动默认全屏、省电画质、30 帧。按 **F11** 切换窗口，设置里可以单独调整人声音量。
+
+2.0.0 内置 18 个角色的 414 条普通话录音。在 8 处剧情衔接中可以用 **A / D** 或滚轮翻看 14 页重绘漫画，按 **F** 跳过本段。新增的 21 句漫画对白与 1 句桥头提醒目前只显示字幕。查验场、船坞、泵站、车辆段和潮闸的入口与战斗区已连在一起，过桥前就能看见对岸的巡逻兵。
+
+[操作与存档](zero/README.md) · [Godot 4.7.2 工程](zero/game/project.godot) · [本版测试](docs/zero/checks-200.md) · [制作与声音说明](zero/制作与校验.md) · [B 站 Toy](zero/B站发布说明.md) · [旧版 1.9.1 与行动图解](https://github.com/uinaqx/Game/releases/tag/v1.9.1) · [旧版 1.7.1](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
 
 ---
 

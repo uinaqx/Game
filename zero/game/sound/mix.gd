@@ -154,8 +154,8 @@ const ROOM:=[ "rain","shed","quay","shaft","gallery","chief",
 const SCENES:={
  "overwatch":{"score_seaglass":.364,"vent":.095,"deep":.105},
  "sweep":{"score_sweep":.363,"night":.132},
- "advance":{"score_advance":.371,"tracks19":.104,"night":.083},
- "last_boat":{"score_last_boat":.388,"tracks19":.081,"night":.121},
+ "advance":{"score_advance":.38,"tracks19":.125,"night":.081,"tideline":.208},
+ "last_boat":{"score_last_boat":.391,"tracks19":.096,"night":.117,"tideline":.232},
  "wake_water":{"score_wake_water":.33,"vent":.149},
  "cage":{"vent":.174,"night":.106},
  "apron":{"score_overture":.38,"night":.144},
@@ -234,6 +234,10 @@ var _unlocked := not OS.has_feature("web")
 var _speech:AudioStreamPlayer
 var _voice := .78
 var takes:Dictionary={}
+var pack:=preload("res://sound/voice_pack.gd").new()
+var _to_warm:Array=[]
+const FIELD_BEDS:=["apron","causeway","arcade","depot","sea_wall","mast","sweep","advance","last_boat","alarmyard","overwatch","rider","roof"]
+const AMBIENCE:=["night","vent","tracks19","tideline"]
 var reading:=""
 var _music := 0.75
 var _effects := 0.85
@@ -260,6 +264,15 @@ func _ready() -> void:
 		set_process(false)
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# A complete build ships its own clips. A personal pack may fill gaps
+	# in a subtitle-only export but must never undo an edit to the script.
+	pack.bind_index(takes)
+	if not OS.has_feature("web") and takes.size()<414:
+		pack.setup()
+		pack.merge_into(takes)
+	if not OS.has_feature("web"):
+		pack.supplement(takes,["user://",OS.get_executable_path().get_base_dir()])
+		_to_warm=CUES.keys()
 	_speech=AudioStreamPlayer.new()
 	_speech.name="Headset"
 	_speech.volume_linear=0. if (_quiet or stopped) else _voice
@@ -275,6 +288,27 @@ func _ready() -> void:
 		add_child(line)
 		_pool.append(line)
 
+
+func _exit_tree()->void:
+	pack.close()
+
+func combat_music()->bool:
+	return _mode in SKIRMISH or _mode in FIELD_BEDS
+
+# Cache compressed samples behind the initial loading cover. Never start
+# playback during warm-up or instantiate a player for each weapon.
+func prime_fx()->bool:
+	if _to_warm.is_empty():return true
+	var deadline:=Time.get_ticks_usec()+1750
+	for i in 12:
+		var key:String=_to_warm.pop_front()
+		if not _library.has(key):_library[key]=load("res://sound/%s.ogg"%key)
+		if _to_warm.is_empty():return true
+		if Time.get_ticks_usec()>deadline:break
+	return false
+
+func prime_voice(id:String)->void:
+	if _speech and takes.has(id):pack.prefetch(id)
 
 func _now() -> int:
 	return roundi(_movie_time*1000.) if _recording else Time.get_ticks_msec()
@@ -314,16 +348,21 @@ func speak(key:String,line:Array) -> float:
 	if not takes.has(key) or not _speech or not _unlocked:return 0.
 	var row:Array=takes[key]
 	if row[0]!=line[0] or row[1]!=line[1]:return 0.
-	# The active channel owns the only retained speech clip. Prevent the entire
-	# catalogue from being decoded at once in a memory-constrained WebView.
-	var path:="res://voice/v"+key.replace("/","_")+".ogg"
-	if not ResourceLoader.exists(path):return 0.
-	_speech.stream=load(path)
-	if not _speech.stream:return 0.
+	# The current player retains its stream even when the cue leaves the cache.
+	var local:=pack.is_builtin(key)
+	_speech.stream=pack.stream(key)
+	if not _speech.stream:return .0
+	_speech.pitch_scale=1. if local else clampf(_speech.stream.get_length()/maxf(.15,float(row[2])),1.,1.1)
 	_speech.volume_linear=0. if (_quiet or stopped) else _voice
 	reading=key
 	_speech.play()
+	_speech.stream_paused=stopped
 	return float(row[2])
+
+func resume_take(key:String,offset:float)->void:
+	if not takes.has(key) or offset<.0 or offset>=float(takes[key][2])-.03:return
+	var row:Array=takes[key]
+	if speak(key,[row[0],row[1]])>.0:_speech.seek(offset)
 
 func mouth(seconds:float) -> float:
 	if reading=="" or not takes.has(reading):return 0.
@@ -355,7 +394,7 @@ func _update_levels() -> void:
 
 
 func _mix_bed(line: Channel) -> void:
-	var gain := _effects if line.kind in ["night","vent","tracks19"] else _music * _duck
+	var gain := _effects if line.kind in AMBIENCE else _music*_duck*(1.3 if combat_music() else 1.)
 	line.volume_linear = 0.0 if (_quiet or stopped) else line.level * gain
 
 
@@ -493,8 +532,8 @@ func _process(delta: float) -> void:
 	if not _pending.is_empty() and not _start_layers():
 		return
 	var before := _duck
-	var target:=(.79 if _mode in SKIRMISH or _mode in ["gunboat","alarmyard","rider","bore"] else .64) if now<_duck_until else 1.
-	if _speech and _voice>0. and _speech.playing:target=.44
+	var target:=(.90 if combat_music() else .79 if _mode in ["gunboat","bore"] else .64) if now<_duck_until else 1.
+	if _speech and _voice>0. and _speech.playing:target=.60 if combat_music() else .44
 	_duck = move_toward(_duck,target,dt*(8. if target<_duck else 1.5))
 	var retiring := false
 	var fading := false
@@ -502,8 +541,8 @@ func _process(delta: float) -> void:
 		var line: Channel = _beds[key]
 		var old := line.level
 		var rate:=.57 if line.target<.0 else .43
-		if line.kind in ["night","vent","tracks19"]:rate=.33
-		elif _mode in SKIRMISH or _mode in ["alarmyard","gunboat"]:rate=.92
+		if line.kind in AMBIENCE:rate=.33
+		elif combat_music() or _mode=="gunboat":rate=.92
 		elif _mode in ["memory","vault","records","loss","fan"]:rate=.31
 		line.level = move_toward(old, maxf(0.0, line.target), dt * rate)
 		if line.target < 0.0:
@@ -524,13 +563,15 @@ func _process(delta: float) -> void:
 
 func play_cue(cue: String, intensity: float = 1.0, pitch: float=1.) -> void:
 	if _pool.is_empty() or stopped:return
-	cue=ALIAS.get(cue,cue)
-	if not _unlocked or _quiet or _effects <= 0.0 or intensity <= 0.0 or not CUES.has(cue):
+	var line_fire:=cue.begins_with("line_")
+	var sample:=cue.trim_prefix("line_") if line_fire else String(ALIAS.get(cue,cue))
+	if not line_fire:cue=sample
+	if not _unlocked or _quiet or _effects <= 0.0 or intensity <= 0.0 or not CUES.has(sample):
 		return
 	if cue=="deckshot":
 		_belt_shot()
 		return
-	var spec: Array = CUES[cue]
+	var spec: Array = [.51,85,.023,1] if line_fire else CUES[sample]
 	var now := _now()
 	if now - int(_recent.get(cue, -10000)) < int(spec[1]):
 		return
@@ -557,15 +598,15 @@ func play_cue(cue: String, intensity: float = 1.0, pitch: float=1.) -> void:
 			chosen = line
 	if chosen == null or (count >= 3 and cue!="chime"):
 		return
-	if not _library.has(cue):
-		_library[cue] = load("res://sound/%s.ogg" % cue)
-	if _library[cue] == null:
+	if not _library.has(sample):
+		_library[sample] = load("res://sound/%s.ogg" % sample)
+	if _library[sample] == null:
 		return
 	_recent[cue] = now
 	var spread: float = spec[2]
 	chosen.stop()
 	chosen.kind = cue
-	chosen.stream = _library[cue]
+	chosen.stream = _library[sample]
 	chosen.began = now
 	chosen.rank = spec[3]
 	chosen.pitch_scale = 1.0 if cue in RETAINED else clampf(pitch + _rng.randf_range(-spread, spread),.5,1.7)
@@ -573,7 +614,7 @@ func play_cue(cue: String, intensity: float = 1.0, pitch: float=1.) -> void:
 	# under load they have priority over ordinary impacts, steps and music.
 	var masking := 1. if cue in RETAINED else sqrt(1.0 + active * 0.74)
 	chosen.level = float(spec[0]) * minf(intensity, 1.12) / masking
-	if _speech and _speech.playing and _voice>.0 and not cue in RETAINED:chosen.level*=.56
+	if _speech and _speech.playing and _voice>.0 and not cue in RETAINED:chosen.level*=.72 if combat_music() else .56
 	chosen.volume_linear = chosen.level * _effects
 	chosen.play()
 	if chosen.rank >= 4 or cue in ["hurt","break","chips"]:

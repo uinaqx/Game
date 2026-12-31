@@ -13,9 +13,12 @@ func build(kit:Kit)->void:
 	_wharf()
 	k.layer=k.background
 	_viaduct()
+	_severed_span()
 	_headland()
 	_outposts()
 	_harbour()
+	dockyard(k,Vector3(-66.,1.1,-222.),.052,true)
+	dockyard(k,Vector3(-173.,1.3,13.),PI*.5,false)
 	k=null
 
 func _deck()->void:
@@ -151,6 +154,52 @@ func _viaduct()->void:
 		k.orient(p,Basis.from_euler(Vector3(rnd(-.94,.72),rnd(-PI,PI),rnd(-.86,.99))))
 		k.box(O,Vector3(rnd(1.,3.),1.705,2.418),SHALE,F.CAST)
 		k.pop()
+
+# Two sheared expansion joints. Cables and bent railings stay attached to
+# the deck, above both running lanes. No additional ground obstructions.
+func _severed_span()->void:
+	var saved:=k.rng.state
+	k.rng.seed=3941
+	for d:float in SIDES:
+		var a:=Vector3(16.,12.,-60.+d*3.91)
+		k.push(a)
+		k.beam(Vector3(-.72,.91,.0),Vector3(4.56,1.21,.0),.27,.34,STEEL)
+		k.beam(Vector3(-.72,.91,.0),Vector3(-2.,.05,.0),.29,.32,STEEL)
+		k.beam(Vector3(-2.,.05,.0),Vector3(-2.91,-1.43,.0),.27,.32,CEMENT)
+		k.beam(Vector3(1.55,.42,.0),Vector3(1.55,2.89,.0),.14,.16,INK)
+		k.beam(Vector3(1.55,2.85,.0),Vector3(-1.18,2.15,.0),.12,.14,STEEL)
+		k.beam(Vector3(-1.18,2.15,.0),Vector3(-2.93,.28,.0),.125,.13,STEEL)
+		for j in 4:
+			k.box(Vector3(.52+j*1.37,1.32,.0),Vector3(.36,.22,.36),SALT)
+		k.pop()
+		var elbow:=Vector3(10.68,9.27,-60.+3.52*d)
+		k.beam(a-Y*.96,elbow,.67,.34,SHALE)
+		for h:float in SIDES:
+			k.beam(a-Y*(.96+h*.36),elbow-Y*h*.36,.92,.11,"775344")
+		for j in (5 if rich else 2):
+			var root:=a+Vector3(rnd(-.11,.45),rnd(-.8,.0),-d*rnd(.1,1.4))
+			var tail:=root+Vector3(rnd(-6.4,-1.9),rnd(-7.22,-2.44),rnd(-1.04,1.14))
+			var last:=root
+			for r in 6:
+				var u:=(r+1.)/6.
+				var b:=root.lerp(tail,u)+Vector3(-1.31,-.72,.67)*sin(u*PI)
+				k.beam(last,b,.068,.069,INK if j%2 else "6d4a3a")
+				last=b
+	# Transmission lines rusted into the surviving western span.
+	for d:float in SIDES:
+		var last:=Vector3(-69.,11.26,-60.+d*4.51)
+		for i in 17:
+			var t:=(i+1.)/17.
+			var p:=Vector3(-69.+26.*t,11.26-12.08*t-5.26*sin(t*PI),-60.+d*4.51)
+			k.beam(last,p,.083,.079,INK)
+			last=p
+	for x:float in [-152.,-126.,-95.,-70.]:
+		for d:float in SIDES:
+			k.box(Vector3(x,-2.82,-60.+d*2.72),Vector3(3.06,2.1,2.45),SHALE,F.CAST)
+			k.box(Vector3(x,-1.92,-60.+d*2.72),Vector3(3.07,.32,2.47),"92673e")
+			k.box(Vector3(x,9.62,-60.+d*4.32),Vector3(.78,.81,.53),STEEL)
+			k.box(Vector3(x,9.63,-60.+d*4.61),Vector3(.37,.42,.16),LAMP,F.LIT)
+	k.rng.state=saved
 
 const ROCKS:=["605b50","504c47","6d695f","5c5a52","494943","4f4a3d","737164"]
 const MOSS:=["4f5744","5e6349","484d38","696e4e"]

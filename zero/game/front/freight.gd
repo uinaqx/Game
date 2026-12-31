@@ -797,6 +797,13 @@ func _departure(k:Kit)->void:
 		k.box(Vector3(s*11.1,1.469,-.354),Vector3(15.868,.127,.676),BRASS,F.CAUTION)
 		k.box(Vector3(s*11.1,2.173,-.354),Vector3(15.868,.08,.119),IRON)
 		for i in 7:k.box(Vector3(s*(3.297+2.544*i),1.804,-.354),Vector3(.079,.81,.084),IRON)
+	if k.arrival==3:
+		# Only one stair occupies the well, right up to the track bed.
+		for s:float in SIDES:
+			k.box(Vector3(2.5*s,.641,-.354),Vector3(1.23,1.31,.64),IRON)
+			k.face(Vector3(2.5*s,1.19,-.027),X*.93,Y*.147,BRASS,F.CAUTION)
+		k.pop()
+		return
 	for i in 18:
 		k.box(Vector3(.0,.086+i*.194,-.172-i*.344),Vector3(6.241,.18,.35),ROOF,F.RIB)
 		if k.tier or i%4==0:

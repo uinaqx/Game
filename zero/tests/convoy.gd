@@ -115,7 +115,7 @@ func run():
 	g._pilot=null
 	check(g.mode=="result" and g.summary.convoy,"summary")
 	if g.mode=="result":
-		check(g.summary.score==bodies and bodies>=113 and bodies<=177 and g.run.rescue.doubles==2 and is_equal_approx(g.summary.time,total),"debited all nine operations")
+		check(g.summary.score==bodies and bodies>=113 and bodies<=193 and g.run.rescue.doubles==2 and is_equal_approx(g.summary.time,total),"debited all nine operations")
 		check(is_equal_approx(g.shelf.records.battle9_1,total),"personal best")
 		g.action("retry")
 		check(g.mode=="fight" and g.fight.sim.index==14 and g.fight.sim.task==0 and g.convoy and g.run.kills==0,"full restart")

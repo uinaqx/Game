@@ -178,6 +178,11 @@ func present(stage,dt:float)->void:
 		for f in civilians:
 			if not f.escaped:_dress(stage,f)
 		if not _pursuit.is_empty():_dress(stage,_pursuit)
+	# Meng waits for the passenger to leave the water lock. His old
+	# wall-clock start was hidden behind the closed doors on a slow walk.
+	if not _pursuit.is_empty() and stage.approach_deck and stage.sim.player.pos.z>stage.approach_deck.threshold_z-.95 and _clock<=.0:
+		_overpass(.0)
+		return
 	_clock+=dt
 	if not _pursuit.is_empty():
 		_overpass(dt)

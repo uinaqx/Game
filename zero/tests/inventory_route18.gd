@@ -43,14 +43,22 @@ func begin():
 	g.sound.set_process(false)
 	g.shelf.prefs.quality=0
 	var keys:=Controls.new(g)
+	var location:=Vector3(.000925242900848389,.0,-7.0938549041748)
+	var ground:={"site":7,"mask":2,"racks":[[],[]],"rows":[[1,"rifle",location.x,location.z,12,.0,.0,.0,false,-2.19020029322488]]}
+	var fixed:=JSON.stringify(ground)
+	for j in 12:
+		var parsed=JSON.parse_string(fixed)
+		var fresh:=preload("res://combat/drops.gd").clean(parsed)
+		check(JSON.stringify(fresh)==fixed,"ground item survives local JSON round trips")
+		fixed=JSON.stringify(fresh)
 	g.fresh()
 	check(g.tutorial!=null and not g.run.armed,"fresh tutorial")
 	keys.key(KEY_SHIFT,true);keys.key(KEY_W,true)
-	for i in 14:g.advance(1./30.)
+	for i in 2:g.advance(1./30.)
 	keys.key(KEY_SHIFT,false);keys.key(KEY_W,false)
 	g.back()
 	var progress:float=g.tutorial.distance
-	check(progress>.0 and progress<8.,"capture partial step")
+	check(progress>.0 and progress<g.tutorial.DIST,"capture partial step")
 	saved()
 	check(g.tutorial and is_equal_approx(progress,g.tutorial.distance),"restore partial exercise")
 	g.menu()
@@ -121,5 +129,6 @@ func begin():
 	saved()
 	check(g.job.done and g.prompt()=="进入","solved optics stays open")
 	g.free()
+	for frame in 18:await process_frame
 	print("Equipment / travel / resume ",count," checks ",errors," failures")
 	quit(int(errors>0))

@@ -77,7 +77,7 @@ func _stage_reserves()->void:
 		for kind in _customs_backup():_stage_defender(kind)
 
 func _customs_backup()->Array:
-	return ["grenadier","smg"] if difficulty<2 else ["grenadier","marksman","smg"]
+	return ["grenadier"] if difficulty<2 else ["grenadier","marksman"]
 
 func _spawn()->void:
 	net=Net.new();haul=Haul.new()

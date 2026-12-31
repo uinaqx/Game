@@ -10,7 +10,7 @@ const NAMES:={"rifle":"步枪","sniper":"狙击枪","shotgun":"霰弹枪","smg":
 const ISSUED:={"sentry":"rifle","grenadier":"rifle","marksman":"sniper","gunner":"lmg","smg":"smg","shotgun":"shotgun"}
 const HOLD:=.45
 const REACH:=1.35
-const ROWS:=28
+const ROWS:=36
 const UP:=Vector3.UP
 # Station number, surveyed face, yaw, local stock. These clip onto the front
 # of existing solid equipment. No extra obstacle spans the approach lane.
@@ -143,7 +143,11 @@ static func clean(data)->Dictionary:
 		if not _num(r[5],0.,.821) or not _num(r[6],0.,1.041) or not _num(r[7],0.,.601):return {}
 		if not (r[8] is bool) or (r[8] and r[1]!="lmg") or not _num(r[9],-TAU,TAU):return {}
 		seen|=bit
-		out.rows.append([int(r[0]),r[1],float(r[2]),float(r[3]),int(r[4]),float(r[5]),float(r[6]),float(r[7]),r[8],float(r[9])])
+		# Both coordinates originate in a single-precision world vector.
+		# Recreate that precision after JSON decimal parsing, even when
+		# the object lands almost exactly on the world centre line.
+		var pos:=Vector2(float(r[2]),float(r[3]))
+		out.rows.append([int(r[0]),r[1],pos.x,pos.y,int(r[4]),float(r[5]),float(r[6]),float(r[7]),r[8],float(r[9])])
 	return out
 
 func snapshot()->Dictionary:

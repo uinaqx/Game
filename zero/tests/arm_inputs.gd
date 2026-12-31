@@ -2,6 +2,7 @@
 ## command. Use real weapon timers and HUD geometry with a minimal director.
 extends SceneTree
 const Arsenal=preload("res://combat/arsenal.gd")
+const Kit=preload("res://combat/loadout.gd")
 const Practice=preload("res://combat/range_sim.gd")
 const Travel=preload("res://world/travel_weapon.gd")
 
@@ -63,7 +64,7 @@ func _check(ok:bool,reason:String)->void:
 func action(id:String)->void:
 	_events.append(id)
 	if mode=="passage":passage.arms.press(id)
-	else:fight.sim.press("cycle" if id=="switch" and not fight.is_range else id)
+	else:fight.sim.press("wheel_next" if id=="switch" and not fight.is_range else id)
 
 func prompt()->String:return "打开控制面板" if fight.is_operation else ""
 func sneaking()->bool:return fight.infiltrating
@@ -114,10 +115,10 @@ func _redraw()->void:
 		if row[0]=="breach":
 			for other in hud.zones:
 				if other[0]!="breach":_check(not r.intersects(other[1]),"interaction overlaps "+other[0])
-		if row[0] in Arsenal.WEAPONS:
+		if row[0] in Arsenal.WEAPONS or row[0]=="blade_slot":
 			_check(minf(r.size.x,r.size.y)>=58.,"touch size "+row[0])
 			for other in hud.zones:
-				if other[0] not in Arsenal.WEAPONS:
+				if other[0] not in Arsenal.WEAPONS and other[0]!="blade_slot":
 					_check(not r.intersects(other[1]),row[0]+" overlaps "+other[0])
 
 func _initialize()->void:_run.call_deferred()
@@ -143,15 +144,19 @@ func _run()->void:
 	_check(not _zone("switch").has_area(),"locked before pickup")
 	fight.sim.collect_arms()
 	await _redraw()
-	_check(hud.words.has("7"),"pickup shows strip")
+	_check(hud.words.has("7"),"pickup shows rack")
 	for i in Arsenal.WEAPONS.size():
 		_key(KEY_1+i)
 		_expect(Arsenal.WEAPONS[i])
 		await _redraw()
 		_check(hud.words.has(hud.WEAPONS[Arsenal.WEAPONS[i]]),"weapon identity")
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
-	_expect("knife")
+	_expect("pistol")
 	_wheel(MOUSE_BUTTON_WHEEL_UP)
+	_expect("lmg")
+	_key(KEY_V)
+	_expect("knife")
+	_key(KEY_V)
 	_expect("lmg")
 	_key(KEY_KP_3)
 	_expect("rifle")
@@ -185,13 +190,13 @@ func _run()->void:
 		_tap("switch")
 		_expect("smg")
 		await _redraw()
-		for id in Arsenal.WEAPONS:_check(_zone(id).has_area(),id+" in strip")
+		for id in Arsenal.WEAPONS:_check(_zone("blade_slot" if id=="knife" else id).has_area(),id+" on right rack")
 		_tap("shotgun")
 		_expect("shotgun")
 		await _redraw()
 	clock+=3.
 	await _redraw()
-	_check(not _zone("lmg").has_area(),"strip expires")
+	_check(_zone("lmg").has_area(),"still visible after a pause")
 	_key(KEY_4)
 	_expect("sniper")
 	fight.magnify=.89
@@ -217,7 +222,7 @@ func _run()->void:
 	_key(KEY_X)
 	_expect("sniper")
 	await _redraw()
-	_check(not _zone("knife").has_area() and not _zone("command").has_area(),"guns only")
+	_check(not _zone("blade_slot").has_area() and not _zone("command").has_area(),"guns only")
 	_check(hud.words.has("检查站左侧有远距离靶"),"precision lane hint")
 	_tap("pistol")
 	_expect("pistol")
@@ -234,11 +239,39 @@ func _run()->void:
 	_key(KEY_1)
 	_expect("knife")
 	_wheel(MOUSE_BUTTON_WHEEL_UP)
-	_expect("lmg")
+	_expect("pistol")
 	_key(KEY_X)
+	_expect("rifle")
+	_key(KEY_V)
 	_expect("knife")
+	_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+	_expect("rifle")
 	_key(KEY_KP_4)
 	_expect("sniper")
+	# A real transit inventory can contain any pair. Both wheel directions
+	# skip the knife, V returns to the previous firearm, and D-pad left
+	# still reaches all four slots where D-pad down has a mission action.
+	_check(Kit.restore(passage.arms.sim,Kit.fresh("shotgun","lmg","lmg")),"transit loadout")
+	for hand in ["pistol","shotgun","lmg"]:
+		_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+		_expect(hand)
+	for hand in ["shotgun","pistol","lmg"]:
+		_wheel(MOUSE_BUTTON_WHEEL_UP)
+		_expect(hand)
+	_key(KEY_X)
+	_expect("pistol")
+	_key(KEY_3)
+	_expect("shotgun")
+	_pad(JOY_BUTTON_DPAD_DOWN)
+	_expect("knife")
+	_key(KEY_V)
+	_expect("shotgun")
+	_key(KEY_4)
+	_expect("lmg")
+	_pad(JOY_BUTTON_DPAD_LEFT)
+	_expect("knife")
+	_key(KEY_V)
+	_expect("lmg")
 	passage.arms.effect.free()
 	_port.free()
 	print("Weapon controls ",_checks," checks, ",_failed," errors")

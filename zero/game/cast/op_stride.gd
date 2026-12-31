@@ -213,6 +213,38 @@ func swing_arm(m,i:int,up:Vector3,fore:Vector3,roll:float,curl:float)->void:
 	m.poles[i]=up
 	m._pose(i,hand,palm,curl)
 
+## Retarget the captured right forearm to a two-handed chest carry. Both
+## hands ride one rigid receiver. Wrist travel lags the shoulder turn by
+## about 30 ms and cushions the impact of the lead boot on landing.
+func _sprint(m,direction:Vector2,trunk:Vector3,look:Vector3)->void:
+	var front:=maxf(.0,-direction.y)
+	var side:=direction.x
+	var drive:=smoothstep(1.25,5.8,_speed)
+	var power:=drive*(.69+.31*front)
+	var lean:=lerpf(-.152,trunk.x-.129,front*drive)
+	var twist:=-.117+trunk.y*power*(1.26-.55*absf(side))-.155*side
+	var bank:=trunk.z*power*1.35-.129*side+_bank*.91
+	m.chest=Basis.from_euler(Vector3(lean,twist,bank))
+	m.head=Basis.from_euler(Vector3(m._pitch-.074+look.x*.87,look.y*.56-.092*side,look.z*.68+_bank*.25))
+	_seek(_phase[1]-.048)
+	var arm:=_curve(5)
+	var swing:=clampf((arm.y+.17)*1.79,-1.,1.)*power
+	var rise:float=(.931-m.hip.y)*.42
+	var long_gun:bool=m._weapon=="rifle"
+	var weight:=.71 if m._model in ["lmg","sniper"] else 1.
+	var frame:=Basis.from_euler(Vector3(lean,twist*.84,bank*.77))
+	var offset:Vector3
+	var tilt:Vector3
+	if long_gun:
+		offset=Vector3(.089-.083*swing*weight,.463+rise+.039*swing,-.371-.018*swing)
+		tilt=Vector3(-.198-.079*swing*weight,1.288+.238*swing*weight,-.231+.118*swing)
+	else:
+		offset=Vector3(.034-.065*swing,.455+rise+.042*swing,-.393-.036*swing)
+		tilt=Vector3(-.231-.128*swing,.421+.167*swing,-.154+.08*swing)
+	m._brace(Transform3D(frame*Basis.from_euler(tilt),frame*offset))
+	m.poles[1]=Vector3(.66-.059*swing,-.86,.66)
+	m.poles[0]=Vector3(-.48-.074*swing,-.97,.37)
+
 func _upper(m,direction:Vector2,run:float,sprint:float,trunk:Vector3,look:Vector3)->void:
 	var depth:=-direction.y
 	var front:=maxf(.0,depth)
@@ -221,7 +253,10 @@ func _upper(m,direction:Vector2,run:float,sprint:float,trunk:Vector3,look:Vector
 	var yaw:=trunk.y*(.62+.38*run)*depth-side*.134
 	var roll:=trunk.z*(.57+.43*run)-.082*side+_bank*run
 	var carry:bool=m._action=="carry" and m._weapon in ["rifle","pistol"]
-	if carry:
+	var running:bool=m._action=="sprint" and m._weapon in ["rifle","pistol"]
+	if running:
+		_sprint(m,direction,trunk,look)
+	elif carry:
 		# Follow the shoulders with a delay in the wrists. Cushion the
 		# bounce of the weapon as the hips rise between foot contacts.
 		var power:=_walk_power*(.39+.61*run)
@@ -242,9 +277,10 @@ func _upper(m,direction:Vector2,run:float,sprint:float,trunk:Vector3,look:Vector
 			Vector3(.045*trunk.y,-.123*(m.hip.y-.932),.008*trunk.y))
 		for i in 2:m.hands[i]=drift*m.hands[i]
 		yaw=.59*yaw-.102
-	m.chest=Basis.from_euler(Vector3(lean,yaw,roll))
-	m.head=Basis.from_euler(Vector3(m._pitch-.023+look.x*.84,look.y*.61-side*.077,look.z*.74+_bank*.26))
-	if m._weapon=="rifle" or carry:
+	if not running:
+		m.chest=Basis.from_euler(Vector3(lean,yaw,roll))
+		m.head=Basis.from_euler(Vector3(m._pitch-.023+look.x*.84,look.y*.61-side*.077,look.z*.74+_bank*.26))
+	if m._weapon=="rifle" or carry or running:
 		# Bring both grips in together just before the support elbow
 		# straightens. This applies to any travel and lean direction.
 		var shoulder:Vector3=m.chest*Vector3(-.208,.465,0.)

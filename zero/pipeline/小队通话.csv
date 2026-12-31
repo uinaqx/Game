@@ -25,6 +25,7 @@ f14_leave_01,货运机场,撤出前,周恪,阿宁，你袖子渗血了。,2.479,
 f14_leave_02,货运机场,撤出前,邵宁,蹭的机油，血在里头呢，死不了。,2.777,3.138,f14_leave_02.wav,story/lines18.json
 f14_rest1_01,货运机场,从第一次协作后恢复,周恪,电送上了，绕机翼后面找那辆黄车。,3.075,3.475,f14_rest1_01.wav,story/lines18.json
 f14_rest2_01,货运机场,从第二次协作后恢复,邵宁,记录仪卡我拔下来了，先过桥！,2.628,2.970,f14_rest2_01.wav,story/lines18.json
+bridge_warning,潮汐大桥,踏上桥面，队友看见救援车旁有敌兵,邵宁,小心，前方有敌人。,1.860,2.102,bridge_warning.wav,story/lines18.json
 f15_opening_01,潮汐大桥,进入现场,邵宁,前头塌了一半，救援车还拿钢缆死死拉着呢。,3.373,3.811,f15_opening_01.wav,story/lines18.json
 f15_opening_02,潮汐大桥,进入现场,周恪,车里人呢？,1.820,2.057,f15_opening_02.wav,story/lines18.json
 f15_opening_03,潮汐大桥,进入现场,邵宁,下桥进救生艇了。咱得把车挪开，不然救护车过不去。,4.267,4.822,f15_opening_03.wav,story/lines18.json

@@ -15,17 +15,21 @@ const HAIR:="332825"
 const SKIN:="d79a74"
 const EAR:=1
 const CROP:=2
+const PAD:=4
+const METAL:=5
 const WOOL:=8
 const EYE:=11
 const MOUTH:=12
 const LASH:=13
 const BROW:=14
 const MARK:=15
+const CANVAS:=6
 const TAPE:=7
 const SHOT_TINT:=Color("70b2ae")
 
 const SECOND_LAYER:=1<<11
 var _layer:=0
+var _tier:=-1
 var _old_mask:=true
 var _split:=false
 var actor:Actor
@@ -46,6 +50,32 @@ func _part(tag:int,p:Vector3,size:Vector3,tint:String,edge:float=.0,twist:float=
 	var uv:=Vector2(tag,detail if _face else tag)
 	for i in range(start,sheet.points.size()):
 		sheet.uv[i]=uv
+
+# The guard's stock boom is shaped for a mask. Bend Shao's microphone
+# around the exposed cheek, leaving his mouth clear in dialogue shots.
+func _headset()->void:
+	for s in [-1,1]:
+		_part(PAD,Vector3(s*181,167,-6),Vector3(23,94,46),INK,4.)
+		_part(METAL,Vector3(s*186,169,-6),Vector3(21,46,28),"778886",3.)
+		_part(PAD,Vector3(s*192,96,-12),Vector3(36,96,86),"0e151e",7.)
+		_part(METAL,Vector3(s*211,93,-12),Vector3(22,77,66),"465761",3.)
+		_part(PAD,Vector3(s*223,98,-12),Vector3(9,51,46),INK,3.)
+		_part(7,Vector3(s*228,102,-12),Vector3(3,8,22),"87d9b9",1.)
+		if not _low:
+			for z in [-23,-12,-1]:
+				_part(PAD,Vector3(s*228,87,z),Vector3(3,11,5),"0e151e",1.)
+	var sheet:=_k.layer
+	var start:=sheet.points.size()
+	_k.beam(Vector3(.206,.066,-.038),Vector3(.185,.048,-.163),.013,.013,"344756")
+	_k.beam(Vector3(.19,.048,-.158),Vector3(.105,.029,-.172),.013,.013,"344756")
+	for i in range(start,sheet.points.size()):
+		sheet.uv[i]=Vector2(METAL,0)
+	_part(PAD,Vector3(206,66,-44),Vector3(23,24,26),INK,4.)
+	_part(PAD,Vector3(91,28,-172),Vector3(53,25,26),INK,5.)
+	if not _low:
+		_part(METAL,Vector3(116,29,-172),Vector3(7,20,22),"647775",1.)
+		for x in [80,90,100]:
+			_part(PAD,Vector3(x,28,-185),Vector3(5,11,3),"0e151e")
 
 func _portrait()->ArrayMesh:
 	_face=true
@@ -86,8 +116,7 @@ func _portrait()->ArrayMesh:
 		_part(WOOL,Vector3(s*32,217,176),Vector3(35,58,6),IVORY,1.,.24)
 		_part(WOOL,Vector3(s*191,217,60),Vector3(5,56,29),IVORY)
 		_part(WOOL,Vector3(s*191,217,105),Vector3(5,56,29),IVORY)
-		_part(4,Vector3(s*181,167,-6),Vector3(23,94,46),INK,4.)
-		_part(5,Vector3(s*186,169,-6),Vector3(21,46,28),"778886",3.)
+	_headset()
 	if not _low:
 		for i in range(-4,5):
 			_part(WOOL,Vector3(38*i,277,167),Vector3(5,27,5),"456962",1.)
@@ -117,7 +146,11 @@ func _coat(source:Mesh)->ArrayMesh:
 	_face=false
 	for s in [-1,1]:
 		var arm:=3 if s<0 else 9
-		_part(arm,Vector3(228*s,310,0),Vector3(166,16,178),IVORY,2.,0.,TAPE)
+		# A broad cloth band below the existing thin reflective stripe.
+		_part(arm,Vector3(228*s,302,0),Vector3(168,36,184),"e7e4d7",2.,0.,CANVAS)
+		if not _low:
+			_part(arm,Vector3(312*s,302,32),Vector3(5,36,18),"bdbdb2",1.,0.,CANVAS)
+			_part(arm,Vector3(316*s,302,31),Vector3(4,24,9),"d6d3c7",1.,0.,CANVAS)
 		_part(arm,Vector3(228*s,439,99),Vector3(136,71,9),BIND,3.)
 		for t in [-1,1]:
 			_part(arm,Vector3(228*s+23*t,439,105),Vector3(22,58,6),IVORY,1.,.28,TAPE)
@@ -137,6 +170,9 @@ func _coat(source:Mesh)->ArrayMesh:
 	_part(1,Vector3(147,643,211),Vector3(8,151,9),INK,1.,-.09)
 	_part(1,Vector3(154,717,211),Vector3(12,25,12),IVORY,2.)
 	if not _low:
+		_part(1,Vector3(133,475,211),Vector3(29,22,31),"566769",2.)
+		_part(1,Vector3(134,488,211),Vector3(24,8,23),INK,1.)
+		_part(1,Vector3(134,475,184),Vector3(20,18,18),INK,2.)
 		for i in 5:
 			_part(1,Vector3(135,381+i*12,229),Vector3(30,6,5),"425652",1.)
 		_part(1,Vector3(134,453,229),Vector3(18,8,5),"8fe9c3",1.,0.,4)
@@ -157,6 +193,7 @@ func _dress()->void:
 		_k=null
 	actor._art.mesh=_coats[_low]
 	actor.face.head.mesh=_faces[_low]
+	actor.face.earpiece(false)
 	actor.face._unmasked=true
 
 # The switch stays fixed in world space while the head, torso and elbow
@@ -189,10 +226,11 @@ func present(stage,dt:float,rounds:Array,local:bool=false)->void:
 		actor=Actor.new()
 		actor.name="ShaoNing"
 		stage.add_child(actor)
-		actor.setup("guard",stage.tier)
-		_dress()
-	elif actor.quality!=mini(stage.tier,2):
-		actor.setup("guard",stage.tier)
+		_tier=-1
+	# The actor shares geometry at tiers 2 and 3 but its shader does not.
+	if _tier!=stage.tier:
+		_tier=stage.tier
+		actor.setup("guard",_tier)
 		_dress()
 	if _layer==0 or not rounds.is_empty():stage.sparks.bind_actor(a.uid,actor)
 	if actor.loadout!=a.hand:

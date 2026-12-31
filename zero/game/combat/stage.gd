@@ -33,6 +33,7 @@ var geography:Dictionary={}
 var sparks
 var field_audio:=FieldAudio.new()
 var actors:Dictionary={}
+var approach_deck
 var tier:=1
 var reduced:=false
 var yaw:=0.
@@ -116,10 +117,13 @@ func begin_setup(cam:Camera3D,idx:int,quality:int,steady:bool,perks:Dictionary)-
 	infiltrating=is_yard or (idx>=6 and idx<=11)
 	if is_operation:
 		data=geography.plan if geography.get("id",-1)==idx else preload("res://front/routes.gd").plan(idx)
-		scene=load("res://front/field_scene.gd").new()
+		scene=preload("res://front/field_scene.gd").new()
 	else:
-		data=load("res://combat/tutorial.gd").map() if is_tutorial else RangeSim.map() if is_range else Map.map(idx)
-		scene=load("res://combat/tutorial_scene.gd").new() if is_tutorial else RangeScene.new() if is_range else Scene.new()
+		data=preload("res://combat/tutorial.gd").map() if is_tutorial else RangeSim.map() if is_range else Map.map(idx)
+		if geography.get("arrival",-1)>=0 and not is_range and geography.get("id",-1)==idx:
+			data.arrival=geography.arrival
+			data.fenders=Map.Rear.survey(data)
+		scene=preload("res://combat/tutorial_scene.gd").new() if is_tutorial else RangeScene.new() if is_range else Scene.new()
 	add_child(scene)
 	scene.reduced=reduced
 	if not is_range:scene.geography=geography
@@ -144,7 +148,11 @@ func setup_step(idx:int,difficulty:int,perks:Dictionary,seed_no:int,audio:Callab
 			for b in data.blocks:
 				if b.get("movable",false):_gate_obstacle=_obstacles.size()
 				var r:Rect2=b.rect
-				_obstacles.append(AABB(Vector3(r.position.x,-.1,r.position.y),Vector3(r.size.x,b.h+.1,r.size.y)).grow(.19))
+				var top:float=b.get("lip",b.h)
+				_obstacles.append(AABB(Vector3(r.position.x,-.1,r.position.y),Vector3(r.size.x,top+.1,r.size.y)).grow(.19))
+				if b.has("cabin"):
+					r=b.cabin
+					_obstacles.append(AABB(Vector3(r.position.x,top,r.position.y),Vector3(r.size.x,b.h-top,r.size.y)).grow(.19))
 		1:
 			sparks=Sparks.new()
 			add_child(sparks)
@@ -152,7 +160,7 @@ func setup_step(idx:int,difficulty:int,perks:Dictionary,seed_no:int,audio:Callab
 		2:
 			sparks.survey(data,scene)
 		3:
-			sim=load("res://front/operation.gd").new() if is_operation else load("res://combat/tutorial.gd").new() if is_tutorial else RangeSim.new() if is_range else Yard.new() if infiltrating else Sim.new()
+			sim=preload("res://front/operation.gd").new() if is_operation else load("res://combat/tutorial.gd").new() if is_tutorial else RangeSim.new() if is_range else Yard.new() if infiltrating else Sim.new()
 			sim.fx.connect(_fx)
 			sim.shot.connect(sparks.shot)
 			sim.shot.connect(_recoil)
@@ -162,17 +170,17 @@ func setup_step(idx:int,difficulty:int,perks:Dictionary,seed_no:int,audio:Callab
 				if theatre_fx.build(self):_assembly+=1
 				return false
 			if is_operation:
-				_interact_pose=load("res://front/joint_action.gd").new()
-				mist=load("res://front/smoke_view.gd").new()
+				_interact_pose=preload("res://front/joint_action.gd").new()
+				mist=preload("res://front/smoke_view.gd").new()
 				add_child(mist)
 				mist.setup(self)
 				if sim.sortie:
-					escort=load("res://front/escort.gd").new()
+					escort=preload("res://front/escort.gd").new()
 					add_child(escort)
 					escort.setup(self)
 			sparks.bind_survey(sim.space)
 			if is_operation and sim.battle:
-				theatre_fx=load("res://front/coast_view.gd").new()
+				theatre_fx=preload("res://front/coast_view.gd").new()
 				add_child(theatre_fx)
 				return false
 			if infiltrating:
@@ -284,7 +292,7 @@ func _pose(row:Dictionary,dt:float)->void:
 	var uid:int=row.uid
 	var unit=actors.get(uid)
 	if unit==null:
-		unit=Cast.new()
+		unit=preload("res://world/link_runner.gd").new() if uid==0 else Cast.new()
 		add_child(unit)
 		unit.setup(row.role,tier)
 		actors[uid]=unit
@@ -333,7 +341,12 @@ func _pose(row:Dictionary,dt:float)->void:
 		unit.shoulder(row.mount)
 		if infiltrating:unit.shell_cast=(1.-sim.casting/.46 if sim.casting>0. and sim._state=="" and sim.knock<0 else -1.)
 	else:unit.combat_pose=row
-	unit.locomotion(row.stride,row.walk)
+	if uid==0 and approach_deck:
+		var slope:float=approach_deck.grade(row.pos)
+		unit.on_grade=absf(slope)>.01
+		unit.position.y-=absf(slope)*.106
+		unit.locomotion(row.stride,row.walk,absf(slope)*.25,Y*float(row.pos.y))
+	else:unit.locomotion(row.stride,row.walk)
 	if dt>0. and unit.has_method("blend_step"):unit.blend_step(dt)
 	if _interact_pose and uid==0:_interact_pose.pose(unit,sim,0,dt)
 	if is_tutorial and uid==0:scene.induction_pose(unit,sim)
@@ -424,6 +437,9 @@ func _slide_eye(origin:Vector3,requested:Vector3,limit:float)->Vector3:
 	return safe_end
 
 func _limit_eye(origin:Vector3,request:Vector3,angle:float=yaw,zoom:float=scope)->Vector3:
+	if approach_deck and maxf(origin.z,request.z)>approach_deck.threshold_z-2.1:
+		var probe:Vector3=approach_deck.sweep_eye(origin,request)
+		return origin+origin.direction_to(probe)*_sweep(origin,probe)
 	var r:Rect2=data.bounds
 	var x_limit:=float(r.end.x)+(-.36 if is_tutorial else .92 if is_range else .15)
 	request.x=clampf(request.x,-x_limit,x_limit)
@@ -592,6 +608,7 @@ func _camera(dt:float,snap:bool)->void:
 	turn_free=move_toward(turn_free,0.,dt)
 
 func _redraw(dt:float,snap:bool=false,built:bool=false)->void:
+	if approach_deck:approach_deck.frame(sim.player,dt)
 	field_audio.tick(dt,sim.aiming)
 	if _gate_obstacle>=0:
 		if sim.raising or sim.task>=2:
@@ -632,6 +649,7 @@ func refresh_detail(q:int,steady:bool)->void:
 	reduced=steady
 	scene.reduced=steady
 	scene.set_quality(q)
+	if approach_deck:approach_deck.refresh_detail(q,steady)
 	sparks.setup(q,steady)
 	if tier==q:return
 	sparks.survey(data,scene)
@@ -727,7 +745,7 @@ func _aim(pointer:Vector2)->Vector3:
 	return Vector3.INF
 func drive(dt:float,move:Vector2,look:Vector2,held:Dictionary,pointer:Vector2)->void:
 	var gun:bool=_landing or sim.player.hand!="knife"
-	sim.at_ease=_landing or (is_operation and (sim.free_floor() or sim.confirmed)) or (infiltrating and (not sim.alert or sim._searching))
+	sim.at_ease=_landing or (sim.approaching and sim.stats.shot==0) or (is_operation and (sim.free_floor() or sim.confirmed)) or (infiltrating and (not sim.alert or sim._searching))
 	var rect:=camera.get_viewport().get_visible_rect()
 	var pivot:=rect.get_center()
 	var precision:bool=sim.player.hand=="sniper" and held.get("aim",false)

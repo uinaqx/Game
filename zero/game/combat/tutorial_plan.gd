@@ -3,10 +3,10 @@
 extends RefCounted
 
 const START:=Vector3(0.,0.,4.)
-const LAMPS:=[.0,-4.]
-const LINE_END:=-4.
 const BARRICADE:=0
 const PARTITION:=1
+# Stand on the front side of the wall within the right-hand lean window.
+const LEAN_MARK:=Vector3(2.33,0.,-24.28)
 const EXIT:=Vector3(0.,0.,-38.67)
 const MAT:=Vector3(3.24,0.,-30.47)
 const PLATES:=[Vector3(3.51,0.,-20.48),Vector3(1.89,0.,-35.96)]
@@ -30,7 +30,7 @@ const BACKDROP:=[
 	["ceiling",Vector3(.0,6.61,-15.51),Vector3(14.,.23,48.)],
 ]
 const RESET:=[
-	START, Vector3(0.,0.,-4.48),
+	START, Vector3(0.,0.,3.3),
 	Vector3(0.,0.,-6.6), Vector3(0.,0.,-8.43), Vector3(0.,0.,-8.43),
 	Vector3(3.51,0.,-8.48), Vector3(1.72,0.,-23.0),
 	Vector3(3.24,0.,-27.18), Vector3(3.24,0.,-31.04)

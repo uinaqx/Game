@@ -85,7 +85,7 @@ func setup(s,check:Dictionary,prior:Dictionary)->void:
 			aid=preload("res://front/road_aid.gd").new()
 			aid.setup(s,check)
 		platoon=load("res://front/platoon.gd").new()
-		platoon.setup(s)
+		platoon.setup(s,check)
 		for i in (1 if site==21 else 2):
 			var down:bool=(int(check.get("armor",0))&(1<<i))!=0
 			var a:float=float(check.get("age%d"%i,_clock))
@@ -170,7 +170,13 @@ func take_guard(s,f:Dictionary,dt:float)->bool:
 		f.yaw=f.seat_yaw+.17*sin(_clock*.67+float(f.uid))
 		f.hit=move_toward(f.hit,.0,dt)
 		return true
-	if platoon and not f.standby and platoon.request(s,f,dt):return true
+	if platoon and not f.standby:
+		# Keep this marker off stealth, tutorial and two-person missions.
+		if not f.has("aim_section"):
+			f.aim_section=-1
+			f.reconsider=.0
+			f.aim_ally=false
+			s.Tactics.Move.prepare(s,f)
 	return false
 
 func window(s,seat:int)->Vector3:
@@ -426,7 +432,7 @@ func assist(s,partner,dt:float)->bool:
 					a.shot_age=.0
 					_break=1.04
 					partner._fire.rounds.append(shot)
-					partner._fire.resolve(s,shot,115.,43.)
+					partner._fire.resolve_partner(s,shot,115.,43.)
 				else:_warning_now(s)
 	_break=maxf(.0,_break-dt)
 	if a.reload>.0:
@@ -565,13 +571,13 @@ func _gun(s,t:Dictionary,dt:float)->void:
 		return
 	if t.cool>.0 or s.rescue_time>.0:return
 	if t.slot==1 and hero.z> -61. and s.task==0:return
-	var victim:Dictionary=s.player
-	if s.partner.local and s.partner.is_up(s) and (t.slot==1 or not visible(s,at,hero+UP)):victim=s.ally
-	var start:Vector3=victim.pos
-	if start.distance_to(at)>76. or not visible(s,at,start+UP*.94):
+	var victim:Dictionary=platoon.fire.choose(s,platoon.troops,at,76.,t.slot+int(t.age),true)
+	if victim.is_empty():
 		t.cool=.57
 		t.aim=Vector3(-13.,.2,at.z)
 		return
+	t.assigned_uid=victim.uid
+	var start:Vector3=victim.pos
 	var contact:Vector3=start+(victim.vel*.18).limit_length(1.2)+UP*.12
 	if not s.space.clear(contact.slide(UP)):contact=start+UP*.15
 	t.aim=contact
@@ -596,6 +602,7 @@ func _impact(s,m:Dictionary)->void:
 		if side==0:s.incoming({"pos":start},value,true)
 		else:s.partner.receive(s,value,start)
 	if near:s.stats.near_shells+=1
+	if platoon:platoon.splash(s,at,m.radius,m.get("power",44.),start)
 
 func _front(s,dt:float)->void:
 	if s.stats.shot>_pilot_shots:
@@ -709,6 +716,7 @@ func save(_s,state:Dictionary)->void:
 	state.armor=0
 	state.van=ambulance_z
 	state.route_time=route_time
+	if platoon:state.section=platoon.save_health()
 	if aid:state.observer=aid.saved
 	if flight and state.task==2:flight.save(state)
 	for t in tanks:

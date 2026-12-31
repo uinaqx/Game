@@ -1,10 +1,11 @@
 shader_type spatial;
-// The moving assembly, crew and rounds share a local fill light, contact
+// The moving assembly, turrets and rounds share a local fill light, contact
 // shadows and up to two dynamic flash sources in one opaque pass.
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform sampler2D grain_tex:repeat_enable,filter_linear_mipmap;
 uniform float clock;
 uniform vec3 tray_pos;
+uniform float occupied=1.;
 uniform bool economy;
 uniform bool detailed;
 uniform float fire_power;
@@ -38,14 +39,14 @@ void fragment() {
 	float rim=1.-clamp(dot(n,v),.0,1.);
 	float strip=pow(max(.0,1.-abs(r.y*.91+r.x*.25-.48)*1.66),5.);
 	float edge=pow(rim,3.);
-	vec3 steel=vec3(.773,.802,.815);
+	vec3 steel=vec3(.748,.766,.753);
 	vec3 sodium=vec3(.963,.789,.578);
 	vec3 an=abs(n);
 	vec2 tex=an.y>max(an.x,an.z)?s.xz:vec2(an.x>an.z?s.z:s.x,s.y);
 	vec3 speck=texture(grain_tex,tex*.207).rgb;
 	float dirt=speck.g;
 	float patch=speck.b;
-	float grain=(speck.r-.5)*.47+(dirt-.5)*.264+(patch-.5)*.247;
+	float grain=(speck.r-.5)*.307+(dirt-.5)*.178+(patch-.5)*.149;
 	// Isotropic in screen space, including on long and narrow handrails.
 	vec2 uv_rate=max(fwidth(UV2),vec2(.001));
 	vec2 inset=min(UV2,1.-UV2)/uv_rate;
@@ -144,7 +145,7 @@ void fragment() {
 	indirect+=steel*(.44*key+.23*bounce+.32*back+.51*overhead+.12*hemi)*(.49+.51*high);
 	float berth=smoothstep(27.,45.,p.x)*(1.-smoothstep(74.,89.,p.x));
 	vec3 sky=mix(vec3(.76,.861,.92),vec3(.978,.883,.777),berth);
-	indirect+=near_obj*(.48*sky+sodium*(.13+.24*key));
+	indirect+=near_obj*(.27*sky+sodium*(.079+.18*key));
 	float joints=max(.0,1.-abs(mod(p.x+.75*h,10.)-5.)*.32);
 	indirect+=sky*near_obj*joints*(.13+.171*hemi);
 	float sodium_well=.0;
@@ -152,7 +153,7 @@ void fragment() {
 	float local_hot=0.;
 	if(!economy) {
 		vec3 fixtures=vec3(mod(p.x+5.4,10.8)-5.4,h-10.72,p.z+5.);
-		indirect+=sky*(1.19/(1.+.034*dot(fixtures,fixtures)));
+		indirect+=sky*(.887/(1.+.04*dot(fixtures,fixtures)));
 		vec3 amber=vec3(abs(tram.x)-1.61,tram.y-.34,tram.z-1.22);
 		sodium_well=.57/(1.+dot(amber,amber)*6.2);
 		indirect+=sodium*sodium_well*(.91+.4*hemi);
@@ -173,8 +174,8 @@ void fragment() {
 		sodium_well=(.47*lamp+.06)*smoothstep(-8.,-1.,h)*(1.-smoothstep(.7,6.,h));
 		indirect+=sodium*sodium_well*.71;
 	}
-	indirect*=.60+.26*high+.08*near_obj;
-	float glean=strip*.141+edge*.211+reflected*.217;
+	indirect*=.541+.219*high+.058*near_obj;
+	float glean=strip*.092+edge*.157+reflected*.173;
 	if(!economy){
 		float window=1.-smoothstep(.061,.157,abs(r.y-.231-.273*r.x));
 		glean+=window*(.081+.116*near_obj);
@@ -184,12 +185,12 @@ void fragment() {
 		// control box and roof. The mask follows the actual hoist in world space.
 		float cage=step(.0,tram.y)*step(tram.y,2.977)*step(abs(tram.x),1.72)*step(abs(tram.z),1.19);
 		float deck=1.-smoothstep(.0,.461,abs(tram.y-.338));
-		float rider=1.-smoothstep(.259,.628,length(tram.xz-vec2(-.091,.207)));
+		float rider=1.-smoothstep(.259,.628,length(tram.xz-vec2(-.18,.12)));
 		float console=1.-smoothstep(.22,.594,length(tram.xz-vec2(.823,.214)));
-		shadow*=1.-deck*cage*(.421*rider+.521*console);
+		shadow*=1.-deck*cage*(.421*rider*occupied+.521*console);
 		float canopy=1.-smoothstep(.0,.46,abs(2.8-tram.y));
 		shadow*=1.-.269*cage*canopy;
-		indirect+=cage*vec3(.912,.88,.757)*.752*local_hot;
+		indirect+=cage*vec3(.912,.88,.757)*.491*local_hot;
 		indirect+=cage*sodium*.149*(1.-hemi);
 		if(f>2.5 && f<3.5)indirect*=.787;
 		vec3 sump=vec3(mod(p.x+5.06,10.8)-5.4,h+7.03,p.z+10.);
@@ -204,7 +205,7 @@ void fragment() {
 	float excess=max(.0,highest-.502);
 	light*=(highest-excess+excess/(1.+2.16*excess))/max(.0001,highest);
 	if(!economy)light+=.139*sodium*sodium_well+.022*steel*local_hot;
-	light+=glow;
+	light+=glow*.87;
 	// The descending plumb line and yellow alignment rails are unlit.
 	// Preserve their chroma even where they pass over the steel landing.
 	float abyss=1.-smoothstep(-16.,-2.,h);
@@ -213,7 +214,13 @@ void fragment() {
 	if(f>15.5 && f<16.5 && h< -1.8) light*=.77;
 	light*=1.-.36*abyss;
 	if(f>3.5 && f<4.5)light=mix(light,c/.31,.69);
-	light=mix(light,vec3(.154,.184,.197),.36*smoothstep(3.,15.,z));
+	light=mix(light,vec3(.142,.149,.142),.35*smoothstep(3.,15.,z));
+	// Lighting is expressed in lift-local units. Keep the metal stanchions
+	// dark, with saturated paint and wiring lights separating from the room.
+	float metal=step(.5,f)*(1.-step(2.5,f));
+	float cabin=1.-smoothstep(1.34,2.49,max(abs(tram.z),abs(tram.x)*.77));
+	light*=1.-.168*metal-.081*(1.-cabin);
+	light*=mix(vec3(1.,1.,1.),vec3(1.018,.973,.825),cabin*.52);
 	// Soot from the impacts builds up on the moving crash bars.
 	float car_mask=step(abs(tram.x),1.814)*step(abs(tram.z),1.34)*step(.0,tram.y)*step(tram.y,3.07);
 	light*=1.-damage*car_mask*smoothstep(.36,.81,patch+.21*grain)*.76;
@@ -240,10 +247,11 @@ void fragment() {
 		vec3 aim=normalize(delta+vec3(.0001));
 		float diffuse=max(.0,dot(n,aim));
 		float spec=pow(max(.0,dot(r,aim)),9.);
-		light+=vec3(1.,.264,.072)*energy*(.133+.46*diffuse+.47*spec*polished);
-		light+=vec3(1.,.64,.48)*.19*energy*energy;
+		vec3 flare=vec3(1.,.264,.072)*energy*(.133+.46*diffuse+.47*spec*polished);
+		flare+=vec3(1.,.64,.48)*.156*energy*energy;
+		light+=flare/(1.+flare.r*.391);
 	}
-	light+=vec3(.01,.012,.013);
+	light+=vec3(.014,.016,.015);
 	if(!OUTPUT_IS_SRGB)light=pow(max(light,vec3(.0)),vec3(2.2));
 	ALBEDO=light;
 }

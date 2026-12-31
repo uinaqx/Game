@@ -78,6 +78,7 @@ static func describe(sim)->String:
 
 func paint(ui,stage)->void:
 	var s=stage.sim
+	if s.get("approaching")==true:return
 	if s.get("battle")!=null:preload("res://front/coast_hud.gd").draw(ui,s,stage.camera,stage.magnify>.22)
 	if stage.magnify>.22:return
 	if s.lost or s.player.hp<=.0:return

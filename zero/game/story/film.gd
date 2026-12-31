@@ -102,6 +102,9 @@ func begin(data:Dictionary)->void:
 	next_sound=0
 	time=0.
 	_schedule()
+	if g.sound.has_method("prime_voice"):
+		for row in shot.lines:
+			if recorded(row):g.sound.prime_voice(row.uid)
 	if group=="relay":configure_lift()
 	if shot.id=="kit" or group in ["initial","echo","shard","heavy"]:
 		# These inserts need an over-the-shoulder grip. If the player had

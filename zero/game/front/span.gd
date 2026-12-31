@@ -3,6 +3,7 @@
 extends RefCounted
 const Kit=preload("res://world/fabric.gd")
 const Transfer=preload("res://front/span_rescue.gd")
+const Cars=preload("res://front/span_saloon.gd")
 const F=Kit.Finish
 const X:=Vector3.RIGHT
 const Y:=Vector3.UP
@@ -76,13 +77,14 @@ static func plan()->Dictionary:
 	for r:Array in TRAFFIC:
 		var extent:=Vector2(r[2],r[3])
 		blocks.append({"rect":Rect2(Vector2(r[0],r[1])-extent*.5,extent),"h":r[4],"type":r[5]})
+	var hulls:=Cars.new().survey(TRAFFIC,blocks)
 	for x:float in GATES:
 		blocks.append({"rect":Rect2(x-1.06,GATE_Z-3.1,2.12,6.2),"h":3.44,"type":"steel"})
 	return {
 		"name":"潮汐大桥","operation":true,"site":15,
 		"bounds":Rect2(-19.,-103.,38.,115.),"slab":Rect2(-19.4,-151.,38.8,211.),
 		"spawn":Vector3(0.,0.,4.),"exit":Vector3(-6.,0.,-101.4),"gate_x":-6.,
-		"blocks":blocks,
+		"blocks":blocks,"hulls":hulls,
 		"groups":[
 			[Vector3(-5.8,0.,-12.),Vector3(3.4,0.,-15.),Vector3(11.,0.,-18.5),
 			 Vector3(-11.6,0.,-24.),Vector3(2.2,0.,-27.2)],
@@ -121,9 +123,12 @@ func build(kit:Kit,_layout:Dictionary)->void:
 				_van()
 				k.pop()
 			_:
-				var turn:float=PI*.5 if r[2]>r[3] else .0
-				k.push(O,turn+(PI if r[0]+r[1]*.2<.0 else .0))
-				_car(r[6])
+				k.push(O,Cars.angle(r))
+				_line(.0,.0,1.796,4.277,"22272a",.038)
+				var car:=Cars.new()
+				if r!=TRAFFIC[2]:
+					car.plate=["XM 1326","B07-6691","K-07","09-14","12-18"][absi(int(r[0]*10.))%5]
+				car.draw(k,r[6],detail,r==TRAFFIC[2])
 				k.pop()
 		k.pop()
 	_bridge()
@@ -198,6 +203,14 @@ func _divider(w:float)->void:
 		_panel(Vector3(-s*w*.5,.28,s*.36),Vector3(s*w*.5,.28,s*.36),
 			Vector3(s*w*.5,.53,s*.194),Vector3(-s*w*.5,.53,s*.194),CAST,F.CAST)
 		k.box(Vector3(w*.43*s,1.096,0.),Vector3(.18,.06,.215),LAMP,F.LIT)
+		if detail:
+			# Cast sockets and reflectors on the end caps survive the rain.
+			k.face(Vector3((w*.5+.002)*s,.781,.0),-Z*.215*s,Y*.117,INK,F.RUBBER)
+			k.face(Vector3((w*.5+.004)*s,.781,.0),-Z*.165*s,Y*.063,SIGNAL,F.LIT)
+			for x:float in SIDES:
+				k.face(Vector3(w*.353*x,.172,.361*s),X*.25*s,Y*.127,STEEL)
+				k.face(Vector3(w*.353*x,.159,.363*s),X*.203*s,Y*.097,INK,F.GRILLE)
+				k.face(Vector3(w*.438*x,.59,.197*s),X*.058*s,Y*.058,STEEL)
 
 func _axle(z:float,half:float,r:float)->void:
 	var sides:=12 if detail else 8
@@ -211,55 +224,9 @@ func _axle(z:float,half:float,r:float)->void:
 			var a:=i*TAU/5.
 			var d:=(Y*cos(a)+Z*sin(a))
 			k.face(p+out*.028+d*r*.425,d*r*.234,out.cross(d)*(r*.245),INK,F.RUBBER)
-
-func _car(kind:String,airborne:=false)->void:
-	var taxi:=kind=="taxi"
-	var dent:=kind=="wreck"
-	var body:=("237875" if taxi else "a83c2c" if dent else "9daab2")
-	var cap:=(PEARL if taxi else body)
-	var f:=2.19 if dent else 2.39
-	if not airborne:_line(0.,0.,1.8,4.2,"20262a",.038)
-	k.box(Y*.44,Vector3(1.67,.52,4.47),INK,F.RUBBER)
-	for z:float in [-1.55,1.54]:_axle(z,.987,.387)
-	k.box(Vector3(0.,.694,(f-2.38)*.5),Vector3(1.94,.467,f+2.38),body,F.ENAMEL,.077 if detail else .0)
-	k.box(Vector3(0.,1.505,-.443),Vector3(1.64,.084,2.19),cap,F.ENAMEL)
-	for s:float in SIDES:
-		var ze:=f if s>0. else -2.38
-		var bottom:=1.225 if s>0. else -1.98
-		var top:=.67 if s>0. else -1.56
-		_panel(Vector3(-.914*s,.925,bottom),Vector3(.914*s,.925,bottom),
-			Vector3(.814*s,1.48,top),Vector3(-.814*s,1.48,top),GLASS,F.GLASS)
-		_panel(Vector3(.914*s,.924,1.23*s-.375*(1.-s)),Vector3(.914*s,.924,-1.98*s+.375*(1.-s)),
-			Vector3(.814*s,1.48,-1.56*s-.445*(1.-s)),Vector3(.814*s,1.48,.67*s-.445*(1.-s)),GLASS,F.GLASS)
-		k.beam(Vector3(.915*s,.925,1.23),Vector3(.82*s,1.5,.66),.074,.073,cap)
-		k.beam(Vector3(.915*s,.925,-1.98),Vector3(.807*s,1.5,-1.54),.13,.13,cap)
-		k.beam(Vector3(.915*s,.926,-.313),Vector3(.82*s,1.49,-.413),.077,.068,INK)
-		k.box(Vector3(0.,.482,ze),Vector3(1.86,.139,.053),INK,F.RUBBER)
-		k.face(Vector3(0.,.66,ze+s*.015),X*s*(1.12 if s>0. else .61),Y*.283,INK,F.GRILLE)
-		k.face(Vector3(0.,.634,ze+s*.022),X*s*.423,Y*.128,DEEP)
-		k.face(Vector3(.977*s,.734,0.),-Z*4.31*s,Y*.067,PEARL if taxi else STEEL)
-		k.box(Vector3(.974*s,1.023,.87),Vector3(.225,.121,.176),INK)
-		k.box(Vector3(.748*s,.76,-2.371),Vector3(.385,.182,.048),SIGNAL,F.LIT)
-		k.box(Vector3(.749*s,.735,f),Vector3(.395,.154,.067),LAMP if not dent else INK,F.LIT if not dent else F.GLASS)
-		if detail:
-			k.text("B07-32",Vector3(0.,.635,ze+s*.027),.093,SALT,.39,.0 if s>0. else PI)
-			for z:float in [-1.17,-.14]:
-				k.box(Vector3(.976*s,.827,z),Vector3(.021,.031,.194),ZINC,F.INOX)
-				k.face(Vector3(.972*s,.698,z-.17),-Z*.014*s,Y*.411,STEEL)
-			k.beam(Vector3(.594*s,.932,1.236),Vector3(.599*s-.43,.979,1.181),.026,.027,TYRE)
-			if not taxi:
-				k.box(Vector3(.731*s,1.569,-.447),Vector3(.042,.061,1.86),INK)
-	if taxi:
-		k.box(Vector3(0.,1.611,-.151),Vector3(.66,.157,.226),LAMP,F.LIT)
-		k.text("07",Vector3(0.,1.611,-.031),.119,INK)
-	elif dent:
-		k.orient(Vector3(0.,1.083,1.759),Basis(X,-.421))
-		k.box(O,Vector3(1.85,.06,1.102),body,F.ENAMEL)
-		k.pop()
-		k.beam(Vector3(-.896,.565,2.276),Vector3(.914,.192,2.387),.16,.232,STEEL)
-		if detail:
-			for j in 5:
-				k.beam(Vector3(.24,1.198,.963),Vector3(-.43+j*.275,.94,1.23),.012,.012,PEARL)
+			if detail:
+				k.face(p+out*.051+d*r*.183,d*.042,out.cross(d)*.042,PEARL,F.INOX)
+				k.face(p+out*.029+d*r*.581,d*.019,out.cross(d)*(.531*r),PEARL,F.INOX)
 
 func _van()->void:
 	_line(0.,0.,2.16,5.03,"202429",.036)
@@ -453,6 +420,68 @@ func _catwalk(s:float)->void:
 # The winch drum and the brake station face the near lane. No ropes cross
 # the pavement, even with the recovery sling paid out.
 const HEAD:=Vector3(-2.72,9.06,7.33)
+const DRUM:=Vector3(-2.689,1.88,0.)
+const DROP:=.60
+const SPOOL_RADIUS:=.54
+const CONTROLS:=[-2.65,.6]
+
+# A pair of reeved falls pays out twice the vertical displacement.
+# The coloured inspection marks turn with the cable as both operators pull.
+func _drum()->void:
+	k.tube(-X,X,.53,STEEL,16,F.INOX)
+	var turns:=20 if detail else 10
+	for j in turns+1:
+		var p:=X*(-.905+j*1.76/turns)
+		k.tube(p,p+X*.031,SPOOL_RADIUS,INK,16,0,false)
+	for s:float in SIDES:
+		var p:=X*s*.95
+		var edge:=p+X*s*.144
+		k.tube(p,edge,.697,OCHRE,16,F.ENAMEL)
+		k.tube(edge,edge+X*s*.058,.227,STEEL,10,F.INOX)
+		var radial:=Y*.64
+		k.beam(p+radial,edge+radial,.127,.128,PEARL)
+		if not detail:continue
+		for i in 8:
+			var r:=Z.rotated(X,i*TAU/8.)
+			k.face(edge+X*s*.003+r*.537,r*.153,X.cross(r)*s*.099,INK,F.GRILLE)
+			k.face(edge+X*s*.062+r*.168,r*.044,X.cross(r)*s*.044,PEARL,F.INOX)
+	# Inspection paint on the last two turns makes motion visible from either side.
+	for z:float in SIDES:
+		k.face(Vector3(-.508,.0,.544*z),X*.189*z,Y*.099,PEARL)
+		k.face(Vector3(.324,.0,.544*z),X*.271*z,Y*.099,FLAME)
+
+func _engine_panel(s:float)->void:
+	# Door, mirror arms, visors and the folded cab step.
+	k.face(Vector3(s*3.086,2.036,1.269),X*1.58,Y*.036,STEEL)
+	k.face(Vector3(s*3.36,2.418,1.272),X*.049,Y*.835,BRASS)
+	k.face(Vector3(s*3.353,2.419,1.274),X*.017,Y*.834,INK)
+	for x:float in [2.355,3.847]:
+		k.face(Vector3(s*x,1.558,1.33),X*.019,Y*.717,STEEL)
+	k.box(Vector3(s*3.124,2.819,1.285),Vector3(1.664,.038,.125),INK)
+	k.box(Vector3(s*2.502,1.838,1.349),Vector3(.228,.062,.06),STEEL)
+	k.face(Vector3(s*2.498,1.851,1.381),X*.195,Y*.02,PEARL,F.INOX)
+	k.beam(Vector3(3.75*s,2.298,1.25),Vector3(3.915*s,2.214,1.322),.052,.033,STEEL)
+	k.face(Vector3(3.928*s,2.344,1.39),X*.129,Y*.242,ZINC,F.GLASS)
+	k.box(Vector3(2.292*s,.817,1.296),Vector3(.67,.079,.184),STEEL)
+	k.face(Vector3(2.293*s,.823,1.392),X*.614,Y*.038,PEARL,F.INOX)
+	for i in 6:
+		k.face(Vector3(1.773*s,1.707+i*.154,1.199),X*.19,Y*.066,INK,F.GRILLE)
+	for x:float in [-3.923,1.944]:
+		k.cylinder(Vector3(s*x,.32,1.182),.198,.107,ZINC,8,F.INOX)
+
+func _loom(x:float)->void:
+	# Guarded hydraulic return lines end behind the control box.
+	for i in 2:
+		var a:=Vector3(x-.284+i*.077,1.554,1.249)
+		var b:=a+Vector3(.0,.13+i*.029,-.041)
+		var c:=b+Vector3(.0,.073,-.285)
+		var d:=c+Vector3(.0,-.174,-.273)
+		k.tube(a,b,.023,TYRE,6,0,false)
+		k.tube(b,c,.023,TYRE,6,0,false)
+		k.tube(c,d,.023,TYRE,6,0,false)
+		k.tube(a,a+Y*.075,.037,ZINC,6,F.INOX)
+
+
 func _crane()->void:
 	_line(.0,.0,8.4,2.63,"202629",.034)
 	k.box(Y*.696,Vector3(8.48,.693,2.256),INK,F.GRILLE)
@@ -472,7 +501,11 @@ func _crane()->void:
 		var side:=s*3.06
 		k.beam(Vector3(3.938*s,2.004,1.237),Vector3(3.898*s,2.854,1.237),.12,.113,BRASS)
 		k.face(Vector3(side,1.489,1.326),X*2.,Y*.42,INK)
-		k.text("维修专用",Vector3(side,1.492,1.338),.216,BRASS,1.667)
+		k.text("B07",Vector3(side,1.492,1.338),.238,PEARL,.573)
+		for m:float in SIDES:
+			k.face(Vector3(side+m*.512,1.49,1.333),X*.176,Y*.273+X*.129,BRASS)
+			k.face(Vector3(side+m*.722,1.49,1.333),X*.087,Y*.273+X*.129,BRASS)
+		if detail:_engine_panel(s)
 		k.box(Vector3(2.126*s,2.399,1.237),Vector3(.37,1.,.119),BRASS)
 		k.box(Vector3(3.923*s,2.344,1.323),Vector3(.179,.303,.128),INK)
 		k.box(Vector3(3.008*s,3.096,.78),Vector3(.595,.158,.382),BRASS,F.LIT)
@@ -486,20 +519,13 @@ func _crane()->void:
 			k.cylinder(Vector3(s*x,1.3,1.182),.202,.32,BRASS,6)
 		k.pop()
 	# Twin flanges, grooved barrel, fairlead and lock.
-	var drum:=Vector3(-2.689,1.88,0.)
-	k.tube(drum-X,drum+X,.53,STEEL,12,F.INOX)
 	for s:float in SIDES:
-		var p:=drum+X*s*.95
-		k.tube(p,p+X*s*.144,.697,OCHRE,12,F.ENAMEL)
+		var p:=DRUM+X*s*.95
 		k.box(p-Y*.292,Vector3(.21,.848,1.197),BRASS)
 		k.beam(p-Y*.69+Z*.81,p+Y*.067,.156,.133,STEEL)
 		k.box(p+Z*.99-Y*.397,Vector3(.262,.656,.239),BRASS)
 	k.tube(Vector3(-3.679,1.809,.982),Vector3(-1.65,1.809,.982),.079,ZINC,8,F.INOX)
-	var turns:=20 if detail else 10
-	for j in turns+1:
-		var p:=drum+X*(-.905+j*1.76/turns)
-		k.tube(p,p+X*.031,.54,INK,12,0,false)
-	k.tube(drum+Y*.508,Vector3(.0,2.537,-.676),.046,INK,5,0,false)
+	k.tube(DRUM+Y*.508,Vector3(.0,2.537,-.676),.046,INK,5,0,false)
 	k.box(Vector3(-2.679,1.398,-1.222),Vector3(2.69,.426,.267),OCHRE)
 	k.text("起吊限重",Vector3(-2.769,1.413,-1.362),.246,INK,1.68,PI)
 	k.box(Vector3(-.05,1.379,0.),Vector3(2.261,.408,2.292),STEEL)
@@ -526,19 +552,25 @@ func _crane()->void:
 	k.box(HEAD+Y*.487,Vector3(.249,.161,.16),SIGNAL,F.LIT)
 	k.halo(HEAD+Y*.48,SIGNAL,.484)
 	k.layer=k.background # Keep both physical grips on the battery preset.
-	for x:float in [-2.65,.6]:
+	for x:float in CONTROLS:
+		if detail:_loom(x)
 		k.push(Vector3(x,.0,1.247))
 		k.box(Y*1.326,Vector3(.842,.496,.212),INK,F.ENAMEL,.046 if detail else .0)
 		k.face(Vector3(.0,1.325,.112),X*.78,Y*.41,ZINC,F.ENAMEL)
 		k.text("紧急制动" if x>.0 else "24 t",Vector3(-.109,1.457,.129),.105,SALT,.454)
 		k.box(Vector3(-.096,1.273,.138),Vector3(.316,.162,.056),TYRE)
-		k.beam(Vector3(-.089,1.217,.158),Vector3(-.089,1.363,.24),.037,.039,PEARL)
-		k.box(Vector3(-.089,1.365,.242),Vector3(.215,.068,.056),FLAME,F.ENAMEL)
+		k.beam(Vector3(-.089,1.217,.158),Vector3(-.089,1.363,.27),.037,.039,PEARL)
+		k.box(Vector3(-.089,1.365,.27),Vector3(.215,.068,.056),FLAME,F.ENAMEL)
 		k.tube(Vector3(.245,1.355,.126),Vector3(.245,1.355,.156),.072,INK,8)
 		k.tube(Vector3(.245,1.355,.157),Vector3(.245,1.355,.171),.052,CYAN,8,F.LIT)
 		if detail:
 			for s:float in SIDES:
 				k.box(Vector3(.363*s,1.341,.136),Vector3(.016,.328,.03),BRASS)
+				k.box(Vector3(-.089+.112*s,1.365,.27),Vector3(.024,.081,.07),INK)
+				k.face(Vector3(.315*s,1.503,.118),X*.025,Y*.025,INK)
+				k.face(Vector3(.315*s,1.152,.118),X*.025,Y*.025,INK)
+			k.face(Vector3(.221,1.197,.117),X*.14,Y*.043,INK)
+			for b in 3:k.face(Vector3(.174+.047*b,1.197,.119),X*.028,Y*.024,BRASS if b==2 else CYAN,F.LIT)
 		k.pop()
 	k.layer=k.structure
 
@@ -558,7 +590,7 @@ func _sling()->void:
 			k.box(Vector3(.0,-2.561,s*.592),Vector3(3.1,.178,.159),STEEL)
 			k.tube(Vector3(-1.53,-2.522,s*.22),Vector3(1.516,-2.522,s*.22),.078,ZINC,6,F.INOX)
 	k.push(-Y*2.702,-PI*.5)
-	_car("wreck",true)
+	Cars.new().draw(k,"wreck",detail,false)
 	k.pop()
 
 func _toll()->void:
@@ -913,6 +945,7 @@ func _ship(p:Vector3,yaw:float)->void:
 
 var _rescue:Transfer
 var _load:MeshInstance3D
+var _spool:MeshInstance3D
 var _jet:MeshInstance3D
 var _closed:MeshInstance3D
 var _open:MeshInstance3D
@@ -939,6 +972,8 @@ func _part(root:Node3D,paint:Material,label:String,draw:Callable,shadow:=false)-
 func animate(root:Node3D,_layout:Dictionary,paint:Material,tier:int)->void:
 	detail=tier>0
 	_load=_part(root,paint,"Recovery",_sling,tier>1)
+	_spool=_part(root,paint,"Winch",_drum,tier>1)
+	_spool.position=RESCUE+DRUM
 	_jet=_part(root,paint,"Approach",_aircraft)
 	_closed=_part(root,paint,"Closed",_signals.bind(false))
 	_open=_part(root,paint,"Through",_signals.bind(true))
@@ -1014,7 +1049,8 @@ func seek(time:float)->void:
 	_rescue.seek(time)
 	var payout:=.0 if _release<.0 else smoothstep(.0,1.24,maxf(.0,time-_release))
 	var sway:=sin(time*2.064)*.023+cos(time*1.11)*.013
-	_load.position=RESCUE+HEAD+Vector3(sway*1.42,-1.643-.60*payout,.041*sin(1.99*time))
+	_load.position=RESCUE+HEAD+Vector3(sway*1.42,-1.643-DROP*payout,.041*sin(1.99*time))
+	_spool.rotation.x=2.*DROP*payout/SPOOL_RADIUS
 	_load.rotation=Vector3(-.022*cos(1.927*time),.061*sin(.914*time),sway)
 	var t:=fposmod(time+10.42,33.2)
 	_jet.position=Vector3(371.-25.*t,25.6+.756*t+.83*pow(maxf(.0,t-14.),2.),-150.+3.9*t)

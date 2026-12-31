@@ -105,7 +105,7 @@ func cover(r:Array)->void:
 			k.push(O,PI if r[0]>0. else .0)
 			_coach(r[0]<.0)
 			k.pop()
-		"wreck":_wreck()
+		"wreck":_wreck(r[1])
 		"booth":_booth()
 		"bay":_bay_side(signf(r[0]-18.8))
 		"slip":_failure(r[0]<.0)
@@ -226,6 +226,22 @@ func _tent_side(d:float)->void:
 				k.box(front+X*side*.567,Vector3(.09,.696,.14),INK)
 			k.box(front-Y*.396,Vector3(1.258,.164,.211),STEEL,F.GRILLE)
 			k.text("0"+str(j+1),front+Z*.066,.18,INK)
+		# Oxygen bottle, regulator and rescue packs stay on the tent wall.
+		k.push(Vector3(4.246,1.36,.473))
+		k.cylinder(O,.149,.987,STEEL,8,F.INOX)
+		k.tube(Y*.423,Y*.578,.15,SALT,8,F.ENAMEL,true,.062)
+		k.cylinder(Y*.615,.053,.14,INK,6)
+		k.tube(Y*.628,Y*.628+Z*.081,.084,SALT,8)
+		k.beam(Vector3(.0,.63,.09),Vector3(.037,.657,.09),.012,.011,RED)
+		for e:float in SIDES:k.box(Y*e*.263,Vector3(.35,.062,.36),INK)
+		k.pop()
+		k.box(Vector3(-4.21,1.312,.524),Vector3(.84,.81,.24),GREEN,F.ENAMEL,.04)
+		_ecg(Vector3(-4.21,1.319,.654),.561)
+		k.beam(Vector3(-4.82,2.239,.416),Vector3(4.84,2.239,.416),.048,.042,INK)
+		for j in 4:
+			var lamp:=Vector3(-3.31+j*2.21,2.22,.46)
+			k.box(lamp,Vector3(.65,.106,.118),SALT)
+			k.face(lamp+Z*.064,X*.53,Y*.083,LAMP,F.LIT)
 		k.pop()
 	k.pop()
 
@@ -295,6 +311,21 @@ func _bay_side(d:float)->void:
 			k.text("维修专用",Vector3(1.3,2.02,.757),.286,CHALK)
 			for j in 5:
 				k.beam(Vector3(.717+j*.309,.88,.774),Vector3(.717+j*.309,1.61,.774),.082,.042,SALT,F.INOX)
+			for j in 2:
+				k.box(Vector3(-1.28,.926+j*.531,.712),Vector3(1.83,.436,.171),SHALE,F.RIB)
+				k.box(Vector3(-1.28,.976+j*.531,.811),Vector3(.71,.04,.068),SALT)
+			k.face(Vector3(-1.28,2.04,.632),X*1.953,Y*.557,INK,F.GRILLE)
+			for j in 8:
+				var p:=Vector3(-2.06+j*.219,2.071,.646)
+				k.box(p,Vector3(.067,.316,.031),STEEL)
+				k.box(p-Y*.124,Vector3(.105,.149,.054),STRIPE if j%3 else SALT)
+			k.cylinder(Vector3(-4.26,1.21,.717),.151,.69,RED,8)
+			k.cylinder(Vector3(-4.26,1.632,.717),.052,.153,INK,8)
+			k.box(Vector3(-4.27,1.695,.717),Vector3(.34,.07,.11),INK)
+			k.face(Vector3(-4.26,1.23,.872),X*.178,Y*.245,SALT)
+			for y:float in [2.98,3.12]:
+				k.tube(Vector3(-5.39,y,.791),Vector3(5.39,y,.791),.058,STEEL,6)
+			for j in 5:k.box(Vector3(-5.21+j*2.6,3.05,.745),Vector3(.074,.31,.25),INK)
 		else:k.text("运维中心",Vector3(1.3,2.,.627),.489,SALT)
 		k.pop()
 
@@ -364,7 +395,8 @@ func _coach(first:bool)->void:
 		var p:=Vector3(rnd(-1.14,1.14),rnd(.662,2.59),5.723)
 		k.tri(p,p+X*.079,p+Y*rnd(.034,.298),stain,F.RUBBER)
 
-func _wreck()->void:
+func _wreck(at_z:float)->void:
+	var trim:String=["ad7647","687662","87765d"][0 if at_z> -50. else 1 if at_z> -90. else 2]
 	_crater(1.896)
 	k.box(Y*.624,Vector3(1.94,.538,5.137),RUBBER)
 	k.box(Y*1.06,Vector3(2.381,.55,5.152),"464338",F.ENAMEL,.13)
@@ -386,7 +418,43 @@ func _wreck()->void:
 			k.pop()
 		for x:float in [-.396,.323,1.,1.745,2.443]:
 			k.box(Vector3(x*d,1.791,1.184),Vector3(.076,1.179,.082),INK)
+		# Dented wheel arches, scorched doors and broken safety glass.
+		k.box(Vector3(-1.01*d,1.27,1.176),Vector3(.98,.52,.08),trim,F.ENAMEL)
+		k.box(Vector3(-1.01*d,1.45,1.22),Vector3(.92,.065,.029),INK)
+		k.box(Vector3(-.71*d,1.36,1.24),Vector3(.23,.048,.05),STEEL)
+		k.box(Vector3(-.38*d,1.85,1.154),Vector3(.13,.97,.13),SHALE)
+		k.beam(Vector3(-1.75*d,1.32,1.13),Vector3(-1.42*d,2.31,1.14),.094,.116,trim)
+		k.beam(Vector3(-1.51*d,1.71,1.17),Vector3(-1.52*d,1.79,1.36),.054,.065,INK)
+		k.box(Vector3(-1.52*d,1.8,1.38),Vector3(.206,.17,.09),STEEL)
+		k.face(Vector3(1.08*d,1.85,1.193),X*2.69,Y*.159,trim,F.PAINT)
+		k.face(Vector3(1.08*d,1.54,1.193),X*2.69,Y*.064,INK,F.PAINT)
+		for axle:float in [-1.703,-.686,1.619]:
+			k.box(Vector3(-axle*d,.993,1.21),Vector3(.889,.148,.147),INK)
+		if rich:
+			for j in 5:
+				var edge:=Vector3(-d*(.52+j*.158),2.273,1.127)
+				k.tri(edge-X*.098,edge-Y*(.095+.039*(j*7%5)),edge+X*.061,STEEL,F.GLASS)
+				var vent:=Vector3(1.369*d+j*.092,2.091,1.184)
+				k.face(vent,X*.043,Y*.167,INK)
+			for j in 9:
+				var hole:=Vector3(d*(.314+fposmod(17.37*j,1.94)),1.51+fposmod(2.45*j,.77),1.211)
+				k.face(hole,X*.112,Y*.109,"443b32")
+				k.face(hole+Z*.004,X*.061,Y*.063,RUBBER)
 		k.pop()
+		k.box(Vector3(d*.93,1.091,2.57),Vector3(.36,.29,.105),INK)
+		k.face(Vector3(d*.93,1.086,2.629),X*.265,Y*.194,STEEL if d<0. else "977444",F.GLASS)
+		k.box(Vector3(d*.89,.947,-2.597),Vector3(.38,.24,.102),"622b1f",F.ENAMEL)
+		k.box(Vector3(d*.625,1.793,-2.603),Vector3(1.12,1.04,.053),INK,F.GRILLE)
+		k.box(Vector3(d*.626,1.977,-2.637),Vector3(.827,.429,.036),STEEL,F.GLASS)
+		k.box(Vector3(d*.222,1.521,-2.649),Vector3(.174,.063,.051),CEMENT)
+		k.beam(Vector3(d*.792,1.33,2.46),Vector3(d*.742,1.959,1.29),.122,.083,trim)
+	k.box(Vector3(.0,.701,-2.596),Vector3(2.39,.195,.18),INK)
+	for j in 7:
+		k.box(Vector3(-.646+.216*j,1.097,2.608),Vector3(.044,.337,.052),STEEL)
+	k.box(Vector3(-.199,.709,2.685),Vector3(.71,.176,.063),CEMENT)
+	k.box(Vector3(.0,2.358,-1.203),Vector3(2.1,.14,2.36),INK,F.GRILLE)
+	for j in 3:
+		k.box(Vector3(.0,2.434,-.36-j*.82),Vector3(2.32,.093,.093),STEEL)
 	k.halo(Vector3(0.,1.62,1.915),STRIPE,1.8)
 	for j in 22:
 		var a:=X.rotated(Y,j*TAU/22.)
@@ -447,13 +515,29 @@ func _crown()->void:
 	k.push(Vector3(0.,0.,-152.))
 	for x:float in [-16.55,-8.,8.,16.55,25.]:
 		k.box(Vector3(x,4.,-7.),Vector3(5.32,8.,14.),CEMENT,F.CAST)
-		k.face(Vector3(x,3.,.012),X*5.26,Y*1.83,GREEN,F.PAINT)
+		k.face(Vector3(x,3.,.012),X*5.26,Y*1.83,GREEN if absf(x)==8. else SHALE,F.PAINT)
+		k.box(Vector3(x,4.38,.09),Vector3(5.17,.27,.38),STEEL)
+		k.box(Vector3(x,4.29,.27),Vector3(1.49,.13,.21),LAMP,F.LIT)
+		k.face(Vector3(x,5.116,.04),X*3.62,Y*.81,INK,F.GRILLE)
+		for d:float in SIDES:
+			k.box(Vector3(x+d*2.46,3.,.112),Vector3(.22,5.82,.224),SHALE)
+			k.box(Vector3(x+d*2.46,2.72,.242),Vector3(.19,.37,.091),OCHRE,F.FAIR)
+			k.box(Vector3(x+d*2.46,4.84,.22),Vector3(.26,.19,.18),STEEL)
+			k.box(Vector3(x+d*2.46,1.54,.22),Vector3(.26,.19,.18),STEEL)
 		k.face(Vector3(x,.733,.017),X*5.243,Y*.436,OCHRE,F.CAUTION)
-		k.text("07",Vector3(x,3.,.034),1.079,SALT)
+		if absf(x)==8.:
+			k.text("B07" if x<.0 else "K-07",Vector3(x,3.,.034),.98,SALT)
+		else:
+			k.face(Vector3(x,3.,.026),X*4.14,Y*1.27,INK,F.GRILLE)
+			for j in 6:k.box(Vector3(x-1.66+j*.67,3.,.066),Vector3(.137,1.47,.233),STEEL)
 	k.box(Vector3(4.5,6.9,-12.18),Vector3(48.02,2.2,25.),SHALE,F.CAST)
 	k.box(Vector3(4.5,7.951,.385),Vector3(48.3,.496,.96),CEMENT,F.CAST)
 	k.text("东  岸",Vector3(0.,6.706,.369),1.258,SALT)
 	for x:float in [.0,-12.285,12.285,20.67]:
+		k.box(Vector3(x,5.418,.38),Vector3(1.91,.695,.35),INK)
+		for d:float in SIDES:
+			var p:=Vector3(x,5.231,.576)
+			k.beam(p,p+Y*.39+X*.46*d,.072,.119,OPEN,F.LIT)
 		for z:float in [-1.,-6.,-11.,-16.]:
 			k.box(Vector3(x,5.71,z),Vector3(2.39,.147,.214),CHALK,F.LIT)
 			k.halo(Vector3(x,5.62,z),LAMP,.852)

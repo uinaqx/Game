@@ -202,7 +202,17 @@ func _travel()->void:
 	check(arms.sim.player.hand=="lmg","reverse wraps seven weapons")
 	arms.press("switch")
 	for k in 25:lane.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
-	check(arms.sim.player.hand=="knife","forward wraps seven weapons")
+	check(arms.sim.player.hand=="pistol","X skips blade on transit")
+	arms.press("wheel_prev")
+	for k in 25:lane.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
+	check(arms.sim.player.hand=="lmg","reverse wheel skips blade on transit")
+	arms.press("cycle")
+	for k in 25:lane.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
+	check(arms.sim.player.hand=="knife","controller still wraps seven weapons")
+	for hand in ["lmg","knife"]:
+		arms.press("blade_slot")
+		for k in 25:lane.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
+		check(arms.sim.player.hand==hand,"V toggles previous transit gun and blade")
 	arms.press("sniper")
 	for k in 26:lane.advance(DT,Vector2.ZERO,Vector2.ZERO,false)
 	var hip:=cam.fov

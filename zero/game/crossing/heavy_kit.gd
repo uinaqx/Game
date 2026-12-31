@@ -25,6 +25,13 @@ const JACKET=Color("c06d42")
 const BRASS=1.1
 const LENS=1.25
 const LINK_PITCH=.071
+# These are the actual lips of the flange profiles below. Cannon and FX
+# use the same two sockets, including the lateral offset on the launcher.
+const BARREL_TIP=Vector3(.0,.0,-1.662)
+const ROCKET_TIP=Vector3(.454,.0,-1.178)
+const CHUTE=Vector3(.238,.312,.109)
+const PINE_LAMP:=Color("88cb98")
+var quality:=1
 
 # UV2 gives the close-up shader a distance to the edges of each metal face.
 # The kit emits either four unique vertices per face or three per cap.
@@ -136,11 +143,41 @@ func _receiver()->void:
 	for j in 3:_box(Y*(.178+.017*j)+Z*.608,Vector3(.132,.007,.007),GAP)
 	_chamfer(Y*.242+Z*.568,Vector3(.086,.026,.067),.011,.005,RUST,.35)
 	_box(Y*.256+Z*.568,Vector3(.046,.003,.014),STAMP,.45)
-	# Right charging slot and hinged handle.
-	_plate(Vector3(.227,.153,.111),Vector3(.063,.081,.254),.015,GAP)
-	_plate(Vector3(.241,.191,.114),Vector3(.048,.018,.279),.006,LIP)
-	_cyl(Vector3(.216,.156,.221),Vector3(.304,.156,.221),.024,COVER,8)
-	_cyl(Vector3(.284,.156,.221),Vector3(.308,.156,.221),.046,RUBBER,10)
+	# Ejection receiver and recessed breech channel. The sliding carriage
+	# and brass clear the launcher at full draw.
+	_plate(Vector3(.217,.267,.122),Vector3(.074,.083,.271),.015,BLUE)
+	_plate(Vector3(.221,.302,.128),Vector3(.047,.022,.242),.008,GAP)
+	for side:float in [-1.,1.]:
+		_box(Vector3(.219+side*.03,.309,.128),Vector3(.009,.018,.242),LIP,.59)
+	if quality>=1:
+		# Shallow cap grooves and a knurled fastener catch the flash even
+		# on the dark, enclosed part of the reach.
+		for j in 4:
+			var x:float=(j-1.5)*.043
+			_box(Vector3(x,.112,.516),Vector3(.012,.05,.038),GAP,.14)
+		for side:float in [-1.,1.]:
+			for j in 5:
+				var z:float=.272-.058*j
+				_chamfer(Vector3(.156*side,.264,z),Vector3(.046,.012,.029),.006,.003,GUN,.35)
+			var hinge:=Vector3(.157*side,.292,.403)
+			_cyl(hinge,hinge+Z*.029,.013,BLUE,8,-1.,.48)
+			_cyl(hinge+Z*.028,hinge+Z*.031,.008,LIP,6,-1.,.66)
+		_cyl(Y*.007+Z*.581,Y*.007+Z*.585,.039,COVER,10,-1.,.43)
+		for i in 6:
+			var v:=Y.rotated(Z,i*TAU/6.)
+			_stick(v*.022+Z*.584+Y*.007,v*.037+Z*.584+Y*.007,.003,.003,GAP,.11)
+
+func extractor()->ArrayMesh:
+	# One independent piece under the belt. The case exits above this lip.
+	var p:=Vector3(.223,.31,.066)
+	_plate(p,Vector3(.047,.025,.102),.007,COVER,.004,.62)
+	_cyl(p,p+X*.048,.016,BLUE,8,-1.,.52)
+	_cyl(p+X*.047,p+X*.076,.025,GUN,10,-1.,.46)
+	if quality>0:
+		for j in 5:
+			_cyl(p+X*(.05+j*.005),p+X*(.052+j*.005),.026,LIP,10,-1.,.62)
+	_fastener(p+X*.077,X,.011)
+	return _out()
 
 func _handles()->void:
 	for s:float in [-1.,1.]:
@@ -370,7 +407,29 @@ func rocket_tube()->ArrayMesh:
 		_plate(p+Z*z+X*.187,Vector3(.064,.122,.075),.011,SHADE)
 		_fastener(p+Z*(z+.038)+X*.184,Z,.021)
 	_chamfer(p+Y*.173-Z*.351,Vector3(.112,.022,.334),.018,.008,OD,.42)
-	for i in 3:
-		_box(p+Y*.184-Z*(.383+.037*i),Vector3(.074,.004,.018),SHADE,.24)
-	_print(p+Y*.186-Z*.281,X,-Z,"R2",.049,STAMP)
+	# A protected five-segment charge gauge on the top of the tube. It
+	# is visible from the handles and reads the same clock as the HUD.
+	var rack:=p+Y*.194-Z*.362
+	_chamfer(rack,Vector3(.134,.035,.199),.016,.006,BLUE,.39)
+	_box(rack+Y*.018,Vector3(.112,.006,.159),GAP,.32)
+	for i in 5:
+		_box(rack+Y*.023+Z*(.029*(i-2)),Vector3(.084,.006,.018),PINE_LAMP,.0,1.51+.07*i)
+	# Rubber seal with diagonal inspection witness marks on the top ring.
+	for i in range(-2,3):
+		var radial:=Y.rotated(Z,.189*i)
+		var side:=Z.cross(radial)
+		_prism(p+radial*.176+Z*.125,side*.011+Z*.012,radial*.0015,Z*.019,STAMP,.54)
+	if quality>=1:
+		var lo:=p+Vector3(.112,.144,-.057)
+		var hi:=lo-Z*.59
+		_cyl(lo,hi,.016,RUBBER,8,-1.,.26)
+		for end:Vector3 in [lo,hi]:
+			_cyl(end-Z*.033,end+Z*.033,.027,COVER,8,-1.,.41)
+			_fastener(end+Y*.022,Y,.012)
+		# Inner safety catches at the rear of the launcher.
+		for n in 6:
+			var radial:=Y.rotated(Z,TAU*n/6.)
+			var tangent:=Z.cross(radial)
+			_prism(p+radial*.103+Z*.221,tangent*.013,radial*.013,Z*.028,COVER,.48)
+		_rim(p+Z*.224,Z,.066,.008,GUN,12)
 	return _out()

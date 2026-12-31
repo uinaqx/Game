@@ -27,6 +27,7 @@ class Sheet:
 		batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,attrs)
 		return batch
 
+var arrival:=-1
 var pass2:=false
 var index:=0
 var tier:=1

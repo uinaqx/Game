@@ -1,4 +1,4 @@
-## The helmet, pack, low-poly uniform and carbine share the operator
+## The helmet, pack and low-poly uniform share the operator
 ## palette of 27 joints. Keep the original cast resources immutable.
 extends RefCounted
 const Fabric=preload("res://world/fabric.gd")
@@ -137,7 +137,6 @@ func uniform(second:bool,simple:bool)->ArrayMesh:
 	_kit.layer=_kit.fine
 	_simple=simple
 	_append(load(Actor.LOW_BODIES.guard),true)
-	_append(load(Actor.LOW_WEAPONS.rifle),false)
 	_helmet(second)
 	_insignia(second)
 	return _kit.layer.mesh()
@@ -157,19 +156,41 @@ func distant()->ArrayMesh:
 	_panel(8,Vector3(0,1641,-193),Vector3(356,87,37),IRON)
 	_panel(8,Vector3(0,1756,-19),Vector3(392,132,366),CLOTH)
 	_panel(8,Vector3(0,1717,-19),Vector3(397,38,371),STRIPE)
-	_panel(1,Vector3(145,1405,-410),Vector3(105,119,802),IRON)
-	_panel(1,Vector3(145,1424,-879),Vector3(46,45,287),IRON)
-	_panel(1,Vector3(145,1277,-486),Vector3(79,186,104),IRON)
-	_panel(1,Vector3(145,1486,-413),Vector3(71,87,134),"35444b")
+	# Helmet rim, comms, lenses and plate carrier match the close rig.
+	_panel(8,Vector3(0,1751,-26),Vector3(413,36,389),DARK)
+	_panel(8,Vector3(0,1663,-213),Vector3(312,37,25),LENS)
+	_panel(8,Vector3(0,1578,-184),Vector3(258,95,51),"2b4c47")
+	_panel(0,Vector3(0,1209,-185),Vector3(259,170,67),DARK)
+	_panel(0,Vector3(0,1187,258),Vector3(231,103,39),DARK)
+	_panel(0,Vector3(0,1153,282),Vector3(75,24,12),TRIM)
+	_panel(0,Vector3(-135,1337,232),Vector3(48,117,48),IRON)
+	_panel(0,Vector3(-145,1469,238),Vector3(15,185,17),IRON)
+	# Group nine is the receiver. Only the handguard, magazine and
+	# barrel change scale. The stock remains against the shoulder.
+	_panel(9,Vector3(145,1438,-300),Vector3(92,94,352),IRON)
+	_panel(9,Vector3(145,1454,-556),Vector3(81,102,256),"263038")
+	_panel(9,Vector3(145,1454,-826),Vector3(36,36,304),IRON)
+	_panel(9,Vector3(145,1454,-979),Vector3(63,61,74),"29363c")
+	_panel(9,Vector3(145,1525,-422),Vector3(64,71,132),IRON)
+	_panel(9,Vector3(145,1525,-486),Vector3(48,45,8),LENS)
+	_panel(10,Vector3(145,1332,-502),Vector3(76,172,104),IRON)
+	_panel(10,Vector3(145,1266,-502),Vector3(82,26,108),"40534e")
 	for side in 2:
 		var s:=float(2*side-1)
+		_panel(8,Vector3(s*194,1633,-27),Vector3(53,131,97),DARK)
 		_panel(0,Vector3(s*39,1300,277),Vector3(43,104,8),STRIPE,0,.0,.31)
+		_panel(0,Vector3(s*103,1073,-182),Vector3(117,125,67),CLOTH)
+		_panel(0,Vector3(s*107,1089,-221),Vector3(87,21,14),DARK)
+		_panel(0,Vector3(s*98,1189,273),Vector3(38,46,17),TRIM)
 		_panel(0,Vector3(s*230,1298,-82),Vector3(161,286,173),CLOTH)
-		_panel(0,Vector3(s*230,1284,-82),Vector3(167,98,179),STRIPE)
+		_panel(0,Vector3(s*230,1284,-82),Vector3(167,86,179),STRIPE)
+		_panel(0,Vector3(s*230,1243,-82),Vector3(169,19,182),TRIM)
 		_kit.orient(Vector3(s*.185,1.252,-.319),Basis(Vector3.RIGHT,.49)*Basis(Vector3.UP,.74 if side==0 else .14))
 		_panel(1,Vector3.ZERO,Vector3(124,127,461),DARK)
 		_kit.pop()
 		_panel(2+side,Vector3(s*110,696,0),Vector3(201,470,217),CLOTH)
+		_panel(2+side,Vector3(s*202,712,0),Vector3(56,166,189),DARK)
+		_panel(2+side,Vector3(s*216,754,0),Vector3(44,58,159),CLOTH)
 		_panel(4+side,Vector3(s*110,294,0),Vector3(171,451,175),DARK)
 		_panel(4+side,Vector3(s*110,451,-79),Vector3(176,162,99),IRON)
 		_panel(6+side,Vector3(s*110,82,-46),Vector3(166,163,286),IRON)

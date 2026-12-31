@@ -1,6 +1,9 @@
 ## Monorail, restraint system, rider and final receiver.
 extends Node3D
 const K=preload("res://crossing/gondola_mesh.gd")
+const Operator=preload("res://cast/operator.gd")
+const Jacket=preload("res://cast/quiet_attachment.gd")
+const Exposure=preload("res://world/exposure.gd")
 const X:=Vector3.RIGHT
 const Y:=Vector3.UP
 const Z:=Vector3.BACK
@@ -24,19 +27,32 @@ const IRON:=Color("58656a")
 const MID:=Color("89938b")
 const COAL:=Color("101d22")
 const RUBBER:=Color("161a1c")
-const BELT:=Vector3(-.226,1.414,.114)
+# Positions measured from the original 06 platform. +Z is the boarding side.
+const BELT:=Vector3(-.16,1.26,.236)
 const ANCHOR:=Vector3(-.841,2.739,-.173)
-const SHOULDERS:=[Vector3(.069,1.396,-.221),Vector3(.069,1.396,.221)]
-const UPPER:=.338
-const LOWER:=.376
-const GRIPS:=[Vector3(.533,1.489,.069),Vector3(.433,1.581,.467)]
+const BOOTS:=Vector3(-.18,.335,.12)
+const FULCRUM:=Vector3(.562,1.432,.47)
+const GRIPS:=[Vector3(.354,1.539,-.048),Vector3(.378,1.58,.426)]
 
 var mat:ShaderMaterial
 var car:MeshInstance3D
 var drum:MeshInstance3D
 var cabin:MeshInstance3D
-var rider:Node3D
-var head:Node3D
+var rider:Operator
+var jacket:Jacket
+var into_cage:=1.
+var shared_light:=false
+var _doors:Array[MeshInstance3D]=[]
+var _lamps:Node3D
+var _strap:MeshInstance3D
+var _lever:MeshInstance3D
+var _car_light:OmniLight3D
+var _elapsed:=.0
+var _moving:=.0
+var _shock:=.0
+var _glance:=.0
+var _quiet:=false
+var _direction:=.0
 var sling:MeshInstance3D
 var lanyard:MeshInstance3D
 var carriage:Node3D
@@ -54,8 +70,7 @@ var _brake_led:MeshInstance3D
 var rear:MeshInstance3D
 var clamps:Array[MeshInstance3D]=[]
 var rollers:Array[MeshInstance3D]=[]
-var upper_arms:Array[MeshInstance3D]=[]
-var forearms:Array[MeshInstance3D]=[]
+
 
 
 static func post(index:int) -> float:
@@ -78,7 +93,7 @@ func build_step(g)->bool:
 			_monorail()
 		1:_winch()
 		2:_build_cage()
-		3:_passenger()
+		3:_passenger(g)
 		4:_docks(g.window())
 		5:
 			if _quality>0:_glints(g.room._steam)
@@ -329,11 +344,14 @@ func _build_cage() -> void:
 	k.box(Vector3(0,2.659+HEADROOM,-.19),Vector3(3.21,.091,1.709),IRON,K.STEEL)
 	for z in [1.075]:
 		var p:=Vector3(0,.312,z)
-		k.box(p+Y*.191,Vector3(3.14,.365,.066),DARK,K.INSET)
-		k.box(p+Y*.027,Vector3(3.26,.081,.071),OXIDE)
-		k.rod(p-X*1.61+Y*.949,p+X*1.61+Y*.949,.051,YELLOW,K.PAINT,8)
-		k.rod(p-X*1.61+Y*.482,p+X*1.61+Y*.482,.036,IRON,K.STEEL)
-		for i in [-1.,1.]:
+		# The centre folds away under the side rails as the hero steps aboard.
+		for i:float in [-1.,1.]:
+			var v:=p+X*1.167*i
+			k.box(v+Y*.191,Vector3(.849,.365,.066),DARK,K.INSET)
+			k.box(v+Y*.027,Vector3(.879,.081,.071),OXIDE)
+			for h:float in [.482,.949]:
+				var end:=v+Y*h
+				k.rod(end-X*.448,end+X*.448,.051 if h>.7 else .036,YELLOW if h>.7 else IRON,K.PAINT,8)
 			for j in [0.,1.]:
 				var anchor:Vector3=p+X*i*(.844+j*.418)
 				k.rod(anchor-Y*.069,anchor+Y*.93,.039,SKIN,K.STEEL)
@@ -358,8 +376,14 @@ func _build_cage() -> void:
 		k.tile(row-X*.002-Z*.017*i,Z*(.211-.033*i),Y*.011,COOL,K.BULB)
 		k.tile(row+Z*.19,Z*.07,Y*.027,AMBER if i==1 else LIME,K.BULB)
 	k.reset()
-	k.rod(Vector3(.562,1.432,.47),Vector3(.433,1.581,.467),.036,INK)
-	k.oval(Vector3(.433,1.581,.467),Vector3(.064,.077,.069),RED)
+	# External contacts are the actual ends of the controls. The wrist IK
+	# shares their coordinates and never needs to stretch a forearm.
+	k.barrel(FULCRUM,Z,.067,.118,INK,K.RUBBER,9)
+	k.barrel(FULCRUM+Z*.065,Z,.044,.021,MID,K.STEEL,8)
+	k.rod(Vector3(.68,1.422,.058),GRIPS[0]-.075*Z,.027,INK)
+	k.barrel(GRIPS[0],Z,.037,.19,INK,K.RUBBER,9)
+	k.disc(GRIPS[0]+Z*.096,Z,.042,WHITE,K.ENAMEL)
+
 	k.box(Vector3(1.229,.684,1.119),Vector3(.598,.611,.153),COAL)
 	k.box(Vector3(1.229,.776,1.203),Vector3(.408,.087,.047),LIME,K.BULB)
 	for j in 4:k.box(Vector3(1.077+j*.1,.55,1.215),Vector3(.038,.17,.035),IRON,K.STEEL)
@@ -373,6 +397,13 @@ func _build_cage() -> void:
 	if _quality>0:_cage_fittings(k)
 	cabin=k.unit(self,mat)
 	k=K.new(_quality==0)
+	var end:Vector3=GRIPS[1]-FULCRUM
+	k.rod(O,end,.031,INK)
+	k.barrel(end,Y,.044,.164,RED,K.ENAMEL,10)
+	k.disc(end+Y*.083,Y,.038,AMBER,K.BULB)
+	_lever=k.unit(cabin,mat)
+	_lever.position=FULCRUM
+	k=K.new(_quality==0)
 	k.box(Vector3(0,.463,0),Vector3(3.081,.886,.072),SKIN,K.MESH)
 	k.box(Y*.134,Vector3(3.161,.257,.113),DARK,K.STEEL)
 	k.rod(-X*1.587+Y*.949,X*1.587+Y*.949,.051,YELLOW,K.PAINT,8)
@@ -382,119 +413,151 @@ func _build_cage() -> void:
 	rear.position=Vector3(0,.311,-1.067)
 
 
-# The left hand rests against the keypad. The right glove holds the brake
-# lever. The shoulder joints and fall restraint follow the rider's torso.
-func _passenger()->void:
-	const CLOTH:=Color("34434b")
-	const ARMOR:=Color("17232c")
-	const SHAFT:=Color("495858")
-	const BOOT:=Color("151a1d")
-	const SKIN_TONE:=Color("b38971")
+# The walking and riding characters share the campaign rig, equipment and
+# hand solver. Controls and the harness are in cabin space so they move with
+# both the pendulum and the independent roll of the cage.
+func _passenger(g)->void:
+	for sign_x:float in [-1.,1.]:
+		var rail:=K.new(_quality==0)
+		rail.box(Y*.083,Vector3(.731,.142,.052),DARK,K.STEEL)
+		rail.box(Y*.137,Vector3(.726,.036,.069),YELLOW,K.STRIPE)
+		for h:float in [.482,.949]:
+			rail.rod(-X*.366+Y*h,X*.366+Y*h,.041 if h>.7 else .03,YELLOW if h>.7 else IRON,K.PAINT)
+		var latch:=-X*.321*sign_x
+		rail.box(latch+Y*.496,Vector3(.064,.91,.059),MID,K.STEEL)
+		rail.box(latch+Y*.948,Vector3(.094,.122,.095),INK)
+		rail.box(latch+Y*.975+Z*.05,Vector3(.048,.046,.019),LIME,K.BULB)
+		_doors.append(rail.unit(cabin,mat))
+	rider=Operator.new()
+	rider.name="ZhouKe"
+	cabin.add_child(rider)
+	rider.position=BOOTS
+	rider.rotation.y=-PI*.5
+	rider.setup("hero",_quality)
+	jacket=Jacket.new()
+	rider.add_child(jacket)
 	var k:=K.new(_quality==0)
-	for s in [-1.,1.]:
-		var hip:=Vector3(-.07,.915,.15*s)
-		var knee:=Vector3(.132+.123*s,.506,.194*s)
-		var ankle:=Vector3(-.018+.177*s,.156,.229*s)
-		k.box(ankle+Vector3(.059,-.083,.0),Vector3(.306,.13,.166),BOOT,K.RUBBER)
-		k.box(ankle+Vector3(.059,-.137,.0),Vector3(.311,.038,.171),INK,K.RUBBER)
-		k.beam(hip,knee,.183,.184,CLOTH,K.RUBBER)
-		k.beam(knee,ankle,.166,.164,CLOTH,K.RUBBER)
-		k.beam(ankle,ankle.lerp(knee,.37),.174,.172,BOOT,K.RUBBER)
-		k.box(knee+X*.023,Vector3(.18,.155,.164),SHAFT,K.RUBBER,Basis(Z,-.16))
-		k.box(knee+X*.1,Vector3(.058,.169,.15),ARMOR,K.RUBBER,Basis(Z,-.24))
-		k.box(hip.lerp(knee,.36)+Z*.101*s,Vector3(.143,.164,.054),SHAFT,K.RUBBER,Basis(Z,.13))
-		k.box(hip.lerp(knee,.30)+Z*.131*s,Vector3(.141,.054,.018),ARMOR,K.RUBBER,Basis(Z,.13))
-	k.box(Vector3(-.062,.973,0.),Vector3(.256,.21,.365),ARMOR,K.RUBBER,Basis(Z,-.12))
-	k.box(Vector3(.019,1.236,0.),Vector3(.28,.464,.422),CLOTH,K.RUBBER,Basis(Z,-.19))
-	k.box(Vector3(.131,1.282,0.),Vector3(.134,.354,.388),ARMOR,K.RUBBER,Basis(Z,-.19))
-	k.box(Vector3(-.048,1.008,0.),Vector3(.298,.069,.393),BOOT,K.RUBBER,Basis(Z,-.19))
-	k.box(Vector3(-.179,1.233,0.),Vector3(.152,.383,.359),INK,K.RUBBER,Basis(Z,-.19))
-	k.box(Vector3(-.259,1.213,0.),Vector3(.063,.295,.315),CLOTH,K.RUBBER,Basis(Z,-.19))
-	for i in 3:
-		k.box(Vector3(-.23,1.111+i*.057,.189),Vector3(.171,.023,.029),SHAFT)
-		k.box(Vector3(.196,1.112+i*.104,.143),Vector3(.054,.071,.093),DARK,K.RUBBER)
-	k.box(Vector3(-.241,1.491,-.142),Vector3(.019,.289,.019),COAL)
-	k.box(Vector3(-.251,1.37,.18),Vector3(.086,.148,.061),COAL)
-	k.tile(Vector3(-.25,1.404,.216),X*.054,Y*.019,LIME,K.BULB)
-	k.box(Vector3(.09,1.476,0.),Vector3(.157,.154,.173),BOOT,K.RUBBER,Basis(Z,-.13))
-	for i in 2:
-		var s:=float(2*i-1)
-		var shoulder:Vector3=SHOULDERS[i]
-		k.box(shoulder,Vector3(.16,.151,.162),SHAFT,K.RUBBER,Basis(Z,-.19))
-		k.beam(Vector3(-.134,1.218,.19*s),Vector3(-.026,1.458,.149*s),.046,.029,MID,K.RUBBER)
-		if s>0:
-			for j in [.0,.052]:
-				k.box(shoulder+Z*.087+Vector3(j-.025,.018,.0),Vector3(.022,.108,.017),PALE,K.PAINT,Basis(Z,-.58))
-	k.hoop(BELT,Z,.057,.013,MID,K.STEEL,10,4)
-	k.beam(BELT-X*.038,BELT+Vector3(.149,-.293,.089),.041,.049,OXIDE)
-	rider=k.unit(cabin,mat)
-	rider.position=Vector3(-.095,.338,.204)
-
-	# The inspection helmet faces +X and keeps a narrow visor and radio.
-	k=K.new(_quality==0)
-	k.box(Vector3(-.007,.121,0.),Vector3(.294,.27,.322),SKIN_TONE,K.RUBBER)
-	k.box(Vector3(-.013,.263,0.),Vector3(.33,.09,.36),ARMOR,K.RUBBER)
-	k.box(Vector3(-.123,.131,0.),Vector3(.104,.242,.343),BOOT,K.RUBBER)
-	k.box(Vector3(.141,.165,0.),Vector3(.035,.085,.338),INK,K.RUBBER)
-	k.box(Vector3(.149,.233,.0),Vector3(.131,.034,.351),BOOT,K.RUBBER)
-	k.box(Vector3(-.034,.300,.0),Vector3(.073,.022,.36),SHAFT,K.ENAMEL)
-	k.box(Vector3(-.071,.286,.186),Vector3(.137,.033,.022),PALE,K.ENAMEL)
-	k.box(Vector3(-.156,.163,.0),Vector3(.067,.085,.292),SHAFT,K.RUBBER)
-	k.box(Vector3(.162,.165,0.),Vector3(.02,.052,.275),Color("3c636e"),K.STEEL)
-	k.box(Vector3(.145,.104,0.),Vector3(.029,.036,.041),SKIN_TONE.darkened(.08),K.RUBBER)
-	k.box(Vector3(.143,.05,0.),Vector3(.01,.01,.055),SKIN_TONE.darkened(.39),K.RUBBER)
-	for s in [-1.,1.]:
-		k.box(Vector3(-.05,.117,.162*s),Vector3(.109,.123,.036),COAL,K.RUBBER)
-		k.box(Vector3(-.05,.12,.174*s),Vector3(.076,.079,.016),SHAFT,K.STEEL)
-	k.beam(Vector3(-.039,.094,.164),Vector3(.148,.057,.093),.016,.018,MID)
-	head=k.unit(rider,mat)
-	head.position=Vector3(.122,1.518,0.)
-
-	k=K.new(_quality==0)
-	for grip:Vector3 in GRIPS:
-		k.box(grip,Vector3(.137,.116,.114),BOOT,K.RUBBER)
-		k.box(grip+Z*.052,Vector3(.092,.059,.025),SHAFT,K.RUBBER)
-		k.box(grip+Vector3(.054,.005,.031),Vector3(.065,.084,.059),ARMOR,K.RUBBER,Basis(Z,-.31))
-	k.unit(cabin,mat)
-	k=K.new(_quality==0)
-	k.box(Y*.466,Vector3(.162,1.05,.162),CLOTH,K.RUBBER)
-	k.box(Y*.17,Vector3(.168,.293,.168),SHAFT,K.RUBBER)
-	k.box(Y*.91,Vector3(.152,.22,.154),ARMOR,K.RUBBER)
-	upper_arms.append(k.unit(cabin,mat))
-	upper_arms.append(K.duplicate_part(upper_arms[0],cabin,O))
-	k=K.new(_quality==0)
-	k.box(Y*.408,Vector3(.148,.891,.15),CLOTH,K.RUBBER)
-	k.box(Y*.727,Vector3(.156,.139,.155),SHAFT,K.RUBBER)
-	k.box(Y*.865,Vector3(.135,.169,.134),INK,K.RUBBER)
-	forearms.append(k.unit(cabin,mat))
-	forearms.append(K.duplicate_part(forearms[0],cabin,O))
-	k=K.new(_quality==0)
 	var prev:=O
 	for i in range(1,8):
 		var t:=i/7.
-		var pt:=Vector3(.177*sin(t*PI),t,.047*sin(t*TAU))
+		var pt:=Vector3(-.048*sin(t*PI),t,.119*sin(t*PI))
 		k.rod(prev,pt,.017,YELLOW if i>2 else OXIDE,K.RUBBER,6)
 		prev=pt
 	lanyard=k.unit(cabin,mat)
+	k=K.new(_quality==0)
+	k.box(Y*.5,Vector3(.036,1.,.014),COAL,K.RUBBER)
+	k.box(Y*.37,Vector3(.043,.073,.021),MID,K.STEEL)
+	_strap=k.unit(cabin,mat)
+	# Practice starts on the car. In story mode the walk already owns the
+	# two directionals. Keep the caged work light local to the passenger.
+	_lamps=Node3D.new()
+	add_child(_lamps)
+	Exposure.side_light(_lamps,"PumpKey",1,Exposure.approach(13),Color("eedeca"),.96)
+	Exposure.side_light(_lamps,"PumpFill",1,Vector3(1.,.19,.69),Color("e7e6df"),.52)
+	if is_instance_valid(g.camera) and not g.camera.environment:
+		var env:=Environment.new()
+		env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color=Exposure.WALK_COLOR
+		env.ambient_light_energy=Exposure.WALK_ENERGY
+		Exposure.air(env,Color("777573"),false,.0055)
+		env.background_mode=Environment.BG_COLOR
+		env.background_color=Color("26272d")
+		g.camera.environment=env
+	_car_light=OmniLight3D.new()
+	cabin.add_child(_car_light)
+	_car_light.light_cull_mask=1
+	_car_light.light_color=Color("ffecd0")
+	_car_light.light_energy=.61
+	_car_light.light_specular=.32
+	_car_light.omni_range=2.65
+	_car_light.position=Vector3(.51,2.48,.697)
+	_car_light.shadow_enabled=false
 
-func _grip(i:int)->void:
-	# Solve from the moving shoulder to the fixed controls, preserving the
-	# measured upper arm and forearm lengths even under a hard brake.
-	var shoulder:Vector3=rider.transform*SHOULDERS[i]
-	var hand:Vector3=GRIPS[i]
-	var reach:=hand-shoulder
-	var distance:=reach.length()
-	var along:=reach/distance
-	var pole:=Vector3(-.274,-1.,-.43 if i==0 else .43)
-	var outward:=(pole-along*pole.dot(along)).normalized()
-	var run:=.5*(distance+(UPPER*UPPER-LOWER*LOWER)/distance)
-	var elbow:=shoulder+along*run+outward*sqrt(maxf(.0,UPPER*UPPER-run*run))
-	_span(upper_arms[i],shoulder,elbow)
-	_span(forearms[i],elbow,hand)
+
+## Called by the incoming path. Zero leaves an empty cage so the approach
+## actor can enter. It is also safe to call after a quality change or seek.
+func boarding(amount:float,hand:String="rifle")->void:
+	shared_light=true
+	_lamps.visible=false
+	into_cage=clampf(amount,.0,1.)
+	mat.set_shader_parameter("occupied",smoothstep(.0,.13,into_cage))
+	equip(hand)
+
+
+func equip(hand:String)->void:
+	if rider.loadout!=hand:rider.weapon(hand)
+	_passenger_pose()
+
+
+func gate(shut:float)->void:
+	for i in 2:
+		_doors[i].position=Vector3((1.12-.752*shut)*(2.*i-1.),.312,1.002)
+		_doors[i].visible=shut>.001
+
+
+func control(i:int)->Vector3:
+	return GRIPS[0] if i==0 else _lever.transform*(GRIPS[1]-FULCRUM)
+
+
+func _passenger_pose()->void:
+	_lever.rotation.z=-.20*_direction
+	var aboard:=into_cage>.0
+	gate(smoothstep(.23,.94,into_cage))
+	rider.visible=aboard
+	lanyard.visible=into_cage>.51
+	_strap.visible=into_cage>.44 and rider.loadout!="knife"
+	if not aboard:return
+	var ready:=smoothstep(.0,.92,into_cage)
+	var nod:=.0 if _quiet else .049*cos(.91*_elapsed)
+	rider.head_turn=Vector3(-.213+nod+.357*_glance-.092*_shock,.563*_glance-.087+_direction*.08,.059*_moving)*ready
+	rider.chest_turn=Vector3(-.131-.151*_shock-.048*_moving,.174+.111*_glance,.023*_direction)*ready
+	rider.chain_pull=.79*_shock
+	rider.mood="stern" if _shock>.15 else "alert"
+	rider.flash=.097*_shock
+	rider.blink=clampf(_shock*2.,.0,1.) if _shock>.46 else .0
+	rider.locomotion(Vector2.ZERO,.0,.0,cabin.global_position)
+	var phase:=.0 if _quiet else fposmod(_elapsed*.333,1.)
+	# The left hand releases the rifle first. The right hand eases it down to
+	# its short sling before moving up to the lever, without moving the muzzle
+	# through the visual centre of the control screen.
+	var orientation:=rider.basis
+	if into_cage<1.:
+		rider.release_grip(true)
+		rider.release_grip(false)
+		rider.pose("carry",phase)
+	var holstered:=Transform3D(Basis.from_euler(Vector3(-1.65,-.24,-.18)),Vector3(.331,1.058,.066))
+	if rider.loadout=="knife":
+		holstered=Transform3D(Basis(X,PI),Vector3(.222,.987,.046))
+	for i in 2:
+		var align:=orientation if i==0 else _lever.basis*orientation
+		var grip:=Transform3D(align*Basis.from_euler(Vector3(-.12,.0,1.23 if i==0 else .06)),control(i))
+		var reach:=1.
+		if into_cage<1.:
+			var carry:Transform3D=rider.transform*rider.bones["hand_l" if i==0 else "hand_r"]
+			if i==1:
+				carry=carry.interpolate_with(rider.transform*holstered,smoothstep(.0,.59,into_cage))
+			reach=smoothstep(.08,.75,into_cage) if i==0 else smoothstep(.47,.97,into_cage)
+			grip=carry.interpolate_with(grip,reach)
+			grip.origin.z+=(.075*i-.023)*sin(PI*reach)
+		var pole:=Vector3(-.35,-1.,-.49 if i==0 else .49)
+		rider.grip(i==0,cabin.global_transform*grip,.92-.44*sin(PI*reach),cabin.global_basis*pole)
+	rider.pose("carry",phase)
+	# The campaign mesh is skinned to the right wrist. Apply the inverse of
+	# that published bone before posing just the equipment on its sling.
+	var weapon:Transform3D=rider.bones.weapon
+	var carried:=weapon.interpolate_with(holstered,smoothstep(.23,.56,into_cage))
+	rider._gun.transform=carried*weapon.affine_inverse()
+	jacket.present(rider,true,_quality)
+	if jacket._jacket:jacket._jacket.transform=rider._gun.transform
+	var top:Vector3=rider.transform*(rider.bones.chest*Vector3(.158,.122,-.168))
+	var gun_root:Vector3=rider.transform*(carried*Vector3(.0,.03,.058))
+	_span(_strap,gun_root,top)
+	_span(lanyard,rider.transform*BELT,ANCHOR)
+
 
 func _span(mesh:MeshInstance3D,a:Vector3,b:Vector3)->void:
 	var axis:=b-a
-	var u:=axis.cross(Z).normalized()
+	var u:=axis.cross(Y if absf(axis.normalized().z)>.98 else Z).normalized()
 	mesh.transform=Transform3D(Basis(u,axis,u.cross(axis.normalized())),a)
 
 func _docks(window:float) -> void:
@@ -665,14 +728,24 @@ func animate(g) -> void:
 	drum.rotation.x=g.lift/.306
 	for wheel in rollers:wheel.rotation.z=-x/.294
 	_brake_led.visible=g.brake
-	head.rotation.z=clampf(-.19-.43*pitch+(0. if g.reduced else .061*cos(.91*g.clock)),-.37,.083)
-	var glance:=0.
+	_elapsed=g.clock
+	_quiet=g.reduced
+	_moving=.0 if g.reduced else clampf(g.swing*4.,-1.,1.)
+	_direction=.0 if g.reduced else clampf(g._travel/7.,-1.,1.)
+	_shock=(1.-smoothstep(.0,.42,g.clock-g.hit_at))*(.35 if g.reduced else 1.)
+	_glance=.0
 	if g.volley>=0:
-		glance=smoothstep(.0,.29,g.clock-g.SIGHTS[g.volley])*(1.-smoothstep(-.14,.36,g.clock-g.impact(g.volley)))
-	head.rotation.y=.061 if g.reduced else .122*sin(.72*g.clock)+.51*glance
-	rider.rotation.z=-pitch*.16
-	_span(lanyard,rider.transform*BELT,ANCHOR)
-	for i in 2:_grip(i)
+		_glance=smoothstep(.0,.29,g.clock-g.SIGHTS[g.volley])*(1.-smoothstep(-.14,.36,g.clock-g.impact(g.volley)))
+	# A short warm reflection as a round passes the rider. Reuse the
+	# work lamp, with a steady exposure in reduced-motion mode.
+	var flare:=.0
+	if not _quiet and g.volley>=0:
+		var near:float=g.clock-g.impact(g.volley)
+		flare=smoothstep(-.32,.0,near)*(1.-smoothstep(.0,.21,near))
+		flare*=1. if _shock>.0 else .29
+	_car_light.light_color=Color("ffecd0").lerp(Color("ff8f4e"),flare)
+	_car_light.light_energy=.61+.94*flare
+	_passenger_pose()
 	for i in 4:
 		var sx:=1. if i%2 else -1.
 		var sz:=1. if i>=2 else -1.

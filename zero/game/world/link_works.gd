@@ -36,6 +36,7 @@ var _id:=0
 var _alarm:=false
 var _span:=2.
 var _stop:=Vector3.ZERO
+var joined:=false
 
 # On low power spend segments on the silhouettes of large fans and
 # pressure seals. The much smaller fittings retain their end caps.
@@ -182,7 +183,7 @@ func _doorframe(at:Vector3,normal:Vector3,w:float,tone:Color,code:String,closed:
 	# split doors while the next interior is being unloaded and loaded.
 	if terminal:
 		_box(-Y*.143-Z*1.274,Vector3(2.71,.282,2.98),GRAPHITE)
-		_box(Y*1.52-Z*2.594,Vector3(3.01,3.212,.294),INK)
+		if not joined:_box(Y*1.52-Z*2.594,Vector3(3.01,3.212,.294),INK)
 		for side:float in PAIR:
 			_box(X*side*1.307+Y*1.52-Z*1.34,Vector3(.128,3.135,2.327),VENT)
 			_box(X*side*1.225+Y*1.52-Z*1.074,Vector3(.043,2.794,.087),FROST,.38,.617)
@@ -570,6 +571,7 @@ func _bridge()->void:
 			_box(pole+Y*11.341,Vector3(.577,.472,.751),GRAPHITE)
 			_box(pole+Y*11.108,Vector3(.525,.036,.694),LIGHT,.47,.89)
 			_glow(pole+Y*11.052,LIGHT,.87)
+	if joined:return
 	_gantry(Vector3(.0,1.33,-31.7),10.12,RAIL)
 	_gantry(Vector3(9.51,-2.63,-39.1),7.24,OCEAN)
 	_port_skyline()
@@ -1139,7 +1141,7 @@ func _sluice(path:Array[Vector3])->void:
 		for j in 13:_box(post-side*.214+Y*1.776+Z*.151*(j-6.),Vector3(.026,.731,.085),INK)
 		_box(post-side*.181+Y*2.746,Vector3(.057,.075,2.671),GLOW_WARM,.33,.91)
 	_box(Vector3(.0,high+4.13,-14.52),Vector3(4.36,.475,4.28),roof)
-	_box(_stop+Y*.831-Z*1.442,Vector3(15.5,10.86,1.48),Color("5d5953"))
+	if not joined:_box(_stop+Y*.831-Z*1.442,Vector3(15.5,10.86,1.48),Color("5d5953"))
 	_arrow(Z*(-2.47)+Y*.025,-Z,.842,LETTER)
 	_arrow(Z*(-11.55)+Y*(high+.025),-Z,.842,LETTER)
 	_glow(Vector3(.0,3.785,-6.452),GLOW_WARM,.71)

@@ -139,6 +139,16 @@ func _powerhead(p:Vector3)->void:
 
 func _motor(p:Vector3,sign_x:float)->void:
 	_powerhead(p)
+	if _quality>0:
+		# Flush top inlet and steel latches, readable over the stern wake.
+		var cap:=p+Vector3(.0,.473,-.066)
+		_chamfer(cap,Vector3(.281,.024,.273),.032,.008,CARBON,.24)
+		for i in 4:
+			_box(cap+Y*.015+Z*(i-1.5)*.052,Vector3(.235,.016,.026),SLATE,.64)
+		for side:float in [-1.,1.]:
+			var latch:=p+Vector3(.193*side,.303,.389)
+			_box(latch,Vector3(.048,.081,.017),BLACK,.51)
+			_box(latch+Y*.012+Z*.012,Vector3(.035,.039,.016),ZINC,.79)
 	var vent:=p+Vector3(.0,.228,.408)
 	_box(vent,Vector3(.389,.121,.037),BLACK,.27)
 	for i in 3:
@@ -245,6 +255,22 @@ func _stowage()->void:
 	_box(radio+Y*.021+Z*.098,Vector3(.131,.021,.014),GREEN,.46,.72)
 	_cyl(radio+X*.09,radio+Vector3(.09,.26,-.033),.013,RUBBER,6)
 
+func _rescue_ring()->void:
+	# The throwable buoy clips to two posts ahead of the motor wells.
+	var p:=Vector3(.0,1.039,1.841)
+	var normal:=(Z+Y*.312).normalized()
+	var up:=normal.cross(X)
+	_rim(p,normal,.201,.055,RED,24,true)
+	_rim(p,normal,.273,.011,ASH,24)
+	for j:float in [-1.,1.]:
+		var base:=Vector3(.147*j,.774,1.949)
+		var clip:=p+X*.147*j+up*.137
+		_cyl(base,clip-normal*.057,.019,METAL,6)
+		_cyl(clip-normal*.057,clip+normal*.067,.022,CARBON,6)
+		_cyl(clip+normal*.067,clip+normal*.083,.032,STEEL,6)
+		for axis:Vector3 in [X,up]:
+			_cyl(p+axis*.238*j,p+axis*.281*j,.014,CREAM,5)
+
 func hull()->ArrayMesh:
 	_box(Vector3(.0,.305,.214),Vector3(2.05,.127,3.861),SLATE,.73)
 	for i in range(-5,6):
@@ -277,7 +303,9 @@ func hull()->ArrayMesh:
 	_chamfer(Vector3(.0,.514,1.472),Vector3(.81,.248,.542),.054,.033,INK,.38)
 	_chamfer(Vector3(.0,.664,1.472),Vector3(.82,.095,.559),.051,.027,MARINE,.42)
 	for i in 3:_box(Vector3(.0,.722,1.478+.082*(i-1)),Vector3(.527,.017,.031),RUBBER,.21)
-	if _quality>0:_stowage()
+	if _quality>0:
+		_stowage()
+		_rescue_ring()
 	for j in [-1.,1.]:
 		_collar(j)
 		_motor(Vector3(.453*j,.573,2.353),j)
@@ -313,6 +341,11 @@ func hull()->ArrayMesh:
 		_box(top+Y*.088,Vector3(.209,.035,.211),CARBON,.36)
 		_box(top+Z*.102,Vector3(.141,.078,.035),FIRE,.62,1.)
 		_box(top+Z*.122,Vector3(.104,.027,.008),Color("ffbea1"),.62,.98)
+		if _quality>0:
+			for side:float in [-1.,1.]:
+				var eye:=top+X*.085*side+Z*.112
+				_cyl(eye-Y*.084,eye+Y*.09,.011,STEEL,5)
+				_cyl(eye+Y*.09,eye+Y*.098-Z*.203,.009,SLATE,5)
 		if j<0.:
 			_cyl(top,top+Vector3(.0,1.329,.113),.016,CARBON,5,.008,.4)
 			_cyl(top,top+Vector3.UP*.287,.031,CARBON,5,.021,.4)

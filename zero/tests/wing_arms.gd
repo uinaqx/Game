@@ -162,9 +162,9 @@ func accuracy()->void:
 			for pellet in hit.pellets:
 				check(pellet.origin.is_finite() and pellet.point.is_finite() and pellet.weapon==hand,"pellet surface")
 				sum+=pellet.damage
-			check(is_equal_approx(sum,hit.damage) and hit.damage>gun.damage*6.,"separate contacts")
+			check(is_equal_approx(sum,hit.damage) and hit.damage>gun.damage*12.,"separate contacts")
 		else:
-			var amount:float=gun.damage*1.09*Arsenal.falloff(hand,hit.origin.distance_to(hit.point))
+			var amount:float=gun.damage*2.*1.09*Arsenal.falloff(hand,hit.origin.distance_to(hit.point))
 			check(absf(amount-hit.damage)<.005,"weapon falloff "+hand)
 		drive(s,{"move":Vector2.LEFT,"aim":true},85)
 		check(absf(a.vel.length()-5.52*gun.ads)<.002,"aim walk "+hand)
@@ -181,12 +181,12 @@ func accuracy()->void:
 	f.hp=900.
 	var head:Transform3D=Targets.new().pose(f).head
 	drive(s,aim(head*Vector3(0.,.105,-.036)))
-	check(s.stats.partner_headshots==1 and absf(s.ally.last_shot.damage-106.*1.09*2.25)<.01,"sniper headshot")
+	check(s.stats.partner_headshots==1 and absf(s.ally.last_shot.damage-212.*1.09*2.25)<.01,"sniper headshot")
 	s=two()
 	equip(s,"sniper")
 	f=place(s,"warden",35.)
 	drive(s,aim(Targets.new().pose(f).sternum))
-	check(s.ally.last_shot.armor and absf(s.ally.last_shot.damage-106.*1.09*.42)<.01,"sniper plate penetration")
+	check(s.ally.last_shot.armor and absf(s.ally.last_shot.damage-212.*1.09*.42)<.01,"sniper plate penetration")
 	s=two()
 	equip(s,"shotgun")
 	f=place(s,"shield",3.2)

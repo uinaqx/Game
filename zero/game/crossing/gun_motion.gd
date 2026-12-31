@@ -37,10 +37,12 @@ func grips() -> ArrayMesh:
 func brass() -> ArrayMesh:
 	# Spin around the centre of mass. Leave a dark open mouth and a rim
 	# bright enough to read at the edge of the operator's peripheral vision.
-	_cyl(-Z*.069,Z*.055,.024,Color("b88437"),9,.026,.88)
+	_cyl(-Z*.069,Z*.055,.024,Color("b88437"),9,.026,1.1)
 	_cyl(Z*.055,Z*.065,.021,Color("684222"),9,-1.,.68)
-	_cyl(Z*.065,Z*.077,.027,Color("e3bd67"),9,-1.,.84)
-	_cyl(Z*.077,Z*.078,.009,Color("84542d"),7)
+	_cyl(Z*.065,Z*.077,.027,Color("e3bd67"),9,-1.,1.1)
+	_cyl(Z*.077,Z*.078,.012,Color("744220"),7)
+	_cyl(Z*.078,Z*.079,.009,ZINC,7,-1.,.62)
+	_cyl(Z*.079,Z*.08,.004,Color("443027"),6)
 	_cyl(-Z*.069,-Z*.082,.024,Color("deaf58"),9,.019,.81)
 	_cyl(-Z*.082,-Z*.083,.016,BLACK,9)
 	return _out()

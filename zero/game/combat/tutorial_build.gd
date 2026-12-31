@@ -104,19 +104,13 @@ func _lanes()->void:
 	for x in [-6.35,6.35]:
 		k.face(Vector3(x,.006,-15.58),X*.069,-Z*47.5,"a2a195",F.PAINT)
 		k.face(Vector3(x*.967,.005,-15.58),X*.234,-Z*47.5,DARK,F.GRILLE)
-	for j in 9:
-		var z:=3.91-j*1.5
-		k.face(Vector3(0.,.008,z),X*.105,-Z*1.41,PEARL,F.PAINT)
-		for x in [-1.31,1.31]:
-			k.face(Vector3(x,.009,z),X*.062,-Z*.137,PEARL,F.PAINT)
-	for z in [.0,-4.]:
-		for sign_x in [-1.,1.]:
-			var p:=Vector3(sign_x*1.29,.009,z)
-			k.box(p,Vector3(.53,.018,.208),DARK,F.RUBBER)
-			k.face(p+Y*.011,X*.432,-Z*.096,"848779")
-	k.face(Vector3(0.,.004,-6.34),X*3.18,-Z*4.59,"303638",F.RUBBER)
+	# Wide, neutral rubber mat. No mandatory white stripe or dodge lane.
+	k.face(Vector3(0.,.004,-6.34),X*5.53,-Z*4.59,"343b3c",F.RUBBER)
 	for sign_x in [-1.,1.]:
-		k.face(Vector3(1.59*sign_x,.012,-6.34),X*.079,-Z*4.59,WINE,F.PAINT)
+		for end in [-8.52,-4.16]:
+			var mark:=Vector3(2.57*sign_x,.011,end)
+			k.face(mark,X*.31,-Z*.057,BOARD,F.PAINT)
+			k.face(mark+X*.129*sign_x+Z*(.17 if end< -6. else -.17),X*.052,-Z*.33,BOARD,F.PAINT)
 		var x:float=3.49*sign_x
 		k.face(Vector3(x,.007,-16.53),X*.052,-Z*16.89,BOARD,F.PAINT)
 		k.face(Vector3(x,.009,-8.48),X*1.26,-Z*.11,PEARL,F.PAINT)

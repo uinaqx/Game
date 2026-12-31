@@ -10,13 +10,13 @@ varying vec2 local;
 void vertex(){
 	local=vec2(VERTEX.x+VERTEX.z*.67,VERTEX.y*.61+VERTEX.z*.067);
 	int part=int(COLOR.a*255.+.5);
-	if(part>=10){
-		float swing=INSTANCE_CUSTOM.x*(part==10?1.:-1.);
-		VERTEX.z+=swing*(.88-VERTEX.y);
-		VERTEX.y*=1.-INSTANCE_CUSTOM.y;
-		VERTEX.y+=max(.0,swing)*.39;
-	}else if(part!=3){
-		VERTEX.y-=INSTANCE_CUSTOM.y;
+	if(part==10){
+		// Gun slide in trunnion space. The cradle and caisson stay rigid.
+		float c=cos(INSTANCE_CUSTOM.y);
+		float s=sin(INSTANCE_CUSTOM.y);
+		mat2 pitch=mat2(vec2(c,s),vec2(-s,c));
+		VERTEX.yz=pitch*(VERTEX.yz+vec2(-2.58,INSTANCE_CUSTOM.x))+vec2(2.58,0.);
+		NORMAL.yz=pitch*NORMAL.yz;
 	}
 	vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec3 n=MODEL_NORMAL_MATRIX*NORMAL;
@@ -30,7 +30,7 @@ void vertex(){
 	vec3 base=COLOR.rgb*(vec3(.404,.441,.481)+n.y*.17+sunlit*key*.76);
 	base+=key*shine*.41+haze*edge*.132;
 	if(part==3)base=COLOR.rgb*1.32;
-	if(part==4)base=INSTANCE_CUSTOM.z<.5?vec3(.26,.58,.61):vec3(.86,.57,.31);
+	if(part==4)base=INSTANCE_CUSTOM.z<.5?vec3(.37,.57,.49):vec3(.71,.37,.25);
 	if(p.y<-.78)base*=.77;
 	paint=mix(base,haze,1.-exp(-fog*max(.0,d-4.)*.96));
 }

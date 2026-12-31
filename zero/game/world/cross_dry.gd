@@ -33,8 +33,9 @@ func build(link:int,tier:int,alerted:bool,path:Array[Vector3],w:float)->void:
 	_customs()
 	_drydock()
 	_freighter()
-	_apron()
-	_skyline()
+	if not joined:
+		_apron()
+		_skyline()
 
 # Decals, inset faces and open shafts share a double-sided material.
 func _panel(p:Vector3,u:Vector3,v:Vector3,col:Color,polish:float=.23,lamp:float=.0)->void:

@@ -67,9 +67,9 @@ func gates()->void:
 			drive(sim,"reverse")
 			expect(sim.player.hand==second,"reverse cycle wraps")
 			drive(sim,"switch")
-			expect(sim.player.hand=="knife","switch rotates campaign slots")
-			sim.press("cycle");drive(sim,"cycle")
-			expect(sim.player.hand==first,"two detents")
+			expect(sim.player.hand=="pistol","wheel skips the knife")
+			sim.press("wheel_next");drive(sim,"wheel_next")
+			expect(sim.player.hand==second,"two wheel detents")
 	expect(count==20,"all ordered pairs")
 	sim.setup(6,1,{},MAP)
 	expect(sim.loadout.is_empty(),"simulation reuse")
@@ -193,9 +193,11 @@ func partner()->void:
 	sim._join("sentry",Vector3.FORWARD*1.7,0,-1)
 	var target:Dictionary=sim.foes[0]
 	target.armor=.0
+	# Keep a live threat for the AI to draw against after both P2 hits.
+	target.hp=300.;target.max_hp=300.
 	var hp:float=target.hp
 	pad(sim,{"attack":true},14)
-	expect(sim.ally.action=="slash" and target.hp<hp and sim.stats.partner_shots==1,"P2 blade hits once")
+	expect(sim.ally.action=="slash" and is_equal_approx(hp-target.hp,56.) and sim.stats.partner_shots==1,"P2 blade hits once")
 	pad(sim,{"cycle":true},17)
 	pad(sim,{"attack":true})
 	expect(sim.ally.hand=="pistol" and sim.ally.last_shot.suppressed and sim.ally.ammo==11,"P2 suppressed")

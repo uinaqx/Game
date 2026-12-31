@@ -168,7 +168,11 @@ func _draw()->void:
 	if g.transfer.active and (g.transfer.crossing or g.transfer.board!=null or (g.transfer.phase<5 and g.transfer.age>=.14)):
 		g.transfer.paint(self)
 		return
+	if g.mode=="passage" and g.get("_boarder")!=null and g._boarder.boarding:return
 	match g.mode:
+		"comic_read":
+			g.pages20.paint(self)
+			return
 		"menu":_menu()
 		"locker":g.locker.paint(self)
 		"work":_job()

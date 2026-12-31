@@ -42,6 +42,8 @@ static func sight(f:Dictionary,target:Vector3)->void:
 ## A field rifleman commits to one target for the entire order. Never
 ## replace sim.player, even temporarily: a parry or an impact can re-enter.
 static func target(sim,f:Dictionary)->Dictionary:
+	var slot:int=f.get("aim_section",-1)
+	if slot>=0:return sim.battle.platoon.troops[slot]
 	return sim.ally if f.get("aim_ally",false) else sim.player
 
 static func visible(sim,f:Dictionary)->bool:
@@ -155,8 +157,8 @@ static func aim(sim,f:Dictionary)->bool:
 	var rocket:bool=f.pattern=="rocket"
 	f.radius=2.24 if rocket else 2.52 if f.boss else 2.15
 	f.danger=44. if rocket else 24. if f.boss else 19.
-	f.shoot_dir=f.pos.direction_to(sim.player.pos)
-	f.aim=sim.player.pos
+	f.aim=target(sim,f).pos
+	f.shoot_dir=f.pos.direction_to(f.aim)
 	f.yaw=atan2(-f.shoot_dir.x,-f.shoot_dir.z)
 	if rocket:sight(f,f.aim+Vector3.UP*.68)
 	var first:=_path(sim,f,f.aim)

@@ -32,6 +32,21 @@ func build(link:int,tier:int,alerted:bool,path:Array[Vector3],w:float)->void:
 	_walks()
 	_lights_panel()
 	_bank()
+	if joined:
+		# The operative boards the actual simulation cabin. No second
+		# railway or false receiver behind the entrance platform.
+		_doorframe(Z*4.47,-Z,_span+.51,CAST,"",true)
+		for side:float in PAIR:
+			_box(Vector3(side*9.6,1.8,-7.5),Vector3(.66,18.,24.),CAST)
+			for i in 6:
+				var post:=Vector3(side*9.21,1.8,2.9-i*3.9)
+				_box(post,Vector3(.414,18.,.31),LOW_BEAM)
+				_box(post-X*side*.247,Vector3(.125,3.177,.115),FROST,.46,.73)
+		_box(Vector3(.0,1.8,5.1),Vector3(21.,18.,.74),WASH)
+		_box(Vector3(.0,-6.,-7.),Vector3(21.,.6,24.),SLATE,WATER)
+		_box(Vector3(.0,9.,-7.),Vector3(21.,.53,24.),CAST)
+		_box(_stop-Z*.127-Y*.097,Vector3(2.37,.19,.37),CAST,PIER_STEEL)
+		return
 	_railway()
 	_cage()
 	_house()

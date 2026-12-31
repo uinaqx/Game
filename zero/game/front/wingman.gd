@@ -182,19 +182,7 @@ func sample(a:Dictionary,dt:float)->Dictionary:
 	a.dodge_cd=maxf(.0,a.dodge_cd-dt)
 	a.hit_confirm=maxf(.0,a.hit_confirm-dt)
 	a.recoil=move_toward(a.recoil,.0,9.*dt)
-	# Keep a partially cycled manual action on the actual gun. Drawing,
-	# rolling, or taking a lever cannot advance a bolt with no hand on it.
 	a.switch_time=maxf(.0,a.switch_time-dt)
-	var manual:bool=a.hand in ["sniper","shotgun"] and _trigger>.0
-	var busy:bool=a.switch_time>.0 or _roll>.0 or _held.get("dodge",false) and a.dodge_cd<=.0 or _turns!=0 or _pending!=0
-	if not manual or not busy:
-		if manual and not is_finite(a.shot_age):
-			a.shot_age=maxf(.0,Arsenal.GUNS[a.hand].pose-_trigger)
-		a.shot_age+=dt
-		_trigger=maxf(-dt,_trigger-dt)
-	if a.hand!="knife" and a.shot_age>.105:
-		_bloom=move_toward(_bloom,.0,Arsenal.GUNS[a.hand].settle*dt)
-		if _bloom==.0:_burst=0
 	var frame:=_held.duplicate()
 	frame.turns=_turns
 	_turns=0
@@ -215,6 +203,20 @@ func sample(a:Dictionary,dt:float)->Dictionary:
 	frame.look_yaw=_heading
 	frame.look_pitch=clampf(pitch,-1.32,1.32) if is_finite(pitch) else .0
 	return frame
+
+# Sample the pad even while operating a switch, but advance a manual
+# action only on ticks when both hands are available to work the gun.
+func _chamber(a:Dictionary,dt:float,frame:Dictionary)->void:
+	var manual:bool=a.hand in ["sniper","shotgun"] and _trigger>.0
+	var busy:bool=a.switch_time>.0 or _roll>.0 or (frame.dodge and a.dodge_cd<=.0) or _pending!=0
+	if not manual or not busy:
+		if manual and not is_finite(a.shot_age):
+			a.shot_age=maxf(.0,Arsenal.GUNS[a.hand].pose-_trigger)
+		a.shot_age+=dt
+		_trigger=maxf(-dt,_trigger-dt)
+	if a.hand!="knife" and a.shot_age>.105:
+		_bloom=move_toward(_bloom,.0,Arsenal.GUNS[a.hand].settle*dt)
+		if _bloom==.0:_burst=0
 
 func _roll_start(sim,move:Vector3,yaw:float)->void:
 	var a:Dictionary=sim.ally
@@ -355,7 +357,7 @@ func _shoot(sim,fire:Support)->void:
 				hit.armor=true
 				continue
 			var scale:=Arsenal.falloff(a.hand,hit.origin.distance_to(hit.point))
-			fire.resolve(sim,hit,gun.damage*scale*(1.09 if a.aiming else 1.),gun.plate*scale,i==0)
+			fire.resolve_partner(sim,hit,gun.damage*scale*(1.09 if a.aiming else 1.),gun.plate*scale,i==0)
 		elif i==0 and hit.zone!="miss":
 			sim.fx.emit("metal",hit.point,hit.origin,Color("e4b575"))
 	# One shell spends one cartridge, advances one sequence, recoils once
@@ -406,7 +408,7 @@ func _knife(sim,dt:float,frame:Dictionary,move:Vector3,fire:Support)->void:
 		if not sim.space.can_cut(a.pos,foe.pos):continue
 		var shield:bool=foe.kind=="shield" and foe.armor>.0 and sim.forward(foe).dot(d.normalized())<.08
 		var hit:={"target":i,"origin":origin,"point":foe.pos+UP*1.2,"weapon":"knife","zone":"shield" if shield else "body"}
-		fire.resolve(sim,hit,28.,18.)
+		fire.resolve_partner(sim,hit,28.,18.)
 		sim.cue.emit("metal" if hit.get("armor",false) else "hit",.7,1.)
 
 func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
@@ -417,6 +419,7 @@ func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
 	var mount:float=frame.get("mount",1.)
 	a.mount=clampf(mount,-1.,1.) if is_finite(mount) else 1.
 	_pending+=frame.turns
+	_chamber(a,dt,frame)
 	if frame.dodge and a.dodge_cd<=.0 and _roll<=.0:_roll_start(sim,move,frame.look_yaw)
 	if _roll>.0:
 		_roll=maxf(.0,_roll-dt)
@@ -443,14 +446,19 @@ func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
 	var ready:bool=a.reload<=.0 and a.switch_time<=.0
 	a.aiming=frame.get("aim",false) and ready
 	var pull:bool=frame.get("attack",false) and ready and a.ammo>0
-	var speed:=6.9 if frame.get("run",false) and not a.aiming else 5.52
+	var run:bool=frame.get("run",false) and not a.aiming
+	var speed:=6.9 if run else 5.52
 	speed*=gun.ads if a.aiming else gun.walk
 	if a.reload>.0:speed*=.78
 	elif a.shot_age<gun.pose:speed*=.7
 	_move(sim,a.vel.move_toward(move*speed,dt*56.),dt)
 	_sights(sim,frame)
 	if pull and _trigger<=.00001:_shoot(sim,fire)
-	var raised:bool=pull or a.aiming or a.shot_age<.42
+	# Sprint carries the weapon across the chest. A tap beats the carry
+	# transition immediately. Do not cut short a bolt or pump animation.
+	var sprint:bool=run and ready and not pull and a.shot_age>=maxf(.18,gun.pose) \
+		and move.length_squared()>.04 and a.vel.length_squared()>1.44
+	var raised:bool=not sprint and (pull or a.aiming or a.shot_age<.42)
 	a.yaw=rotate_toward(a.yaw,_gun.yaw if raised else frame.look_yaw,dt*18.)
 	a.pitch=move_toward(a.pitch,_gun.pitch if raised else .0,dt*7.5)
 	if a.reload>.0:
@@ -459,6 +467,9 @@ func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
 	elif a.shot_age<gun.pose and a.switch_time<=.0:
 		a.action="shoot"
 		a.phase=a.shot_age/gun.pose
+	elif sprint:
+		a.action="sprint"
+		a.phase=a.walk
 	elif raised:
 		a.action="aim"
 		a.phase=.7

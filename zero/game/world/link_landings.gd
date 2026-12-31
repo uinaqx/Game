@@ -14,7 +14,8 @@ func build(link:int,tier:int,alerted:bool,path:Array[Vector3],w:float)->void:
 	super.build(link,tier,alerted,path,w)
 	match link:
 		0:_sorting_line()
-		1:_customs_apron()
+		1:
+			if not joined:_customs_apron()
 		2:_winches(path)
 		3:_fire_escape(path)
 		4:_fire_mains()
@@ -318,7 +319,7 @@ func _fire_escape(path:Array[Vector3])->void:
 		_plant_tank(tower+Y*(top+3.958),3.585+j*.674,1.689,TIN if j%2 else KELP)
 	_gantry(Vector3(27.34,-3.176,-19.471),9.443,RAIL)
 	_port_skyline()
-	_north_gallery()
+	if not joined:_north_gallery()
 
 func _north_gallery()->void:
 	var p:=_stop

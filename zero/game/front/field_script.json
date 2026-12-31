@@ -11,7 +11,7 @@
     "rest2":["f14_rest2_01"]
   },
   "15":{
-    "opening":["f15_opening_01","f15_opening_02","f15_opening_03"],
+    "opening":["bridge_warning","f15_opening_01","f15_opening_02","f15_opening_03"],
     "help":["f15_help_01"],
     "prep1":["f15_prep_01"],
     "first":["f15_first_01","f15_first_02","f15_first_03","f15_first_04"],

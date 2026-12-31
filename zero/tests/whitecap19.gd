@@ -36,7 +36,10 @@ func walk(p:Dictionary)->void:
 		for pos:Vector3 in group:
 			check(path(s,pos,p.spawn),"post %s at %s"%[count,pos])
 			count+=1
-	check(count==28,"defenders")
+	for row in p.flank_posts:
+		check(path(s,row[2],p.spawn),"flank post "+str(count))
+		count+=1
+	check(count==36,"defenders")
 	for pos:Vector3 in p.groups.back():check(s.can_run(pos,pos+Vector3.LEFT*2.5),"landing strip")
 	for i in 2:
 		var station:Vector3=p.stations[i][0]

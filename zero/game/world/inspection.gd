@@ -202,7 +202,7 @@ func _bridge_end()->void:
 
 func _transfer()->void:
 	k.push(Vector3(.0,.0,11.659),PI)
-	_bridge_end()
+	if k.arrival!=1:_bridge_end()
 	k.box(Vector3(.0,8.718,-3.811),Vector3(40.,8.002,7.55),STEEL,F.RIB)
 	k.box(Vector3(.0,12.583,.0),Vector3(41.,.49,2.14),TAR)
 	k.face(Vector3(.0,5.378,.033),X*7.211,Y*1.641,IRON,F.ROLLER)

@@ -99,6 +99,16 @@ func step(sim,dt:float) -> void:
 	var p:Dictionary=sim.player
 	held={"attack":true}
 	movement=Vector2.ZERO
+	# Draw with V before the first attack, even if a campaign has four
+	# slots or the first target is still out of view. A delayed draw must
+	# not fire the starting rifle, spend its ammo or earn free focus.
+	if style==Style.KNIFE and p.hand!="knife" and p.gun!="":
+		held={}
+		if last_weapon==.0 or clock-last_weapon>.7:
+			last_weapon=clock
+			_button(sim,"blade_slot")
+		sim.tick(dt,movement,Vector3.INF,held)
+		return
 	if sim.target<0 or sim.target>=sim.foes.size():
 		if p.hand!="knife" and p.ammo<.55*p.capacity and p.reload<=0.:_button(sim,"reload")
 		sim.tick(dt,movement,Vector3.INF,{})
@@ -127,7 +137,7 @@ func step(sim,dt:float) -> void:
 		style==Style.GUN or sim.index>=6 or distance>8.2 and in_sight)
 	if style==Style.BASIC:want_gun=weapon
 	if style!=Style.BASIC and not sim.loadout.is_empty() and p.gun!="":
-		# A campaign switch rotates four slots now. Select the actual slot
+		# The wheel cycles guns only. Select the actual slot
 		# instead of repeatedly cycling to the silenced sidearm after a knife.
 		var belt:Array=sim.loadout
 		var preferred:String="knife"
@@ -202,9 +212,18 @@ func step(sim,dt:float) -> void:
 			var rushing:bool=not blocked and ((p.cooldown<=.0 and distance<5.42) or (p.focus>=99. and distance<5.72))
 			var drift:bool=distance>2.08 or blocked
 			var pause:bool=p.action in ["slash","heavy"] and p.phase>.55 and not over
+			# Block after the contact frame of a light cut. Below half
+			# health, plant the feet after an armour break too. Don't step
+			# further into the line of fire while waiting for a counter.
+			var brace:=false
+			if style==Style.KNIFE and sim.difficulty==2:
+				brace=p.hp<.5*p.max_hp and p.action=="heavy" and p.phase>.51
+				pause=pause or brace or (p.action=="slash" and p.phase>.34)
+				if brace:rushing=false
 			if hazard and threat.is_empty() and not covered and not rushing and (drift or pause or (clock<_shelter and not over and p.action not in ["slash","heavy"])):
 				held={"guard":true,"run":true}
-				if distance<3.16 and not blocked:
+				if brace:movement=Vector2.ZERO
+				elif distance<3.16 and not blocked:
 					var step:Vector3=(f.pos-p.pos).normalized()
 					movement=Vector2(step.x,step.z)
 				if clock-last_guard>GUARD_BEAT:
@@ -258,6 +277,10 @@ func step(sim,dt:float) -> void:
 				var nearby:float=p.pos.distance_to(_safe)
 				if nearby<.41:
 					held={"guard":true}
+					# Renew the parry when a previously safe angle opens up.
+					if clock-last_guard>GUARD_BEAT:
+						last_guard=clock
+						_button(sim,"guard")
 					movement=Vector2.ZERO
 				else:
 					var way:Vector3=sim.space.corner(p.pos,_safe)

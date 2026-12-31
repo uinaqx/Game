@@ -80,9 +80,13 @@ func _make(s:Shader,values:Dictionary)->ShaderMaterial:
 	for item in values:m.set_shader_parameter(item,values[item])
 	return m
 
-static func survey(index:int)->Dictionary:
+static func survey(index:int,arrival:int=-1)->Dictionary:
 	var k:=Kit.new()
+	k.arrival=arrival
 	var layout:=Layout.map(index)
+	if arrival>=0:
+		layout.arrival=arrival
+		layout.fenders=Layout.Rear.survey(layout)
 	k.configure(0 if index==13 else index,1)
 	Fixtures.new().build(k,layout)
 	if index>=0 and index<6:
@@ -98,12 +102,13 @@ static func survey(index:int)->Dictionary:
 		if index%6 in [1,3,5]:Hall.new().build(k,layout)
 		else:Quay.new().build(k,layout)
 	Layout.Rear.build(k,layout)
-	return {"kit":k,"id":index,"indices":indices}
+	return {"kit":k,"id":index,"indices":indices,"arrival":arrival}
 
 static func commit(destination:Dictionary,result:Dictionary)->void:
 	var k:Kit=result.kit
 	destination.clear()
 	destination.fixture_indices=result.indices
+	destination.arrival=result.get("arrival",-1)
 	destination.meshes=k.bake()
 	destination.lamps=k.lamps
 	destination.air=[]
@@ -194,7 +199,7 @@ func _light()->void:
 	_environment=Environment.new()
 	_environment.background_mode=Environment.BG_COLOR
 	_environment.background_color=hues[1]
-	_sky=_make(Overcast,{"upper":hues[0],"air":hues[1],"sun":dir,"key":hues[3]*(.229 if _id<6 else .557),"weather":grain})
+	_sky=_make(Overcast,{"upper":hues[0],"air":hues[1],"sun":dir,"key":hues[3]*(.229 if _id<6 else .557),"cloud_atlas":preload("res://world/marine_clouds.png")})
 	RenderingServer.frame_pre_draw.connect(_show_sky,CONNECT_ONE_SHOT)
 	_environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	_environment.ambient_light_color=hues[4].lightened(.22)
@@ -286,7 +291,7 @@ func set_quality(tier:int)->void:
 	_key.directional_shadow_split_2=.347
 	_key.directional_shadow_split_3=.642
 	_key.shadow_normal_bias=1.01 if quality==3 else 1.37
-	_sky.set_shader_parameter("fine_light",quality==3)
+	_sky.set_shader_parameter("quality",quality)
 	_key.directional_shadow_blend_splits=true
 	if quality==1 and _casters==null:
 		_casters=Caster.new()
@@ -375,7 +380,7 @@ func seek(t:float)->void:
 		_phase=phase
 		_paint.set_shader_parameter("clock",phase)
 		if quality>0 and _wet>.74:_ground.set_shader_parameter("clock",phase)
-		if _sky and not _inside and quality>=2:_sky.set_shader_parameter("drift",fmod(phase*.00026,1.))
+		if _sky and not _inside and quality>=2:_sky.set_shader_parameter("drift",fmod(phase*.00072,1.))
 
 ## Optional, deliberately separate from dramatic lighting in shots/field.
 ## Keep actors readable against bright bulkheads. One broad fill from the

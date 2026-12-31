@@ -53,6 +53,17 @@ func setup(stage)->void:
 		glow.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
 		glow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		_streaks=_batch("Crossfire",BoxMesh.new(),glow,40,false)
+	# Allocate today's detail budget and build the three weapon meshes
+	# before combat. A bounding section must never pause the first pan.
+	_tier=clampi(stage.tier,0,3)
+	if _rigs.is_empty() and _spare.is_empty():
+		var troops:Array=stage.sim.battle.platoon.troops
+		for i in mini(troops.size(),LIMITS[_tier]):
+			var unit:=_borrow(i,troops[i].hand)
+			unit.visible=false
+		for unit in _rigs.values():_spare.append(unit)
+		_rigs.clear()
+		_issue(true)
 	sync(stage,.0)
 
 func _issue(second:bool)->Mesh:
@@ -60,21 +71,22 @@ func _issue(second:bool)->Mesh:
 	if not _uniforms.has(key):_uniforms[key]=_kit.uniform(second,_tier==0)
 	return _uniforms[key]
 
-func _borrow(i:int)->Actor:
+func _borrow(i:int,hand:String)->Actor:
 	var unit:Actor
 	if _spare.is_empty():
 		unit=Actor.new()
 		add_child(unit)
 		unit.setup("guard",0)
-		# The head and firearm are skinned into the uniform in this kit.
+		# Only the helmet is baked into the uniform. Individual rifles
+		# share the same lightweight resources used by the sentries.
 		unit.face.free()
 		unit.face=null
-		unit._gun.visible=false
 		unit._material.set_shader_parameter("cloth_dye",Vector3.ONE)
 	else:
 		unit=_spare.pop_back()
 		unit._m.gait.reset()
 	unit.visible=true
+	unit.weapon(hand)
 	unit._art.mesh=_issue(i>=6)
 	unit._art.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _tier>0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	unit._material.set_shader_parameter("detail",float(mini(_tier,2)))
@@ -85,9 +97,10 @@ func _pose(p,i:int,dt:float,steady:bool)->void:
 	var a:Dictionary=p.troops[i]
 	var unit:Actor=_rigs.get(i)
 	if not unit:
-		unit=_borrow(i)
+		unit=_borrow(i,a.hand)
 		dt=.0
 	unit.position=a.pos
+	if a.hp<=.0:unit.position.y-=smoothstep(3.8,4.46,a.death_age)*.74
 	unit.rotation.y=a.yaw
 	unit.combat_pose=a
 	unit.head_turn=Vector3(.0,a.scan,.0)
@@ -121,8 +134,23 @@ func _far(index:int,a:Dictionary)->void:
 	if a.action=="kneel":lift=-.7
 	elif a.action=="reload":lift=-.41
 	elif a.action=="carry":lift=-.23
-	_column.set_instance_transform(index,Transform3D(Basis(UP,a.yaw),a.pos))
-	_column.set_instance_custom_data(index,Color(a.walk,speed,a.low,lift))
+	var turn:=Basis(UP,a.yaw)
+	# One instanced mesh, with an integer equipment index above the
+	# fractional stride. The shader receives the same weapon as the rig.
+	var walk:float=a.walk+(2. if a.hand=="lmg" else 1. if a.hand=="smg" else .0)
+	var at:Vector3=a.pos
+	if a.hp<=.0:
+		# The far impostor also falls and stays down if it crosses the
+		# detail boundary. Rotate about the hips, keeping feet grounded.
+		var t:=smoothstep(.08,.87,a.phase)
+		turn=Basis(UP,a.yaw+a.fall_axis*t)
+		at+=UP*.26*t-turn.z*.83*t
+		turn=turn*Basis(Vector3.RIGHT,t*PI*.5)
+		at.y-=smoothstep(3.8,4.46,a.death_age)*.74
+		speed=-t
+		lift=-1.51*t
+	_column.set_instance_transform(index,Transform3D(turn,at))
+	_column.set_instance_custom_data(index,Color(walk,speed,a.low,lift))
 
 func _beam(base:Vector3,axis:Basis,size:Vector3,tint:Color)->void:
 	if _count>=_streaks.instance_count:return
@@ -175,6 +203,7 @@ func sync(stage,dt:float)->void:
 	var visible_ids:Array[int]=[]
 	for i in p.troops.size():
 		var a:Dictionary=p.troops[i]
+		if a.hp<=.0 and a.death_age>4.5:continue
 		var at:Vector3=a.pos+UP*(1.24-a.low*.47)
 		var rel:=at-eye
 		var d:=rel.length_squared()

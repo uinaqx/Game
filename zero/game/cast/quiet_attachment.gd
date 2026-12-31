@@ -20,7 +20,9 @@ const RIM:=Color("859094")
 const BRASS:=Color("b88351")
 const MARK:=Color("c1c5b8")
 var _jacket:MeshInstance3D
-var _variants:Array[ArrayMesh]=[null,null,null,null]
+# Only the mesh is immutable. Each attachment retains its own operator's
+# joints, visibility and material, including across split-screen views.
+static var _variants:Array[ArrayMesh]=[null,null,null,null]
 
 func present(operator:Operator,enabled:bool,tier:int)->void:
 	# During a draw the holstered weapon remains on screen for the first

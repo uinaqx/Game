@@ -56,10 +56,33 @@ func boat()->void:
 		if c.rocket!=(target.kind>0 and c.cd<=0.):press(KEY_E)
 	hold(KEY_J,not target.is_empty())
 
+func read_pages(seen:Dictionary)->void:
+	var pages=g.pages20
+	var source:String=pages.source
+	var count:int=pages.count()
+	var at:int=g.run.at
+	var target:int=g._next_page_cut
+	check(count>0 and not seen.has(source) and pages.index==0,"illustrated arrival "+source)
+	check(pages.dest==g.cuts[target].id,"illustrated destination "+source)
+	seen[source]=true
+	# Traverse every spread by keyboard. Revisiting a panel must leave the
+	# transfer and, on the stairs, the live combat scene untouched.
+	for page in count:
+		check(g.mode=="comic_read" and pages.index==page and g.run.at==at,"turn page "+source)
+		if page==1:
+			driver.tap(KEY_LEFT)
+			check(pages.index==0 and g.mode=="comic_read","previous page "+source)
+			driver.tap(KEY_RIGHT)
+			check(pages.index==1 and g.mode=="comic_read","return to page "+source)
+		driver.tap(KEY_RIGHT)
+	check(g.mode!="comic_read" and g.run.at==target,"resume after "+source)
+
 func mainline(branch:int,hz:int)->void:
 	driver=Driver.new(g)
 	var seen:=[]
 	var links:=[]
+	var comics:={}
+	var entrance
 	var tape:=false
 	var aligned:=0
 	var lowered:=false
@@ -92,6 +115,28 @@ func mainline(branch:int,hz:int)->void:
 		if not driver.memory_ok():
 			check(false,"room and patrols held through the memory")
 			break
+		if g.mode=="comic_read":
+			read_pages(comics)
+			continue
+		if g.mode=="fight" and g.run.get("link",-1) in g.Link.JOINED:
+			var link:int=g.run.link
+			var deck=g.fight.approach_deck
+			if not links.has(link):
+				links.append(link)
+				entrance=g.fight.sim
+				check(g.run.at==driver.successor(at) and g.shelf.slot.link==link,"joined checkpoint")
+				check(deck and deck.open_end()==(link in Driver.OPEN),"physical exit")
+				check(g.passage==null and entrance.approaching and entrance.index==g.Link.JOINED[link],"inhabited approach")
+				check(not entrance.foes.is_empty() and deck.get_parent()==g.fight,"defenders before crossing")
+			if g.age>18.:check(false,"joined approach timed out");break
+			driver.steer(Vector2.UP)
+			g.advance(dt)
+			if g.run.link<0:
+				driver.steer(Vector2.ZERO,false)
+				check(g.mode=="fight" and g.fight.sim==entrance and deck.crossed,"cross without respawn")
+				check(g.shelf.slot.link<0 and not entrance.approaching,"arrival checkpoint released")
+				entrance=null
+			continue
 		if g.mode=="passage" and g.run.get("link",-1)>=0:
 			if not links.has(g.run.link):
 				links.append(g.run.link)
@@ -99,6 +144,9 @@ func mainline(branch:int,hz:int)->void:
 				check(g.passage.open_end()==(g.run.link in Driver.OPEN),"physical exit")
 				if g.run.link==4:check(g.run.choice==branch and g.shelf.slot.choice==branch,"recorder choice saved")
 			if g.age>18.:check(false,"link timed out");break
+			if g._boarder and g._boarder.boarding:
+				g.advance(dt)
+				continue
 			if g.prompt()=="" or g.run.link in Driver.OPEN:driver.walk(dt)
 			else:
 				driver.tap(KEY_F)
@@ -120,6 +168,9 @@ func mainline(branch:int,hz:int)->void:
 				g._pilot=null
 				inspection=Infiltration.new(driver,branch)
 			elif g.mode=="fight":
+				# Give the simulation driver ownership of the reticle again.
+				g.fight.sim.set_aim_ray()
+				g.fight.sim._sights()
 				fights+=1
 				g._pilot=Pilot.new()
 			if g.mode=="work":
@@ -199,12 +250,21 @@ func mainline(branch:int,hz:int)->void:
 					if operation.exited:
 						cleared.append(site)
 						distant+=operation.long_hits
+						if site in [14,16,18]:
+							check(g.mode=="comic_read" and g.pages20.source==active,"team extraction comic")
+							if g.mode=="comic_read":read_pages(comics)
+							check(g.run.at==driver.successor(at) and g.shelf.slot.patrol.is_empty(),"patrol cleared on arrival")
 						continue
 				elif active=="inspection":
 					inspection.step()
 					if inspection.problem!="":
 						check(false,inspection.problem)
 						break
+					if inspection.escape_time>=.0:
+						check(g.mode=="comic_read" and g.pages20.source=="inspection","meet teammate after gate")
+						if g.mode=="comic_read":read_pages(comics)
+						check(g.mode=="fight" and g.beat.id=="f14" and g.run.silent,"arrive at airport")
+						continue
 			"film","black","logs","credits":pass
 			_:
 				check(false,"unexpected "+g.mode);break
@@ -236,6 +296,7 @@ func mainline(branch:int,hz:int)->void:
 	check(seen.size()==89 and fights==12 and g.cuts.size()==93,"all persistent beats and conventional encounters")
 	check(cleared==Operation.SITES and distant>0,"all operation exits and long shots")
 	check(links==Driver.LINKS,"thirteen traversed links")
+	check(comics.size()==g.pages20.ROUTES.size(),"all illustrated transitions")
 	check(driver.resumed and driver.memory==Driver.INSERTS and not seen.has("watch"),"all three inserts without an extra room")
 	check(tape==(branch==0),"physical tape choice")
 	check(inspection!=null and inspection.escape_time>0. and g.run.silent,"quiet infiltration")

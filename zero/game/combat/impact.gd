@@ -200,20 +200,30 @@ func _retire(i:int)->void:
 	if not p.landing.is_empty():p.landing={}
 	_pool.append(p)
 
+func _new_burst()->Burst:
+	var pulse:=Burst.new()
+	pulse.visible=false
+	pulse.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pulse.mat=_material(false)
+	pulse.material_override=pulse.mat
+	add_child(pulse)
+	return pulse
+
+## Allocate while the curtain is up. Do not fire the live gun, issue
+## requests to the mixer, or drain an already active burst on a retry.
+func reserve()->void:
+	while _pool.size()+_active.size()<LIMITS[_quality]:
+		_pool.append(_new_burst())
+	while _cases._reserve.size()+_cases._cases.size()<Cases.LIMITS[_cases._level]:
+		_cases._reserve.append(Cases.Casing.new())
+
 func _acquire(key:String)->Burst:
 	var rank:int=ORDER[key]
 	if _active.size()>=LIMITS[_quality]:
 		var i:=_pick(rank)
 		if i<0:return null
 		_retire(i)
-	var pulse:Burst
-	if not _pool.is_empty():pulse=_pool.pop_back()
-	else:
-		pulse=Burst.new()
-		pulse.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pulse.mat=_material(false)
-		pulse.material_override=pulse.mat
-		add_child(pulse)
+	var pulse:Burst=_new_burst() if _pool.is_empty() else _pool.pop_back()
 	var pair:Array=_templates[key]
 	pulse.quiet=false
 	pulse.mat.set_shader_parameter("quiet",false)

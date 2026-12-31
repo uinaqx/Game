@@ -23,6 +23,8 @@ func build(dawn:bool,tier:int)->void:
 	dome.mesh=shell
 	_sky=ShaderMaterial.new()
 	_sky.shader=Horizon
+	_sky.set_shader_parameter("cloud_atlas",preload("res://world/marine_clouds.png"))
+	_sky.set_shader_parameter("quality",tier)
 	_sky.set_shader_parameter("dawn",dawn)
 	dome.material_override=_sky
 	dome.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

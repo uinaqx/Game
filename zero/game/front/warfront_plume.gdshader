@@ -134,6 +134,14 @@ void vertex(){
 		offset.y=.097+q*(.49+.81*s)+.15*swell;
 		extent=vec2(.16+swell*(.45+.24*r)+.17*q)*vec2(1.,1.14);
 		if(spray){extent.x*=.47;extent.y*=2.18;offset.y*=2.07;}
+		else if(!gas){
+			// Roll the faster lobes up through the cooler soot cap, with an
+			// asymmetric windward edge instead of a circular wall of light.
+			float lift=phase*.93+.41*s;
+			offset.y+=q*lift*.57;
+			offset+=flow*q*swell*(.16+.18*r);
+			extent*=vec2(.77+.22*s,.86+.27*r);
+		}
 		alpha=smoothstep(.0,.047,q)*(1.-smoothstep(.56,gas?.89:2.96,q));
 		alpha*=gas?.26:.94;
 		// Consecutive near blasts clear the firing lane quickly. Only
@@ -142,7 +150,7 @@ void vertex(){
 		alpha*=1.-.83*close*smoothstep(.46,1.12,q);
 		offset.y+=close*q*q*.34;
 		angle=spray?-.28*dot(dir,right):.68*sin(a)+q*(s-.5);
-		heat=gas||spray?0.:1.-smoothstep(.137+.11*s,.69+.36*r,q);
+		heat=gas||spray?0.:1.-smoothstep(.113+.074*s,.48+.51*r,q);
 	}else if(role==6){
 		offset.y=center.y<-.1?.043:(.115-center.y)/unit;
 		right=vec3(1.,0.,0.);
@@ -217,8 +225,9 @@ void fragment(){
 		fade*=pow(max(.0,1.-radius),2.);
 		color=vec3(1.5,.678,.19);
 	}else if(role==6){
-		float edge=abs(radius-.82+.056*(texture(grain,shape*.43).g-.5));
-		fade*=(1.-smoothstep(.018,.206,edge))*.66;
+		vec2 pressure=texture(grain,shape*.43).gb-.5;
+		float edge=abs(radius-.82+.18*pressure.x+.14*pressure.y);
+		fade*=(1.-smoothstep(.018,.206,edge))*(.48+.33*pressure.x);
 		color=spray?vec3(.89,.95,.98):vec3(.94,.838,.66);
 	}else{
 		float swirl=t*(role==1?.26:.127);
@@ -240,6 +249,12 @@ void fragment(){
 			fade*=smoothstep(-.13,.61,body+n*.87);
 		}
 		float temp=hot*(1.19-.61*radius-.22*shape.y+n*.99);
+		if(role==5&&!spray){
+			// Illuminate the underside of a burst through its own smoke.
+			float glow=hot*(1.-smoothstep(-.71,.54,shape.y+radius*.43+n*.46));
+			coal+=vec3(.31,.109,.026)*glow;
+			temp+=.13*hot*(1.-radius)-.061;
+		}
 		vec3 fire=mix(vec3(.64,.105,.031),vec3(1.36,.43,.033),smoothstep(.23,.8,temp));
 		fire+=vec3(.04,.67,.93)*smoothstep(.73,1.47,temp);
 		if(role==1)fade*=smoothstep(.08,.67,temp);

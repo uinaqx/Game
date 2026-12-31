@@ -38,7 +38,7 @@ func _post(sim,f:Dictionary)->void:
 		for other in sim.foes:
 			if other.uid==f.uid:break
 			if other.hp>0. and other.get("sector_id",0)==f.get("sector_id",0) and other.kind in ["sentry","smg"]:return
-		_flank(sim,f,sim.player.pos)
+		if not f.has("aim_section"):_flank(sim,f,sim.player.pos)
 
 ## Choose a lane on the defender's own side of the advance. Sample the
 ## playable floor and prefer a view past the edge of the target's cover.
@@ -216,7 +216,7 @@ func _advance(sim,f:Dictionary,goal:Vector3,dir:Vector3,dt:float)->void:
 ## One pursuer closes for a blade-only fight. The rest maintain their
 ## firing angles instead of converging on the same doorway.
 func _close(sim,f:Dictionary)->bool:
-	if sim.player.hand!="knife" or f.age_on_post<4.5 or f.aim_ally:return false
+	if f.get("aim_section",-1)>=0 or sim.player.hand!="knife" or f.age_on_post<4.5 or f.aim_ally:return false
 	var d:float=f.pos.distance_squared_to(sim.player.pos)
 	if d<2.18*2.18:return false
 	for other in sim.foes:
@@ -314,7 +314,9 @@ func tick(sim,f:Dictionary,dt:float)->void:
 	var rescue:bool=timer!=null and timer>.0
 	var reach:float=RANGES.get(f.kind,23.) if f.hand!="pistol" else 15.
 	if rifle and not f.has("age_on_post"):_post(sim,f)
-	if rescue or sim.partner.get("local")==true:
+	if f.has("aim_section"):
+		sim.battle.platoon.fire.assign(sim,sim.battle.platoon.troops,f,reach,dt)
+	elif rescue or sim.partner.get("local")==true:
 		f.aim_ally=f.get("aim_ally",false)
 		f.reconsider=f.get("reconsider",.0)-dt
 		_duo_target(sim,f,reach,rescue)
@@ -324,6 +326,34 @@ func tick(sim,f:Dictionary,dt:float)->void:
 	elif f.warning=="" and f.get("aim_ally",false):f.aim_ally=false
 	var mark:=Special.target(sim,f)
 	if _screened(sim,f,mark,dt):return
+	if f.has("aim_section") and (mark.get("down",false) or mark.hp<=.0):
+		# A casualty cannot donate its last incoming volley to the player.
+		# Already released ordnance continues independently in flight().
+		if f.warning!="" and f.pattern not in ["grenade","rocket"]:_break_off(f)
+		if not AI.busy(sim,f,dt,false):_hold(sim,f,sim.forward(f),dt)
+		return
+	if not rifle and f.has("aim_section") and (f.aim_section>=0 or f.aim_ally or f.pos.z>sim.battle.platoon.march.friend_z-13.):
+		# Shield bearers protect the rifle line. At the boundary use the
+		# sidearm rather than charging through the opposing formation.
+		var facing:Vector3=f.pos.direction_to(mark.pos)
+		var gap:float=f.pos.distance_to(mark.pos)
+		var lane:=_visible(sim,f.pos,mark.pos)
+		var blade:bool=f.aim_ally and f.pattern in ["smash","slash"] and f.warning_left<=dt and f.stun<=.0 and threatens_partner(sim,f)
+		if AI.busy(sim,f,dt,lane):
+			if blade and f.warning=="":sim.partner.receive(sim,f.danger,f.pos)
+			return
+		if Move.recoil(sim,f,dt):return
+		if not lane or gap>14.:
+			_advance(sim,f,mark.pos,facing,dt)
+		elif gap<STRIKE_RANGE and f.aim_section<0:
+			if f.aim_ally:_intercept(sim,f,dt,lane)
+			else:
+				_hold(sim,f,facing,dt)
+				if sim.forward(f).dot(facing)>.94 and sim.space.can_cut(f.pos,mark.pos):_warn(sim,f,"slam" if f.slam_cd<=.0 else "slash",gap)
+		else:
+			_hold(sim,f,facing,dt)
+			if sim.forward(f).dot(facing)>.96 and Move.partner_in_lane(sim,f,facing,gap)==INF:_fire(sim,f,gap,false)
+		return
 	if not rifle and not f.get("aim_ally",false):
 		AI.tick(sim,f,dt)
 		return
@@ -347,7 +377,7 @@ func tick(sim,f:Dictionary,dt:float)->void:
 	var open:bool=clear and d<=reach and (not f.fixed or Special.can_bear(sim,f))
 	var screened:bool=open and mark.in_cover and sim.space.shield_from(f.pos,mark.pos).is_finite()
 	var crossed:bool=open and Move.partner_in_lane(sim,f,dir,d)<INF
-	var grenade:bool=f.kind=="grenadier" and not f.aim_ally and AI.Plan.style(f,d)=="grenade"
+	var grenade:bool=f.kind=="grenadier" and (not f.aim_ally or f.has("aim_section")) and AI.Plan.style(f,d)=="grenade"
 	f.blind=.0 if open else f.blind+dt
 	f.lane_blocked=f.lane_blocked+dt if crossed or screened else .0
 	var close:=_close(sim,f)
@@ -366,6 +396,20 @@ func tick(sim,f:Dictionary,dt:float)->void:
 		if open and not crossed and sim.forward(f).dot(dir)>.985:_fire(sim,f,d,false)
 		return
 	if Move.recoil(sim,f,dt):return
+	if f.has("aim_section") and f.pos.z>=sim.battle.platoon.march.friend_z-7.8:
+		# Close the gap only as far as the next safe firing line. A blocked
+		# flank repositions sideways instead of running against a boundary.
+		if (not open or crossed or screened) and f.shift_cd<=.0:_shift(sim,f,mark.pos,dir)
+		if f.bound_time>.0:
+			f.bound_time-=dt
+			f.bound.z=minf(f.bound.z,sim.battle.platoon.march.friend_z-6.5)
+			if f.pos.distance_squared_to(f.bound)>.34 and sim.space.clear(f.bound):
+				_advance(sim,f,f.bound,dir,dt)
+				return
+			f.bound_time=.0
+		_hold(sim,f,dir,dt)
+		if open and not crossed and sim.forward(f).dot(dir)>.95:_fire(sim,f,d,grenade)
+		return
 	if f.depth>.0 or not f.aim_ally and not close and (d<27. or f.pressure>.21):
 		if Move.react(sim,f,dt,d,dir):return
 	if f.sidestep>.0 or f.seek_time>.0:

@@ -51,10 +51,12 @@ func split_view(on:bool)->void:
 		if _mirror:_mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		_ground.set_shader_parameter("reflection",false)
 
-static func survey(index:int,tier:int=1,custom=null)->Dictionary:
+static func survey(index:int,tier:int=1,custom=null,arrival:int=-1)->Dictionary:
 	var model=custom if custom else Ops.builder(index)
 	var data:Dictionary=model.plan() if custom else Ops.plan(index)
 	var kit:=Kit.new()
+	kit.arrival=arrival
+	if arrival>=0:data.arrival=arrival
 	kit.configure(index-Ops.FIRST,tier)
 	model.build(kit,data)
 	return {"id":index,"kit":kit,"plan":data,"tier":tier,
@@ -118,7 +120,7 @@ func _rebuild()->void:
 	# Switching across battery mode changes tessellation and authored props.
 	# Keep the same environment, floor, mirror and actor nodes throughout.
 	var custom:RefCounted=_source.new() if _source else null
-	commit(geography,survey(_index,quality,custom))
+	commit(geography,survey(_index,quality,custom,int(plan.get("arrival",-1))))
 	for child in _mounted:
 		if is_instance_valid(child):child.free()
 	_mounted.clear()
@@ -159,7 +161,7 @@ func _lighting(site:int)->void:
 	_env.ambient_light_color=Exposure.DECK.lerp(fill.lightened(.19),.35)
 	_env.ambient_light_energy=AMBIENT
 	Exposure.air(_env,haze,true,plan.fog)
-	_sky=_material(SkyShader,{"noise_map":grain,"zenith":upper,"horizon":horizon,
+	_sky=_material(SkyShader,{"cloud_atlas":preload("res://world/marine_clouds.png"),"zenith":upper,"horizon":horizon,
 		"sun_dir":direction,"sun_color":sun*(.29 if night else .87),"cloud_cover":cloud,"floodlit":night})
 	RenderingServer.frame_pre_draw.connect(_show_sky,CONNECT_ONE_SHOT)
 	_sun=DirectionalLight3D.new()
@@ -252,7 +254,7 @@ func set_quality(tier:int)->void:
 		surface.set_shader_parameter("range_end",_sun.directional_shadow_max_distance)
 		surface.set_shader_parameter("low",quality==0)
 		surface.set_shader_parameter("fine",quality==3)
-	_sky.set_shader_parameter("high",quality>=2)
+	_sky.set_shader_parameter("quality",quality)
 	_weather.set_quality(quality)
 	if quality<2 or not plan.wet:
 		_mirroring=false

@@ -173,7 +173,12 @@ func site_close(id:int,level:int)->void:
 
 func site(id:int,level:int)->void:
 	var s:=Mission.new()
-	s.setup(id,level,{},Routes.plan(id))
+	# Test the last rescuer in isolation. With rifle sections still alive
+	# additional bursts are expected, and they may draw EVERY shot away
+	# from P2. Tests in frontline20 cover those simultaneous orders.
+	var options:={}
+	if id in [21,22]:options.patrol={"section":[0,0,0,0,0,0,0,0,0,0,0,0]}
+	s.setup(id,level,options,Routes.plan(id))
 	s.partner.take_control(s,true)
 	var name_:String=s.layout.name+" / "+str(level)
 	if id==20:

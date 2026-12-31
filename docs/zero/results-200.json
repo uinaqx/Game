@@ -1,0 +1,1041 @@
+{
+  "version": "2.0.0",
+  "engine": "Godot 4.7.2",
+  "kind": "累计回归，按最近一次复测结果统计",
+  "count": 172,
+  "passed": 172,
+  "results": [
+    {
+      "test": "sound",
+      "outcome": "pass",
+      "elapsed_s": 67.95,
+      "last_line": "Decoded 604 files, 102045296 samples"
+    },
+    {
+      "test": "script_sheet",
+      "outcome": "pass",
+      "elapsed_s": 0.1,
+      "last_line": "Dub sheet 105 lines, 7 reports, peak reading speed 6.344 chars/s including report summaries"
+    },
+    {
+      "test": "bridge",
+      "outcome": "pass",
+      "elapsed_s": 0.43,
+      "last_line": "ℹ duration_ms 222.309314"
+    },
+    {
+      "test": "field_sheet",
+      "outcome": "pass",
+      "elapsed_s": 0.05,
+      "last_line": "258 field cues, {'邵宁': 118, '周恪': 75, '严峥': 7, '药师': 3, '机组': 1, '七号车': 21, '郑班长': 17, '十二号车': 8, '舰桥': 2, '医护员': 2, '小陆': 4}"
+    },
+    {
+      "test": "capture_source",
+      "outcome": "pass",
+      "elapsed_s": 0.3,
+      "last_line": "op_run.gd 88 samples 27295 bytes 58a58ac14b691fc65ebb10e534258a7bb34e36eaeff8c722d3c2b7d05bfb6918"
+    },
+    {
+      "test": "speech_curves",
+      "outcome": "pass",
+      "elapsed_s": 0.09,
+      "last_line": "436 句可配音台词，414 条录音，73 组个人录音口型"
+    },
+    {
+      "test": "face_topology",
+      "outcome": "pass",
+      "elapsed_s": 0.82,
+      "last_line": "earpiece closed islands 11 triangle counts [484]"
+    },
+    {
+      "test": "voice_assets20",
+      "outcome": "pass",
+      "elapsed_s": 0.56,
+      "last_line": "Bailian 414 recordings, 18 roles, 73 lip tracks, 1125.767 s, 50350 checks, 0 failures"
+    },
+    {
+      "test": "voice_pack20",
+      "outcome": "pass",
+      "elapsed_s": 0.84,
+      "last_line": "External pack 2984 checks, 0 failures"
+    },
+    {
+      "test": "voice_cache20",
+      "outcome": "pass",
+      "elapsed_s": 1.72,
+      "last_line": "Built-in OGG cache 414 recordings, 2135 checks, 0 failures"
+    },
+    {
+      "test": "warmup20",
+      "outcome": "pass",
+      "elapsed_s": 10.89,
+      "last_line": "warmup20 headless q=1 stages=21 draws=0 preflight_ms=82.63 peak_cpu_ms=15.402 shot_cpu_ms=0.842 shot_frame_ms=0.842 checks=175 failures=0"
+    },
+    {
+      "test": "ink20",
+      "outcome": "pass",
+      "elapsed_s": 11.14,
+      "last_line": "Interlude 1118 checks, 147 frames, 0 failures"
+    },
+    {
+      "test": "comic_route20",
+      "outcome": "pass",
+      "elapsed_s": 28.2,
+      "last_line": "Comic route 663 checks, 0 failures"
+    },
+    {
+      "test": "sprint20",
+      "outcome": "pass",
+      "elapsed_s": 6.12,
+      "last_line": "Sprint20 10160 checks, worst grip error 0.0002 mm, failures 0"
+    },
+    {
+      "test": "arsenal_hud20",
+      "outcome": "pass",
+      "elapsed_s": 2.94,
+      "last_line": "Arsenal HUD 1325 checks, 0 errors"
+    },
+    {
+      "test": "frontline20",
+      "outcome": "pass",
+      "elapsed_s": 20.06,
+      "last_line": "Front line 83 checks / 0 failures"
+    },
+    {
+      "test": "partner20",
+      "outcome": "pass",
+      "elapsed_s": 2.23,
+      "last_line": "Shao damage and gait 93 checks, 0 failures"
+    },
+    {
+      "test": "span20",
+      "outcome": "pass",
+      "elapsed_s": 6.32,
+      "last_line": "Tidal Span: 356 checks, 0 failures"
+    },
+    {
+      "test": "deck20",
+      "outcome": "pass",
+      "elapsed_s": 3.75,
+      "last_line": "Deck feedback 1806 checks, 0 failures; maximum aim error 0.00086 px"
+    },
+    {
+      "test": "overflight20",
+      "outcome": "pass",
+      "elapsed_s": 1.77,
+      "last_line": "Overflight 47 checks 0 failures"
+    },
+    {
+      "test": "lift20",
+      "outcome": "pass",
+      "elapsed_s": 24.3,
+      "last_line": "Lift: 54 locks, 54 launches, 27191 checks, 0 failures"
+    },
+    {
+      "test": "board19",
+      "outcome": "pass",
+      "elapsed_s": 17.24,
+      "last_line": "Squad directory 61 views, 1262 checks, 0 failures"
+    },
+    {
+      "test": "rescue19",
+      "outcome": "pass",
+      "elapsed_s": 19.74,
+      "last_line": "Shooting and rescue 1333 checks, 0 failures"
+    },
+    {
+      "test": "tandem19",
+      "outcome": "pass",
+      "elapsed_s": 13.58,
+      "last_line": "Tandem controls 14 checks, 0 failures"
+    },
+    {
+      "test": "intercept19",
+      "outcome": "pass",
+      "elapsed_s": 7.35,
+      "last_line": "Ferry interception 2171 checks 0 failures"
+    },
+    {
+      "test": "observer19",
+      "outcome": "pass",
+      "elapsed_s": 4.11,
+      "last_line": "Road aid and reserve 54 checks 0 failures"
+    },
+    {
+      "test": "rescue_route19",
+      "outcome": "pass",
+      "elapsed_s": 79.34,
+      "last_line": "Independent story 128 checks / 0 failures"
+    },
+    {
+      "test": "overwatch19",
+      "outcome": "pass",
+      "elapsed_s": 21.02,
+      "last_line": "Air support 78 checks 0 failures"
+    },
+    {
+      "test": "relay19",
+      "outcome": "pass",
+      "elapsed_s": 3.33,
+      "last_line": "Relay  5165 checks, 0 issues"
+    },
+    {
+      "test": "foreshore19",
+      "outcome": "pass",
+      "elapsed_s": 4.22,
+      "last_line": "Foreshore 87 checks, 0 failures"
+    },
+    {
+      "test": "whitecap19",
+      "outcome": "pass",
+      "elapsed_s": 4.25,
+      "last_line": "Whitecap 1224 checks, 0 errors"
+    },
+    {
+      "test": "pilotage19",
+      "outcome": "pass",
+      "elapsed_s": 3.13,
+      "last_line": "Pilot station: 7278 checks, 0 issues"
+    },
+    {
+      "test": "motor19",
+      "outcome": "pass",
+      "elapsed_s": 3.84,
+      "last_line": "Motor 2492 checks, 0 errors"
+    },
+    {
+      "test": "warfront19",
+      "outcome": "pass",
+      "elapsed_s": 0.98,
+      "last_line": "Warfront 141 checks, 0 failed"
+    },
+    {
+      "test": "platoon19",
+      "outcome": "pass",
+      "elapsed_s": 7.82,
+      "last_line": "Platoon 6430 checks, 0 failed"
+    },
+    {
+      "test": "tutorial18",
+      "outcome": "pass",
+      "elapsed_s": 8.97,
+      "last_line": "Tutorial18 103 checks, 0 failures"
+    },
+    {
+      "test": "tutorial_touch18",
+      "outcome": "pass",
+      "elapsed_s": 7.95,
+      "last_line": "Tutorial touch and ADS 44 checks, 0 failures"
+    },
+    {
+      "test": "loadout18",
+      "outcome": "pass",
+      "elapsed_s": 3.42,
+      "last_line": "Loadout 1.8 checks=333 failures=0"
+    },
+    {
+      "test": "drops18",
+      "outcome": "pass",
+      "elapsed_s": 4.61,
+      "last_line": "drops18 checks=197 failed=0"
+    },
+    {
+      "test": "locker18",
+      "outcome": "pass",
+      "elapsed_s": 10.27,
+      "last_line": "Locker, keyboard, controller, touch, split 265 checks, 0 errors"
+    },
+    {
+      "test": "market_gate18",
+      "outcome": "pass",
+      "elapsed_s": 12.87,
+      "last_line": "Market gate 1020 checks, 0 failures"
+    },
+    {
+      "test": "cover18",
+      "outcome": "pass",
+      "elapsed_s": 2.1,
+      "last_line": "Cover18 1162 checks, 0 failures"
+    },
+    {
+      "test": "enemy18",
+      "outcome": "pass",
+      "elapsed_s": 6.45,
+      "last_line": "Enemy 1.8 564 checks, 0 failures"
+    },
+    {
+      "test": "firefx18",
+      "outcome": "pass",
+      "elapsed_s": 5.56,
+      "last_line": "Field fire effects 122 checks, 0 failures"
+    },
+    {
+      "test": "exposure18",
+      "outcome": "pass",
+      "elapsed_s": 10.92,
+      "last_line": "Exposure18 433 checks, 0 issues"
+    },
+    {
+      "test": "radio18",
+      "outcome": "pass",
+      "elapsed_s": 0.49,
+      "last_line": "Field radio v2: 241 cues, 1130 checks, failures 0"
+    },
+    {
+      "test": "radio_ui18",
+      "outcome": "pass",
+      "elapsed_s": 14.31,
+      "last_line": "Integration checks 6410 failures 0"
+    },
+    {
+      "test": "story18",
+      "outcome": "pass",
+      "elapsed_s": 10.66,
+      "last_line": "Story v2 85 checks, 0 failures"
+    },
+    {
+      "test": "inventory_route18",
+      "outcome": "pass",
+      "elapsed_s": 20.67,
+      "last_line": "Equipment / travel / resume 165 checks 0 failures"
+    },
+    {
+      "test": "stream18",
+      "outcome": "pass",
+      "elapsed_s": 21.9,
+      "last_line": "Stream18 354 checks 0 failed"
+    },
+    {
+      "test": "arsenal",
+      "outcome": "pass",
+      "elapsed_s": 2.11,
+      "last_line": "Arsenal 156 checks, 0 failures"
+    },
+    {
+      "test": "arm_inputs",
+      "outcome": "pass",
+      "elapsed_s": 2.87,
+      "last_line": "Weapon controls 3952 checks, 0 errors"
+    },
+    {
+      "test": "weapon_art",
+      "outcome": "pass",
+      "elapsed_s": 1.67,
+      "last_line": "Weapon art 114052 checks 0 failures"
+    },
+    {
+      "test": "optic",
+      "outcome": "pass",
+      "elapsed_s": 11.06,
+      "last_line": "Sniper optics 4168 checks, 0 failures"
+    },
+    {
+      "test": "range_arms",
+      "outcome": "pass",
+      "elapsed_s": 2.31,
+      "last_line": "Range arms 100 checks, 0 issues"
+    },
+    {
+      "test": "partner",
+      "outcome": "pass",
+      "elapsed_s": 5.01,
+      "last_line": "partner checks=115 failures=0"
+    },
+    {
+      "test": "opposition",
+      "outcome": "pass",
+      "elapsed_s": 3.79,
+      "last_line": "Field opposition 49 checks, 0 failures"
+    },
+    {
+      "test": "new_impacts",
+      "outcome": "pass",
+      "elapsed_s": 1.93,
+      "last_line": "Outdoor impacts 675 checks, 0 failures"
+    },
+    {
+      "test": "field_gallery",
+      "outcome": "pass",
+      "elapsed_s": 8.78,
+      "last_line": "Outdoor lighting: 635 checks, 0 issues"
+    },
+    {
+      "test": "wingman",
+      "outcome": "pass",
+      "elapsed_s": 2.18,
+      "last_line": "wingman checks=63 failures=0"
+    },
+    {
+      "test": "wing_arms",
+      "outcome": "pass",
+      "elapsed_s": 1.82,
+      "last_line": "wing arms checks=394 failures=0"
+    },
+    {
+      "test": "rescue",
+      "outcome": "pass",
+      "elapsed_s": 39.04,
+      "last_line": "rescue checks=647 failures=0"
+    },
+    {
+      "test": "squad_threat",
+      "outcome": "pass",
+      "elapsed_s": 31.62,
+      "last_line": "Squad threat 309 checks, 0 failures"
+    },
+    {
+      "test": "split",
+      "outcome": "pass",
+      "elapsed_s": 31.35,
+      "last_line": "Split play 180 checks, 0 failures"
+    },
+    {
+      "test": "smokes",
+      "outcome": "pass",
+      "elapsed_s": 14.74,
+      "last_line": "Smoke 1005 checks, 0 failures"
+    },
+    {
+      "test": "smoke_view",
+      "outcome": "pass",
+      "elapsed_s": 6.51,
+      "last_line": "Tactical smoke 82 checks, 0 failures"
+    },
+    {
+      "test": "convoy",
+      "outcome": "pass",
+      "elapsed_s": 92.7,
+      "last_line": "Nine operations, 268 checks, 0 failures"
+    },
+    {
+      "test": "joint_action",
+      "outcome": "pass",
+      "elapsed_s": 12.6,
+      "last_line": "Field gestures 13273 checks 0 failures"
+    },
+    {
+      "test": "sortie",
+      "outcome": "pass",
+      "elapsed_s": 5.04,
+      "last_line": "Air support 2133 checks, 0 failures"
+    },
+    {
+      "test": "team_circuit",
+      "outcome": "pass",
+      "elapsed_s": 64.89,
+      "last_line": "Duo chain 30 Hz, 9 sites, 23 pad station taps, 6393 P2 motion frames, 193 guards. OK"
+    },
+    {
+      "test": "walk_stream",
+      "outcome": "pass",
+      "elapsed_s": 11.78,
+      "last_line": "Staged walks 65 meshes, 1186200 triangles, 1710 checks, 0 failures"
+    },
+    {
+      "test": "promenade",
+      "outcome": "pass",
+      "elapsed_s": 39.89,
+      "last_line": "Connected waterfront 2529 checks 0 failures"
+    },
+    {
+      "test": "cage_hud",
+      "outcome": "pass",
+      "elapsed_s": 14.19,
+      "last_line": "Cage HUD  462 frames, 8660 checks, 0 failures"
+    },
+    {
+      "test": "perch_recovery",
+      "outcome": "pass",
+      "elapsed_s": 5.6,
+      "last_line": "Perch recovery 0 failures"
+    },
+    {
+      "test": "gantry_art",
+      "outcome": "pass",
+      "elapsed_s": 2.19,
+      "last_line": "Gantry art 76 checks, 0 failures"
+    },
+    {
+      "test": "inner_art",
+      "outcome": "pass",
+      "elapsed_s": 6.27,
+      "last_line": "Interior views 45 checks, 0 failures"
+    },
+    {
+      "test": "river_art",
+      "outcome": "pass",
+      "elapsed_s": 2.73,
+      "last_line": "River art 322 checks, 0 failures"
+    },
+    {
+      "test": "passages_expansion",
+      "outcome": "pass",
+      "elapsed_s": 12.12,
+      "last_line": "Walking passages 968 checks 0 failures"
+    },
+    {
+      "test": "cross_dry_art",
+      "outcome": "pass",
+      "elapsed_s": 2.88,
+      "last_line": "tier=3 fixed=46224 moving=1152 total=47376"
+    },
+    {
+      "test": "cross_skiff_art",
+      "outcome": "pass",
+      "elapsed_s": 3.48,
+      "last_line": "CROSS_SKIFF 0 failures"
+    },
+    {
+      "test": "cross_rail_art",
+      "outcome": "pass",
+      "elapsed_s": 2.78,
+      "last_line": "Rail q3  45772 triangles  8 lamps"
+    },
+    {
+      "test": "cross_terminal_art",
+      "outcome": "pass",
+      "elapsed_s": 2.76,
+      "last_line": "Terminal q3  38600 triangles  8 lights"
+    },
+    {
+      "test": "belt_feed",
+      "outcome": "pass",
+      "elapsed_s": 1.57,
+      "last_line": "Deck feed 5362 checks, 4.13600015640259 s loop, 0 failures"
+    },
+    {
+      "test": "continuity",
+      "outcome": "pass",
+      "elapsed_s": 19.95,
+      "last_line": "Continuous play 551 checks 0 failures"
+    },
+    {
+      "test": "specialists_check",
+      "outcome": "pass",
+      "elapsed_s": 18.13,
+      "last_line": "Specialists 89 checks, 0 failures"
+    },
+    {
+      "test": "people_check",
+      "outcome": "pass",
+      "elapsed_s": 8.72,
+      "last_line": "room 5 errors 0"
+    },
+    {
+      "test": "battery_frames",
+      "outcome": "pass",
+      "elapsed_s": 5.58,
+      "last_line": "Specialist views verified at tier 2"
+    },
+    {
+      "test": "operator_carry",
+      "outcome": "pass",
+      "elapsed_s": 1.99,
+      "last_line": "Carry and slide 12836 checks, peak support error 0.0002 mm, failures 0"
+    },
+    {
+      "test": "cab_arms",
+      "outcome": "pass",
+      "elapsed_s": 1.5,
+      "last_line": "Cabin arms: 907 frames, peak wrist 32.6°, elbow 134.8°, 0 failures"
+    },
+    {
+      "test": "roofs_chase",
+      "outcome": "pass",
+      "elapsed_s": 2.66,
+      "last_line": "Chase, shortcuts true, auto true, lead 4.16 / 6.02 / 6.46 m, exit 1.62 s"
+    },
+    {
+      "test": "rear_clearance",
+      "outcome": "pass",
+      "elapsed_s": 5.8,
+      "last_line": "Rear clearance 1073 checks, 0 issues"
+    },
+    {
+      "test": "skiff_art",
+      "outcome": "pass",
+      "elapsed_s": 1.89,
+      "last_line": "Sea art 263 checks, 0 failures"
+    },
+    {
+      "test": "doorway",
+      "outcome": "pass",
+      "elapsed_s": 70.04,
+      "last_line": "Thresholds 26 visits 1964 frames 6963 checks, 0 failures"
+    },
+    {
+      "test": "deflect",
+      "outcome": "pass",
+      "elapsed_s": 2.5,
+      "last_line": "Deflections 6801 checks, peak 22 effects, 0 frames, 0 failures"
+    },
+    {
+      "test": "outer_routes_check",
+      "outcome": "pass",
+      "elapsed_s": 29.76,
+      "last_line": "Outer route checks 156851 fights 61 failures 0"
+    },
+    {
+      "test": "lockport_check",
+      "outcome": "pass",
+      "elapsed_s": 19.21,
+      "last_line": "Lockport 332 checks, 18 undetected, 6 firefights, 0 failures"
+    },
+    {
+      "test": "storeline_check",
+      "outcome": "pass",
+      "elapsed_s": 22.2,
+      "last_line": "Storeline 100 checks, 0 failures"
+    },
+    {
+      "test": "shaft_atrium_check",
+      "outcome": "pass",
+      "elapsed_s": 22.79,
+      "last_line": "Shaft atrium 18 quiet crossings, 290 checks, 0 failures"
+    },
+    {
+      "test": "cistern_check",
+      "outcome": "pass",
+      "elapsed_s": 60.35,
+      "last_line": "Cistern 589 checks, 36 full bypasses, 6 assaults, 0 errors"
+    },
+    {
+      "test": "ringhall_check",
+      "outcome": "pass",
+      "elapsed_s": 30.0,
+      "last_line": "Ringhall 365 checks, 0 failures"
+    },
+    {
+      "test": "innerlab_check",
+      "outcome": "pass",
+      "elapsed_s": 6.43,
+      "last_line": "Inner lab 53 checks, 0 failures"
+    },
+    {
+      "test": "link_walk_check",
+      "outcome": "pass",
+      "elapsed_s": 19.97,
+      "last_line": "LINK_WALK 65 walks, 76981 checks, 0 failures"
+    },
+    {
+      "test": "lockdown",
+      "outcome": "pass",
+      "elapsed_s": 22.61,
+      "last_line": "Lockdown 1313 checks, 0 failures"
+    },
+    {
+      "test": "articulation",
+      "outcome": "pass",
+      "elapsed_s": 10.45,
+      "last_line": "Dialogue 73 voiced 73 lip 73 jaw 73 checks 8728 failures 0"
+    },
+    {
+      "test": "gun_mix",
+      "outcome": "pass",
+      "elapsed_s": 8.88,
+      "last_line": "Weapon audio 461 checks 0 failures"
+    },
+    {
+      "test": "score_check",
+      "outcome": "pass",
+      "elapsed_s": 1.33,
+      "last_line": "Music 568 checks 0 failures, 43 stems, 56 mixes"
+    },
+    {
+      "test": "sneak_check",
+      "outcome": "pass",
+      "elapsed_s": 9.75,
+      "last_line": "Infiltration 929 checks, 0 failures"
+    },
+    {
+      "test": "fieldcraft",
+      "outcome": "pass",
+      "elapsed_s": 2.77,
+      "last_line": "Fieldcraft 280 checks 0 failures"
+    },
+    {
+      "test": "bunker_paths",
+      "outcome": "pass",
+      "elapsed_s": 70.82,
+      "last_line": "Bunker paths 108 escapes, 887 checks, 0 failures"
+    },
+    {
+      "test": "bunker_campaign",
+      "outcome": "pass",
+      "elapsed_s": 49.23,
+      "last_line": "Bunker keyboard 282 checks 0 failures"
+    },
+    {
+      "test": "bunker_input",
+      "outcome": "pass",
+      "elapsed_s": 9.77,
+      "last_line": "Bunker equipment and controls 65 checks, 0 failures"
+    },
+    {
+      "test": "range_check",
+      "outcome": "pass",
+      "elapsed_s": 2.38,
+      "last_line": "Training range 97 checks, 0 issues"
+    },
+    {
+      "test": "range_input",
+      "outcome": "pass",
+      "elapsed_s": 8.45,
+      "last_line": "Range integration 39 checks, 0 issues"
+    },
+    {
+      "test": "range_tape",
+      "outcome": "pass",
+      "elapsed_s": 7.53,
+      "last_line": "Hits [[35, \"rifle\", 0, \"B\", 0, \"body\"], [50, \"rifle\", 0, \"H\", 0, \"head\"], [83, \"rifle\", 2, \"B\", 2, \"body\"], [87, \"rifle\", 2, \"B\", 2, \"body\"], [92, \"rifle\", 2, \"B\", 2, \"body\"], [96, \"rifle\", 2, \"B\", -1, \"cover\"], [188, \"pistol\", 3, \"H\", 3, \"head\"], [225, \"p"
+    },
+    {
+      "test": "hud_input",
+      "outcome": "pass",
+      "elapsed_s": 6.6,
+      "last_line": "HUD inputs 16 checks, 0 failures"
+    },
+    {
+      "test": "input_lock",
+      "outcome": "pass",
+      "elapsed_s": 8.91,
+      "last_line": "Input lock 87 checks, 0 failures"
+    },
+    {
+      "test": "shoulder_views",
+      "outcome": "pass",
+      "elapsed_s": 31.0,
+      "last_line": "Shoulder cameras 19983 checks, 0 frames, 0 failures"
+    },
+    {
+      "test": "cover",
+      "outcome": "pass",
+      "elapsed_s": 10.39,
+      "last_line": "Player cover 1591 checks 0 failures"
+    },
+    {
+      "test": "operator_arms",
+      "outcome": "pass",
+      "elapsed_s": 1.42,
+      "last_line": "Equipment mesh checks 40323, failures 0"
+    },
+    {
+      "test": "operator_finish",
+      "outcome": "pass",
+      "elapsed_s": 0.92,
+      "last_line": "Wardrobe checks 200, failures 0"
+    },
+    {
+      "test": "stunt_checks",
+      "outcome": "pass",
+      "elapsed_s": 1.53,
+      "last_line": "Combat rig 5864 checks, worst errors in mm — grip 0.000, eye 0.000, muzzle 0.000, magazine 0.000, blade 32.86, peak arc step 52.70. Failures 0"
+    },
+    {
+      "test": "mount",
+      "outcome": "pass",
+      "elapsed_s": 2.39,
+      "last_line": "Mount 2380 checks 0 failures"
+    },
+    {
+      "test": "reactions",
+      "outcome": "pass",
+      "elapsed_s": 5.5,
+      "last_line": "Hit reactions 65559 checks, chest offset 0.011 minimum boot height 0.0 failures 0"
+    },
+    {
+      "test": "stride_check",
+      "outcome": "pass",
+      "elapsed_s": 4.31,
+      "last_line": "Stride checks 61272 contact poses 12860 failures 0"
+    },
+    {
+      "test": "roofs_geometry",
+      "outcome": "pass",
+      "elapsed_s": 3.75,
+      "last_line": "Roof structure · 837 checks · 10444 camera rays · 0 failures"
+    },
+    {
+      "test": "hall_check",
+      "outcome": "pass",
+      "elapsed_s": 6.8,
+      "last_line": "Interior survey 549 checks, 0 issues."
+    },
+    {
+      "test": "ballistics_check",
+      "outcome": "pass",
+      "elapsed_s": 20.74,
+      "last_line": "Ballistics checks 47656 failures 0"
+    },
+    {
+      "test": "foes_check",
+      "outcome": "pass",
+      "elapsed_s": 43.44,
+      "last_line": "Opponent behavior 197672 checks, 0 failures"
+    },
+    {
+      "test": "combat_hud",
+      "outcome": "pass",
+      "elapsed_s": 30.57,
+      "last_line": "Combat HUD 8021 checks, 521 frames, 0 failures"
+    },
+    {
+      "test": "roofs_check",
+      "outcome": "pass",
+      "elapsed_s": 5.0,
+      "last_line": "Parkour: 32 radial headings, 1.107 / 1.387 m tap / hold peaks, 28 input replays, 27 resume decks, 3692 checks, 0 failures"
+    },
+    {
+      "test": "roofs_controls",
+      "outcome": "pass",
+      "elapsed_s": 8.54,
+      "last_line": "Parkour controls: 24 keyboard-only runs (wide and double), 4815 key presses, 1 late jumps, 40.55 to 42.00 s, 4 simultaneous fingers and pad buttons, 0 failures"
+    },
+    {
+      "test": "roofs_touch",
+      "outcome": "pass",
+      "elapsed_s": 20.21,
+      "last_line": "Touch-only roofs 6 / 6 finished, 414 contacts, 8515 camera drags, 8655 frames, 61 checks, 0 failures"
+    },
+    {
+      "test": "trial",
+      "outcome": "pass",
+      "elapsed_s": 13.61,
+      "last_line": "Time trials 55 checks 0 errors"
+    },
+    {
+      "test": "archive",
+      "outcome": "pass",
+      "elapsed_s": 13.93,
+      "last_line": "Archive checks 162 failures 0"
+    },
+    {
+      "test": "theatre",
+      "outcome": "pass",
+      "elapsed_s": 23.0,
+      "last_line": "Continuous playback 62 nodes, 105 lines, 7 records, 597.7 seconds, 646 checks 0 failures"
+    },
+    {
+      "test": "flow",
+      "outcome": "pass",
+      "elapsed_s": 24.3,
+      "last_line": "Flow 97 checks 46 input presses 0 failures"
+    },
+    {
+      "test": "bonus",
+      "outcome": "pass",
+      "elapsed_s": 16.32,
+      "last_line": "Print 7 checks, 0 failures"
+    },
+    {
+      "test": "locks_check",
+      "outcome": "pass",
+      "elapsed_s": 0.97,
+      "last_line": "Panels: 128 optical states, 384 guided turns, 28 call and response groups, 16 complete panel pairs, 18 standalone flights, 1846 cues, 18012 checks, 0 failures"
+    },
+    {
+      "test": "gondola_input",
+      "outcome": "pass",
+      "elapsed_s": 2.21,
+      "last_line": "Gondola inputs 97, viewport changes 27, errors 0"
+    },
+    {
+      "test": "skiff_check",
+      "outcome": "pass",
+      "elapsed_s": 4.28,
+      "last_line": "Boat 34876 checks, 0 failures"
+    },
+    {
+      "test": "engage_check",
+      "outcome": "pass",
+      "elapsed_s": 74.09,
+      "last_line": "Engagement checks 526138 failures 0"
+    },
+    {
+      "test": "engage_contacts",
+      "outcome": "pass",
+      "elapsed_s": 9.91,
+      "last_line": "Engagement poses 6389, checks 6405 failures 0"
+    },
+    {
+      "test": "impact_check",
+      "outcome": "pass",
+      "elapsed_s": 2.08,
+      "last_line": "Impact checks 68226 failures 0"
+    },
+    {
+      "test": "impact_live",
+      "outcome": "pass",
+      "elapsed_s": 15.86,
+      "last_line": "Combat VFX wins 12 ticks 5640 warnings 822 peak 16 dynamic 870 shots 0 problems 0"
+    },
+    {
+      "test": "stage",
+      "outcome": "pass",
+      "elapsed_s": 27.04,
+      "last_line": "Stage checks 5790"
+    },
+    {
+      "test": "operator_check",
+      "outcome": "pass",
+      "elapsed_s": 3.47,
+      "last_line": "Operator checks 667942, poses 13357, slip per .004 cycle 2.545 mm, failures 0"
+    },
+    {
+      "test": "face_checks",
+      "outcome": "pass",
+      "elapsed_s": 0.34,
+      "last_line": "Face checks 664 failures 0"
+    },
+    {
+      "test": "location_clearance",
+      "outcome": "pass",
+      "elapsed_s": 6.76,
+      "last_line": "Survey 4792 checks. Verified 650676 architectural triangles, 0 issues."
+    },
+    {
+      "test": "location_tiers",
+      "outcome": "pass",
+      "elapsed_s": 3.89,
+      "last_line": "Location tiers 537 checks, 0 issues. Geometry estimates (main + each eligible pass once) [382338, 664938, 879111]"
+    },
+    {
+      "test": "zone_cache",
+      "outcome": "pass",
+      "elapsed_s": 16.1,
+      "last_line": "Zone cache 388 checks, 0 failures"
+    },
+    {
+      "test": "relic_check",
+      "outcome": "pass",
+      "elapsed_s": 0.97,
+      "last_line": "Relic inserts 3951 ticks, 41857 checks, 0 renders, thumb centre offset 10.88mm, failures 0"
+    },
+    {
+      "test": "skiff_motion",
+      "outcome": "pass",
+      "elapsed_s": 7.06,
+      "last_line": "Motion 9720 frames · 4854 checks · 0 errors"
+    },
+    {
+      "test": "gondola_check",
+      "outcome": "pass",
+      "elapsed_s": 6.94,
+      "last_line": "Gondola 120 trips, 120 transfers, 27.56-29.09 s, 152 projected views, 136439 checks, 0 failures"
+    },
+    {
+      "test": "cab_check",
+      "outcome": "pass",
+      "elapsed_s": 3.63,
+      "last_line": "Cabin 7 screens, 3500 shot samples, 175 matched wake poses, 19651 checks, 0 failures"
+    },
+    {
+      "test": "field_check",
+      "outcome": "pass",
+      "elapsed_s": 8.38,
+      "last_line": "Field shots 0 frames, 5334 checks, 0 failures"
+    },
+    {
+      "test": "vault_check",
+      "outcome": "pass",
+      "elapsed_s": 3.34,
+      "last_line": "Vault keys 13 views 6 levels 3 positions 2562 samples 6397 trajectory 12564 max step 0.14155787229538 checks 35156 failures 0"
+    },
+    {
+      "test": "glyphs",
+      "outcome": "pass",
+      "elapsed_s": 0.3,
+      "last_line": "Glyphs 80 keys 145 size 960x768 failures 0"
+    },
+    {
+      "test": "roofs_motion",
+      "outcome": "pass",
+      "elapsed_s": 10.01,
+      "last_line": "Trials 120 time 40.875…46.475 failures 0"
+    },
+    {
+      "test": "roofs_views",
+      "outcome": "pass",
+      "elapsed_s": 23.28,
+      "last_line": "Parkour takeovers: 2775 points, 160 needed a checkpoint, 0 stalls"
+    },
+    {
+      "test": "layout",
+      "outcome": "pass",
+      "elapsed_s": 70.05,
+      "last_line": "Views 13 frames 2535 issues 0 unique 0"
+    },
+    {
+      "test": "campaign",
+      "outcome": "pass",
+      "elapsed_s": 284.79,
+      "last_line": "End-to-end checks 3264 failures 0"
+    },
+    {
+      "test": "restore",
+      "outcome": "pass",
+      "elapsed_s": 285.1,
+      "last_line": "End-to-end checks 3753 failures 0"
+    },
+    {
+      "test": "route_input",
+      "outcome": "pass",
+      "elapsed_s": 209.89,
+      "last_line": "Campaign controls 12613 checks 0 failures"
+    },
+    {
+      "test": "navigation",
+      "outcome": "pass",
+      "elapsed_s": 56.85,
+      "last_line": "Navigation 1242 checks 0 failures"
+    },
+    {
+      "test": "transfer_check",
+      "outcome": "pass",
+      "elapsed_s": 55.9,
+      "last_line": "Async loading and input 1469 checks 0 failures, 21 loads. Slowest commit 921.1ms"
+    },
+    {
+      "test": "pressure",
+      "outcome": "pass",
+      "elapsed_s": 10.03,
+      "last_line": "Door entries 12/12, total 89"
+    },
+    {
+      "test": "detour19",
+      "outcome": "pass",
+      "elapsed_s": 225.58,
+      "last_line": "Independent story 128 checks / 0 failures"
+    },
+    {
+      "test": "touch19",
+      "outcome": "pass",
+      "elapsed_s": 37.04,
+      "last_line": "Air support 71 checks 0 failures"
+    },
+    {
+      "test": "voice_route20",
+      "outcome": "pass",
+      "elapsed_s": 22.57,
+      "last_line": "Director voice test 31 distinct clips, 157 checks 0 failures"
+    },
+    {
+      "test": "arrival20",
+      "outcome": "pass",
+      "elapsed_s": 29.33,
+      "last_line": "Physical entries 1755 checks 0 failed"
+    },
+    {
+      "test": "cancel20",
+      "outcome": "pass",
+      "elapsed_s": 18.05,
+      "last_line": "Cancellation 45 checks 0 failures"
+    },
+    {
+      "test": "voice_delivery20",
+      "outcome": "pass",
+      "elapsed_s": 0.24,
+      "last_line": "Split volume checks, 436 independent takes, 414 embedded, 22 open rows"
+    }
+  ]
+}

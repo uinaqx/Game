@@ -116,7 +116,7 @@ func combat()->void:
 	foe.attacks=1
 	foe.pressure=.0
 	step(s,1450)
-	check(s.stats.support_damage>25. and foe.hp>.5*foe.max_hp,"bounded support")
+	check(is_equal_approx(s.stats.support_damage,.92*foe.max_hp) and is_equal_approx(foe.hp,.08*foe.max_hp),"doubled support allowance on an unmarked distant guard")
 	check(foe.pressure>.0,"pressure")
 	s.manual_aim=true
 	s.aim_id=0

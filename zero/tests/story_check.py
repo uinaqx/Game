@@ -33,15 +33,20 @@ assert [t['uid'] for t in rows if t.get('hold')]==['silence']
 lines={k['uid']:k for k in rows if not k.get('hold')}
 vdir=game/'voice'
 assert {f.stem for f in vdir.glob('*.ogg')}=={'v'+k for k in idx}
-assert set(idx)<=set(lines)
+assert not {"A019","silence","tape0"} & set(idx)
 assert lines['jam0']['text']=='停手！不是我杀的——她根本没死！他们给你戴的是——'
 assert lines['reply0']['text']=='明白了，长官。下一个目标是谁？'
 v2=json.loads((game/'story/lines18.json').read_text(encoding='utf8'))
-assert len(v2)==290 and len({key.lower() for key in v2})==290
+assert len(v2)==291 and len({key.lower() for key in v2})==291
+assert v2["bridge_warning"]["text"]=="小心，前方有敌人。"
 assert [key for key,line in v2.items() if not line['seconds']]==['silence']
 extra=json.loads((game/'story/coast_lines.json').read_text(encoding='utf8'))
 assert len(extra)==127 and not (set(v2)&set(extra))
 v2.update(extra)
+illustrated=json.loads((game/'story/comic_lines.json').read_text(encoding='utf8'))
+assert len(illustrated)==21 and not set(illustrated)&set(v2)
+v2.update(illustrated)
+assert len(v2)==439
 for key,line in v2.items():
     assert line['text'] and line['who'],key
     if key!='silence':assert len(line['text'])<=8.5*line['seconds']+.001,key
@@ -67,12 +72,12 @@ assert [line['uid'] for line in book['records'][4]['lines']][-2:]==['rec_return2
 assert s['pocket']['fx'][0]==[2.44,'lighter',.35]
 assert s['awake']['span']==s['awake2']['span'] and s['awake']['fx']==s['awake2']['fx']
 assert all(not s[q]['music'] for q in ('breathe','cover','scar','pocket','reply'))
-# The shipping cut must be truly subtitle-only. Optional creator-supplied
-# recordings can be validated separately without accepting stale metadata.
+# The worksheet covers only film and archives. Validate the field, air and
+# training recordings against the same published script as those captions.
 assert all(n in lines for n in ['jam0','wire0','dinner4','proof2','reply0','iris0'])
 assert len(lines)==105 and all(len(t['text'])>0 and t['seconds']>=.25 for t in lines.values())
-from articulation import manifest, check as check_dub
-check_dub(manifest(book),vdir,idx,json.loads((vdir/'articulation.json').read_text()),
+from articulation import game_manifest, check as check_dub
+check_dub(game_manifest(book),vdir,idx,json.loads((vdir/'articulation.json').read_text()),
           {f.stem[1:]:f for f in vdir.glob('*.ogg')},subtitle_only='--subtitle-only' in sys.argv)
 for page in book['cuts']+book['records']:
     previous_end=-1.
@@ -83,11 +88,11 @@ for page in book['cuts']+book['records']:
             previous_end=t['at']+t['seconds']
 
 for k,(who,text,sec,envelope) in idx.items():
-    t=lines[k]
+    t=lines.get(k,v2[k])
     assert (who,text)==(t['who'],t['text']),k
     assert abs(sec-len(envelope)/25)<.085 and all(0<=y<=99 for y in envelope)
     assert (vdir/('v'+k+'.ogg')).read_bytes()[:4]==b'OggS'
-    if t['at']>=0:
+    if t.get('at',-1)>=0:
         part=next(q for q in s.values() if t in q.get('lines',[]))
         assert sec+t['at']<part['span']+.02,(k,sec,t['at'])
 print('Story',len(lines),'lines,',len(idx),'voiced,',round(sum(x[2] for x in idx.values()),2),'seconds')
@@ -103,6 +108,13 @@ assert loops==sound_names-cues,loops^(sound_names-cues)
 all_fx={a[1] for t in s.values() for a in t.get('fx',[])}
 for script in game.rglob('*.gd'):
     all_fx.update(re.findall(r'(?:cue.emit|play_cue|_cue)\(\s*"(\w+)"',script.read_text()))
+# The platoon mixer gives each gun a separate polyphony budget. Resolve
+# those runtime keys to the raw clips and test every model and variant.
+if 'line_' in all_fx:
+    group=(game/'combat/soundscape.gd').read_text().split('static func platoon_report',1)[1]
+    assert 'sim.cue.emit("line_"+key' in group and 'trim_prefix("line_")' in f.read_text()
+    all_fx.remove('line_')
+    all_fx.update({gun+str(i) for gun in ('carbine','sidearm','lightmg','compact') for i in (1,2,3)}|{'shotgun','sniper'})
 assert not all_fx-cues-aliases,all_fx-cues-aliases
 print('SFX',len(cues),'loops',len(sound_names-cues))
 retained={'parry': 'a448e08ecb4d85f2abc0a661da64d15c32652f32e5fc0286c812c40e73099163', 'red': 'e467d236ea3374ad5515045aea0b27614861498ab75c8d763238376bd016b19f', 'charge': '2dacba6795180bf44acca9530db0446a36d57822cc2f58b5e79c15b3f4fc4ea3'}

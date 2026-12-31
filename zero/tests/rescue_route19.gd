@@ -36,6 +36,7 @@ func play(skip:bool)->void:
 	var agent:Agent
 	var air:Air
 	var taps:=0
+	var crossed:=false
 	for i in 30*520:
 		if g.mode=="result":break
 		if at!=g.run.at:
@@ -80,6 +81,25 @@ func play(skip:bool)->void:
 				if g.film.waiting:
 					taps+=1
 					g.action("next")
+			"comic_read":
+				check(not crossed and g.pages20.source=="overwatch" and g.pages20.dest=="f22","air-to-pier interlude occurs once")
+				crossed=true
+				frozen()
+				if skip:
+					keys.tap(KEY_F)
+				else:
+					var clock:float=g.run.elapsed
+					check(g.pages20.index==0 and g.pages20.count()==2,"open on the convoy")
+					g.advance(dt)
+					keys.tap(KEY_RIGHT)
+					check(g.pages20.index==1 and g.run.elapsed==clock,"reach the landing without charging mission time")
+					keys.tap(KEY_LEFT)
+					check(g.pages20.index==0,"read the convoy again")
+					keys.tap(KEY_RIGHT)
+					keys.tap(KEY_SPACE)
+				check(g.mode=="fight" and g.beat.id=="f22","continue to the wharf")
+				if g.mode!="fight":break
+				continue
 			"work":
 				if g.job.done:
 					if g._interact_cd<=0.:keys.tap(KEY_F)
@@ -90,6 +110,7 @@ func play(skip:bool)->void:
 				break
 		g.advance(dt)
 	check(seen==ORDER,str(seen))
+	check(crossed,"include the landing in the standalone route")
 	if g.mode!="result":
 		check(false,"no debrief")
 		return

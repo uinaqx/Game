@@ -7,6 +7,8 @@ var drops=preload("res://combat/drops.gd").new()
 var locker=preload("res://ui/locker.gd").new()
 var tutorial
 var _field_queue:Array[String]=[]
+var _cross_voice:=""
+var _resume_cue:=""
 var _field_sent:Dictionary={}
 const Coast=preload("res://front/routes.gd")
 const Radio=preload("res://front/radio.gd")
@@ -19,6 +21,17 @@ const Transfer=preload("res://story/transfer.gd")
 const INTERACT:=["推开侧门","走上步桥","穿过水闸","登上检修梯","去值勤室","按住队长","查看左手","启动吊台","接入门锁","接通电源","检查通讯器","靠近防爆门"]
 const Link=preload("res://world/link_walk.gd")
 var passage
+var pages20:=preload("res://story/interlude.gd").new()
+var _next_page_cut:=-1
+var _mid_stairs:=false
+var _comic_lines:Array[String]=[]
+var _comic_wait:=.0
+var _page_spoken:Array[String]=[]
+var _stair_page:=false
+var _boarder
+var _drill_build:=false
+var _last_drill_cue:=""
+var _drill_data:Dictionary={}
 var transfer:=Transfer.new()
 var first_tip:=""
 var _needs_start:=false
@@ -189,6 +202,7 @@ func _window_mode()->void:
 
 func _exit_tree()->void:
 	controls.stop_walk()
+	pages20.shutdown()
 	transfer.close()
 
 func _first_frame()->void:
@@ -198,7 +212,7 @@ func _first_frame()->void:
 func _frame_budget()->void:
 	if not desktop or capture:return
 	var cap:int=FRAME_LIMITS[shelf.prefs.frame_limit]
-	if mode in ["menu","pause","settings","guide","journal","library","channel","confirm","squad","locker"]:
+	if mode in ["menu","pause","settings","guide","journal","library","channel","confirm","squad","locker","comic_read"]:
 		cap=mini(cap,30)
 	# Windows uses a sleeping wait instead of spinning up to the deadline.
 	OS.low_processor_usage_mode=_background or cap==30 or shelf.prefs.quality==0
@@ -210,7 +224,7 @@ func _notification(what:int)->void:
 		controls.stop_walk()
 		_frame_ms=-1
 		controls.reset()
-		if mode in ["work","fight","walk","film","logs","passage"] and not transfer.active and not capture:push("pause")
+		if mode in ["work","fight","walk","film","logs","passage","comic_read"] and not transfer.active and not capture:push("pause")
 		if desktop and not _background:
 			_background=true
 			_resume_sound=not sound.stopped
@@ -236,8 +250,11 @@ func _input(e:InputEvent)->void:
 		if e is InputEventKey and e.pressed and not e.echo and (e.keycode==KEY_F11 or (e.alt_pressed and e.keycode==KEY_ENTER)):
 			action("fullscreen")
 			return
+	if mode=="passage" and _boarder and _boarder.boarding:
+		if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:back()
+		return
 	if (e is InputEventScreenTouch or e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton) and e.pressed:sound.unlock()
-	if desktop and duo.event(self,e):return
+	if mode!="comic_read" and desktop and duo.event(self,e):return
 	controls.feed(e)
 func _resize()->void:
 	if not cam or not hud:return
@@ -276,6 +293,7 @@ func apply()->void:
 	if job and not transfer.active:
 		job.reduced=opt.reduced
 		if job.has_method("refresh_detail"):job.refresh_detail(int(opt.quality))
+	if _boarder:_boarder.refresh(self)
 	_resize()
 func reset_camera()->void:
 	cam.environment=null
@@ -292,9 +310,16 @@ func reset_camera()->void:
 	cam.current=true
 func purge(keep_film:=false)->void:
 	duo.detach(self)
+	_drill_build=false
+	_drill_data={}
+	if _boarder:_boarder.close()
+	_boarder=null
+	_stair_page=false
 	tutorial=null
 	drops.clear()
 	_field_queue.clear()
+	_cross_voice=""
+	_resume_cue=""
 	_field_sent.clear()
 	_chief_departed=false
 	_insert.clear()
@@ -343,7 +368,7 @@ func set_mode(name_:String,live_controls:=false)->void:
 func push(name_:String)->void:
 	if name_==mode:return
 	if overlay.is_empty():
-		if mode in ["fight","film","logs","work","walk","passage"]:sound.hold(true)
+		if mode in ["fight","film","logs","work","walk","passage","comic_read"]:sound.hold(true)
 	overlay.push_back({"mode":mode,"age":age,"page":page,"tab":tab,"post":post_time})
 	set_mode(name_)
 	page=0
@@ -406,6 +431,7 @@ func _loot_change()->void:
 			# the location of a pickup in a potentially exposed lane.
 			run.patrol.mask=recent.mask
 			run.patrol.seconds=recent.seconds
+			if recent.has("section"):run.patrol.section=recent.section
 	_save_equipment()
 	checkpoint()
 
@@ -445,13 +471,28 @@ func _tutorial_now()->void:
 	set_mode("fight")
 	fight=Stage.new()
 	add_child(fight)
-	fight.setup(cam,12,shelf.prefs.difficulty,{"tutorial":run.get("tutorial",{})},run.seed_no,shelf.prefs.quality,shelf.prefs.reduced,_cue)
+	_drill_data={"tutorial":run.get("tutorial",{})}
+	_drill_build=true
+	fight.begin_setup(cam,12,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_drill_data)
+	if not transfer.active:
+		while not _drill_step():pass
+
+func _drill_step()->bool:
+	if not _drill_build:return true
+	if not fight.setup_step(12,shelf.prefs.difficulty,_drill_data,run.seed_no,_cue):return false
+	_drill_build=false
 	tutorial=fight.sim
+	_last_drill_cue=""
+	for id in ["A001","A002","A003","A004","drill_red"]:sound.prime_voice(id)
 	sound.scene("fan")
 	run.tutorial=tutorial.snapshot()
 	checkpoint()
+	return true
 
 func _tutorial_step()->void:
+	if tutorial.talk!=_last_drill_cue:
+		_last_drill_cue=tutorial.talk
+		if not _last_drill_cue.is_empty():_speak_field(_last_drill_cue)
 	if tutorial.finished:
 		if training:
 			training_back()
@@ -470,6 +511,10 @@ func _tutorial_step()->void:
 
 func menu()->void:
 	transfer.reset_forecast()
+	pages20.clear()
+	_page_spoken.clear()
+	_next_page_cut=-1
+	_mid_stairs=false
 	_departure_lines.clear()
 	_adjacent_radio.clear()
 	_from_squad=false
@@ -623,7 +668,7 @@ func _load(label:String,task:Callable,site:int=-1,script_path:String="")->bool:
 	if not animated():return false
 	if transfer.active:return true
 	var linked:bool=task.get_method()=="_enter_linked"
-	var adjacent:bool=task.get_method()=="_enter_now" and mode in ["walk","fight","work"] and (not training or screening or convoy) and transfer.forecast_room!=null and site>=0 and transfer.forecast_room.site==site
+	var adjacent:bool=task.get_method()=="_enter_now" and mode in ["walk","fight","work","comic_read"] and (not training or screening or convoy) and transfer.forecast_room!=null and site>=0 and transfer.forecast_room.site==site
 	if mode=="fight" and site<0 and task.get_method()=="_enter_now" and script_path==JOBS.overwatch and transfer.forecast_room and transfer.forecast_room.job=="overwatch":
 		adjacent=true
 	if mode=="film" and beat.get("group","")=="relay" and (not training or screening):
@@ -633,6 +678,7 @@ func _load(label:String,task:Callable,site:int=-1,script_path:String="")->bool:
 		controls.bridge_walk()
 	controls.reset()
 	_frame_ms=-1
+	if linked:_cross_voice=sound.reading
 	sound.silence()
 	sound.cut_fx(mode in ["fight","walk","passage","work"])
 	var local:bool=passage is Link or task.get_method()=="_start_link"
@@ -684,7 +730,62 @@ func _script_for(b:Dictionary)->String:
 
 # Arrival walks share a checkpoint with their destination. Direct training
 # and an older checkpoint at a fight still enter the playable room itself.
-func _transition(n:int,restoring:bool=false)->void:
+func _open_pages(origin:String,n:int,mid:bool=false)->bool:
+	if theatre or (training and not screening) or n<0 or n>=cuts.size():return false
+	if not pages20.begin(self,origin,cuts[n].id):return false
+	_next_page_cut=n
+	_mid_stairs=mid
+	if not mid:
+		if duo.active:duo.detach(self)
+		_field_queue.clear()
+		line_left=.0
+		sound.silence()
+		sound.cut_fx(true)
+		sound.scene("calm" if origin in ["f16","mirrors","lift_up"] else "suspense")
+	message_time=.0
+	set_mode("comic_read")
+	_comic_lines=pages20.current_ids()
+	_comic_wait=maxf(line_left,.15)
+	for id in _comic_lines:sound.prime_voice(id)
+	return true
+
+func _read_spread(dt:float)->void:
+	transfer._step_ahead(self)
+	_comic_wait-=dt
+	if _mid_stairs:line_left=maxf(.0,line_left-dt)
+	if _comic_wait>0. or _comic_lines.is_empty():return
+	var key:String=_comic_lines.pop_front()
+	var row:Dictionary=pages20.line(key)
+	_comic_wait=maxf(sound.speak(key,[row.who,row.text]),float(row.seconds))+.09
+
+func _turn_page(direction:int)->void:
+	var old:int=pages20.index
+	if direction!=0 and not pages20.turn(self,direction):
+		if old!=pages20.index:
+			sound.silence()
+			_comic_lines=pages20.current_ids()
+			_comic_wait=.13
+			for id in _comic_lines:sound.prime_voice(id)
+			line_left=.0
+		return
+	_comic_lines.clear()
+	_page_spoken.assign(pages20.consumed)
+	pages20.clear()
+	sound.silence()
+	var target:=_next_page_cut
+	_next_page_cut=-1
+	if _mid_stairs:
+		_mid_stairs=false
+		line_left=.0
+		field_radio.skip_read(_page_spoken)
+		run.read_panels=_page_spoken.duplicate()
+		_page_spoken.clear()
+		set_mode("fight")
+		controls.sync_mouse()
+		return
+	_transition(target,false,true)
+
+func _transition(n:int,restoring:bool=false,after_page:bool=false)->void:
 	if rescue_story:
 		if n>replay_until:
 			_debrief_rescue()
@@ -697,6 +798,7 @@ func _transition(n:int,restoring:bool=false)->void:
 	if theatre or (training and not screening) or n<0 or n>=cuts.size() or (screening and n>replay_until):
 		enter(n)
 		return
+	if not restoring and not after_page and beat.get("id","")!="roofs" and _open_pages(beat.get("id",""),n):return
 	var source:int=Store.LINKS.get(cuts[n].id,-1)
 	if source<0 or (restoring and run.get("link",-1)!=source):
 		enter(n)
@@ -708,14 +810,90 @@ func _transition(n:int,restoring:bool=false)->void:
 		(source==12 and job_id=="skiff") or (source==14 and job_id=="gondola"))
 	transfer.request_pair(self,cuts[n].id,source,arrive)
 
+func _join_stage(n:int,source:int)->void:
+	# Both prebuilt nodes enter the same World3D before the cover is lifted.
+	# The site keeps ownership of the player, weapons, actors and sky.
+	var deck=transfer.walk_in(self,source)
+	if not deck:
+		deck=Link.new()
+		add_child(deck)
+		var hot:bool=source==12 and run.get("hot_from",-1)>=6
+		deck.setup(cam,source,shelf.prefs.quality,shelf.prefs.reduced,_cue,run.weapon,hot,Link.survey(source,shelf.prefs.quality,hot,true))
+	if not transfer._needed:
+		# Synchronous execution and headless campaign playback use the exact
+		# same cut openings and collision data as a threaded arrival.
+		var id:int=Link.JOINED[source]
+		var surveyed:=Transfer.Foyer._survey(id,int(shelf.prefs.quality),source)
+		Transfer.commit_for(film.geography,surveyed)
+		film.geography.arrival=source
+	_enter_now(n)
+	run.link=source
+	var stage=fight
+	stage.approach_deck=deck
+	deck.reparent(stage,false)
+	if deck.branch:deck.branch.restore(deck,(int(run.get("plant",0))&(1<<(source-11)))!=0)
+	deck.first_step(stage)
+	_stair_page=source==3
+	_interact_cd=.0
+	guide_timer=.0
+	if source==11:
+		_utter("A015")
+		_utter("A016")
+	if source==12:_utter("A031")
+	sound.scene("suspense" if deck.danger else Link.Spur.MIX[source] if deck.branch else Mixer.ROOM[source])
+	checkpoint()
+
+func _walk_in(dt:float)->void:
+	if not fight or not fight.approach_deck:return
+	var deck=fight.approach_deck
+	var sim=fight.sim
+	var at:Vector3=sim.player.pos
+	if not deck.crossed:
+		if not _aside_played and deck.progress()>.14:
+			_aside_played=true
+			_utter("link"+str(deck.link))
+		if _stair_page and deck.progress()>=.68 and not sim.lost:
+			_stair_page=false
+			if _open_pages("roofs",run.at,true):return
+		# Firing from the bridge can alert the guards, but the bullet must
+		# never advance the player's position, checkpoint or stair sequence.
+		if not deck.reached(at):
+			if fight.infiltrating:
+				if sim.alert or sim.stats.shot>0:sound.yard_scene(sim,sim.index)
+				if sim.breached and run.get("hot_from",-1)<0:
+					run.hot_from=sim.index
+					run.weapon=sim.player.hand
+					checkpoint()
+			elif sim.stats.shot>0:
+				sound.scene(Coast.SCORE[sim.index-14] if fight.is_operation else Mixer.SKIRMISH[sim.index])
+			return
+		if not sim.lost:
+			deck.crossed=true
+			sim.approaching=false
+			run.link=-1
+			# Once across, save the next retry on the combat floor. The
+			# traversed approach remains present and can be walked back.
+			if fight.is_operation:
+				sound.scene(Coast.SCORE[sim.index-14])
+				duo.join(self)
+				teach("command","搭档",6.)
+			elif fight.infiltrating:
+				sound.yard_scene(sim,sim.index)
+				if not sim.alert:teach("yard" if fight.is_yard else "bunker","潜行" if fight.is_yard else "潜入",6.)
+			else:sound.scene(Mixer.SKIRMISH[sim.index])
+			checkpoint()
+
 func _start_link(n:int,source:int)->void:
+	if source in Link.JOINED:
+		_join_stage(n,source)
+		return
 	purge()
 	overlay.clear()
 	sound.hold(false)
 	message_time=.0
 	beat=cuts[n]
 	run.loot={};run.puzzle=-1
-	run.at=n;run.link=source;run.patrol={};run.cleared=false;run.erase("exit_at")
+	run.at=n;run.link=source;run.read_panels=[];run.patrol={};run.cleared=false;run.erase("exit_at")
 	run.reader=-1;run.hides=[];run.bypassed=0;run.incidents=0
 	run.erase("air_run");run.stage=0;run.deck=0;run.lap=.0;run.falls=0;run.page=0;run.heard=0;run.aided=false
 	helped=false
@@ -725,9 +903,12 @@ func _start_link(n:int,source:int)->void:
 	if not passage:
 		passage=Link.new()
 		add_child(passage)
-		passage.setup(cam,source,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_cue,run.weapon,lock,transfer.prepared)
+		passage.setup(cam,source,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_cue,run.weapon,lock,Link.survey(source,shelf.prefs.quality,lock,true) if source==13 else transfer.prepared)
 	_load_equipment(passage.arms.sim)
-	transfer.pose_walk(passage)
+	if source==13:
+		_boarder=preload("res://world/boarding_walk.gd").new()
+		_boarder.attach(self)
+	else:transfer.pose_walk(passage)
 	_resume_lines()
 	match source:
 		9:_utter("A036");_utter("A037")
@@ -757,6 +938,9 @@ func _enter_linked(n:int)->void:
 
 func _leave_link()->void:
 	_save_equipment()
+	if _boarder:
+		_boarder.start(self)
+		return
 	var n:int=run.at
 	# Match the new room to the closed doors on the last landing.
 	if not _load(_entry_label(beat),_enter_linked.bind(n),site_for(beat),_script_for(beat)):_enter_linked(n)
@@ -778,7 +962,7 @@ func enter(n:int)->void:
 	var site:=site_for(dest)
 	var cold:bool=site>=0 and film.geography.get("id",-1)!=site
 	var prepare_walk:bool=dest.kind=="passage" and not transfer.active
-	var deliberate:=mode in ["menu","library","walk","passage","work","failed","choice","result","fight"]
+	var deliberate:=mode in ["menu","library","walk","passage","work","failed","choice","result","fight","comic_read"]
 	if not theatre and (deliberate or dest.kind in ["job","passage"] or cold) and _load(_entry_label(dest),_enter_now.bind(n),site,_script_for(dest)):
 		if prepare_walk and not transfer.early_walk(self,dest.id=="infirmary"):transfer.stage_walk(dest.id=="infirmary",int(shelf.prefs.quality))
 		return
@@ -793,6 +977,7 @@ func _enter_now(n:int)->void:
 		run.erase("air_run");run.stage=0;run.deck=0;run.aided=false;run.cleared=false;run.erase("exit_at");run.lap=0.;run.falls=0;run.page=0;run.heard=0
 	if tutorial!=null:run.tutorial={}
 	if not preserve:
+		run.read_panels=[]
 		run.patrol={}
 		run.puzzle=-1
 		run.loot={}
@@ -843,7 +1028,7 @@ func _enter_now(n:int)->void:
 			set_mode("credits")
 			credit_time=0.
 			sound.scene("",true)
-	checkpoint()
+	if not (fight and fight.data.has("arrival")):checkpoint()
 
 func _start_fight()->void:
 	_case_returned=false
@@ -883,12 +1068,18 @@ func _start_fight()->void:
 		sim.event.connect(_field_event)
 		sim.radio.connect(field_radio.chatter)
 		field_radio.arrive(self,sim,_adjacent_radio)
+		if transfer.active:
+			for row in field_radio.queue.slice(0,5):sound.prime_voice(row[3])
+		if not _page_spoken.is_empty():run.read_panels=_page_spoken.duplicate()
+		_page_spoken.assign(run.get("read_panels",[]))
+		field_radio.skip_read(_page_spoken)
+		_page_spoken.clear()
 		_adjacent_radio.clear()
 		sound.scene(Coast.REST[sim.index-14] if sim.complete else "alarmyard" if sim.index==20 and sim.battle.alarm else Coast.SCORE[sim.index-14])
-		duo.join(self)
+		if beat.index!=17 or not fight.data.has("arrival"):duo.join(self)
 		drops.setup(fight,run.get("loot",{}))
 		fight.visual(.0)
-		if not sim.battle:teach("command","搭档",6.)
+		if not sim.battle and not fight.data.has("arrival"):teach("command","搭档",6.)
 		return
 	if fight.is_range:
 		fight.sim.record=shelf.range_best
@@ -906,7 +1097,7 @@ func _start_fight()->void:
 		if run.reader>=0:fight.sim.carried_time=run.lap
 		fight.follow=fight.sim.player.pos
 		fight._redraw(.0,true)
-		teach("yard","潜行",7.)
+		if not fight.data.has("arrival"):teach("yard","潜行",7.)
 		sound.scene("veil")
 		return
 	if run.cleared:
@@ -925,7 +1116,7 @@ func _start_fight()->void:
 			fight.visual(.0)
 			sound.scene(Mixer.SKIRMISH[beat.index])
 			return
-		teach("bunker","潜入",7.)
+		if not fight.data.has("arrival"):teach("bunker","潜入",7.)
 		sound.scene(Mixer.ROOM[int(beat.index)])
 		return
 	sound.scene(Mixer.SKIRMISH[int(beat.index)])
@@ -942,6 +1133,9 @@ func _start_brief()->void:
 
 func _create_game()->void:
 	controls.reset()
+	if _boarder and job_id=="gondola":
+		_boarder.close()
+		_boarder=null
 	if job and is_instance_valid(job) and job is Node:job.free()
 	job=transfer.collect_job(self,job_id)
 	if job:
@@ -983,6 +1177,8 @@ func _create_game()->void:
 func on_ready_job()->void:
 	if not job or not (_wait_job or not transfer.active or _needs_start):return
 	_wait_job=false
+	if job_id=="gondola" and not _boarder and (not training or screening):
+		job.works.equip(str(run.weapon))
 	if job_id=="overwatch":
 		if not job.message.is_connected(_airborne):job.message.connect(_airborne)
 		if job.stage==1 and run.has("air_run"):job.resume_bridge(run.air_run)
@@ -1133,6 +1329,11 @@ func _resume_floor()->void:
 	else:sound.scene(Mixer.ROOM[7])
 	checkpoint()
 
+func _speak_field(id:String)->void:
+	if id=="A019" or id.is_empty():return
+	var clip:="rec_raw0" if id=="tape0" else id
+	sound.speak(clip,[Lines.who(id),Lines.text(id)])
+
 func _say_while_moving(text:String,span:float)->void:
 	field_line=text
 	line_span=span
@@ -1147,7 +1348,7 @@ func _resume_lines()->void:
 # Resume an unfinished sentence at the same timestamp across an open
 # threshold, even if the player sprints through its whole approach.
 func _unspoken()->Dictionary:
-	return {"queue":_field_queue.duplicate(),"text":field_line,"span":line_span,"left":line_left}
+	return {"queue":_field_queue.duplicate(),"text":field_line,"span":line_span,"left":line_left,"voice":sound.reading if not sound.reading.is_empty() else _cross_voice}
 
 func _continue_lines(talk:Dictionary)->void:
 	if mode not in ["walk","fight","work","passage"] or (fight and fight.is_operation):return
@@ -1156,6 +1357,7 @@ func _continue_lines(talk:Dictionary)->void:
 	field_line=talk.text
 	line_span=talk.span
 	line_left=talk.left
+	_resume_cue=talk.get("voice","") if line_left>0. else ""
 	_next_line()
 
 func _utter(id:String,repeat:=false)->void:
@@ -1163,9 +1365,14 @@ func _utter(id:String,repeat:=false)->void:
 	_field_sent[id]=true
 	if id=="A019" and not shelf.prefs.captions:return
 	_field_queue.append(id)
+	if transfer.active:sound.prime_voice("rec_raw0" if id=="tape0" else id)
 	_next_line()
 
 func _next_line()->void:
+	if transfer.active:return
+	if not _resume_cue.is_empty():
+		sound.resume_take(_resume_cue,maxf(.0,line_span-line_left))
+		_resume_cue=""
 	if _field_queue.is_empty() or line_left>0.:return
 	var key:String=_field_queue.pop_front()
 	if key.begins_with("eye_"):
@@ -1173,6 +1380,7 @@ func _next_line()->void:
 		if Lines.who(key) in ["七号车","十二号车","严峥","郑班长"]:_cue("radio",.21,1.04)
 	var prefix:="" if key=="A019" else Lines.who(key)+"　"
 	_say_while_moving(prefix+Lines.text(key),Lines.duration(key))
+	_speak_field(key)
 
 func _by_tape()->bool:
 	return mode in ["walk","fight"] and is_instance_valid(fight) and fight.sim.index==4 and is_instance_valid(fight.people) and fight.people.near_recorder(fight.sim.player.pos)
@@ -1193,12 +1401,13 @@ func _asides(dt:float)->void:
 				if sim.elapsed>=1.4:_utter("air2")
 			3:
 				var point:Vector3=fight.people.chief
-				if not _chief_seen and sim.elapsed>=.69:
+				var chase_time:float=fight.people._clock if fight.approach_deck else sim.elapsed
+				if not _chief_seen and chase_time>=.69:
 					var seen:bool=point.is_finite() and cam.is_position_in_frustum(point)
-					if seen or sim.elapsed>=3.35 or mode=="walk":
+					if seen or chase_time>=3.35 or mode=="walk":
 						_chief_seen=true
 						_utter("chief-seen" if seen else "chief-late")
-				if _chief_seen and not _chief_departed and (not point.is_finite() or sim.elapsed>4.5):
+				if _chief_seen and not _chief_departed and (not point.is_finite() or chase_time>4.5):
 					_chief_departed=true
 					_utter("A017")
 			4:
@@ -1287,7 +1496,7 @@ func _process_stage(dt:float)->void:
 		drops.tick(dt)
 		_asides(dt)
 		return
-	if tutorial==null and _pilot and (fight.is_operation or not sim.won) and not sim.lost:
+	if tutorial==null and _pilot and not (fight.approach_deck and sim.approaching) and (fight.is_operation or not sim.won) and not sim.lost:
 		_pilot.step(sim,dt)
 		if not skip_view:fight.visual(dt)
 	else:
@@ -1298,6 +1507,9 @@ func _process_stage(dt:float)->void:
 		_tutorial_step()
 		return
 	if drops.active():drops.tick(dt)
+	if fight.approach_deck:
+		_walk_in(dt)
+		if mode=="comic_read" or sim.approaching and not sim.lost:return
 	if fight.is_operation and not sim.lost:
 		field_radio.tick(self,sim,dt)
 		return
@@ -1368,10 +1580,19 @@ func _process_stage(dt:float)->void:
 
 func sneaking()->bool:
 	return mode=="fight" and is_instance_valid(fight) and fight.infiltrating
+func _service_path():
+	if mode=="fight" and is_instance_valid(fight) and fight.approach_deck:
+		var deck=fight.approach_deck
+		if deck.near_panel(fight.sim.player.pos):return deck
+	return null
+
 func prompt()->String:
+	var path=_service_path()
+	if path:return path.branch.prompt(path.pos)
 	if mode=="fight" and fight and fight.is_operation:return fight.sim.prompt()
 	if _by_tape() and _tape_time<=.0:return "再听一遍" if run.choice==0 else "听录音"
 	if sneaking():return fight.sim.prompt()
+	if mode=="passage" and _boarder and _boarder.boarding:return ""
 	if mode=="passage" and passage is Link and passage.at_panel():return passage.prompt()
 	if mode=="passage" and passage.ready_at():
 		if passage is Link:return passage.prompt()
@@ -1387,6 +1608,15 @@ func prompt()->String:
 func interact()->void:
 	if _interact_cd>0. or prompt()=="":return
 	_interact_cd=.29
+	var path=_service_path()
+	if path:
+		if path.branch.toggle(path):
+			var bit:=1<<(int(path.link)-11)
+			var was:int=run.get("plant",0)
+			run.plant=was|bit if path.branch.changed else was&~bit
+			if path.branch.changed:_utter("opt"+str(path.link))
+			checkpoint()
+		return
 	if mode=="fight" and fight.is_operation:
 		if fight.sim.use():_field_depart()
 		return
@@ -1516,7 +1746,9 @@ func open_file(page_no:int)->void:
 	run.heard|=1<<rec_page
 	sound.silence()
 	rec_row=-1;rec_time=.0;rec_total=.26
-	for row in entry().lines:rec_total+=float(row.seconds)+.35
+	for row in entry().lines:
+		rec_total+=float(row.seconds)+.35
+		sound.prime_voice(row.uid)
 	rec_total+=.57
 	rec_total=archive.reading_time(entry(),rec_total)
 	archive.reset(entry(),rec_total)
@@ -1571,9 +1803,14 @@ func advance(dt:float)->void:
 		line_left=maxf(.0,line_left-dt)
 		_next_line()
 	message_time=maxf(0.,message_time-dt)
-	guide_timer=maxf(.0,guide_timer-dt)
+	# Scene help and dialogue share the same lower third. A hint starts
+	# after an ongoing line, even on a fast run across the pier.
+	if not (line_left>.0 and mode=="fight" and first_tip in ["潜行","潜入","刀","枪"]):
+		guide_timer=maxf(.0,guide_timer-dt)
 	_vibration_cd=maxf(.0,_vibration_cd-dt)
 	if tutorial==null:transfer.forecast(self)
+	if not theatre and (not training or screening):
+		if mode in ["work","fight","film"]:pages20.prefetch("roofs" if _stair_page else str(beat.get("id","")))
 	locker.tick(self,dt)
 	controls.poll()
 	controls.sync_mouse()
@@ -1582,6 +1819,7 @@ func advance(dt:float)->void:
 	match mode:
 		"menu":
 			if film.stage:film.stage.frame("title",age,fmod(age*.08,1.),"",0.)
+		"comic_read":_read_spread(dt)
 		"film":
 			if film.update(dt):_next()
 		"black":
@@ -1590,8 +1828,20 @@ func advance(dt:float)->void:
 			if age>=beat.span:_next()
 		"fight","walk":_process_stage(dt)
 		"passage":
+			if _boarder and _boarder.boarding:
+				if _boarder.travel(self,dt):
+					_save_equipment()
+					_boarder.finish(self)
+					run.link=-1
+					_needs_start=true
+					on_ready_job()
+					checkpoint()
+				hud.queue_redraw()
+				return
 			var road:=controls.combat_input()
+			if _boarder:_boarder.before(self)
 			passage.advance(dt,controls.movement(),controls.view(dt),road.get("run",false),road)
+			if _boarder:_boarder.follow(self)
 			run.weapon=passage.arms.sim.player.hand
 			if passage is Link:
 				_stream_link(dt)
@@ -1601,7 +1851,9 @@ func advance(dt:float)->void:
 				if passage.pos.z<=-20. and not _field_sent.has("A019"):
 					_cue("static",.55)
 					_utter("A019")
-		"work":_process_work(dt)
+		"work":
+			_process_work(dt)
+			if _boarder and job and job_id=="gondola":_boarder.track(self)
 		"logs":_process_logs(dt)
 		"credits":
 			credit_time+=dt
@@ -1634,7 +1886,7 @@ func back()->void:
 		sound.hold(false)
 		hud.reset()
 		return
-	if mode in ["fight","walk","work","film","logs","passage","choice","brief","failed"]:
+	if mode in ["fight","walk","work","film","logs","passage","choice","brief","failed","comic_read"]:
 		if tutorial!=null:checkpoint()
 		push("pause")
 	elif mode=="credits" and age>=1.:set_mode("complete")
@@ -1694,6 +1946,9 @@ func _do_confirm()->void:
 			controls.reset()
 func action(id:String)->void:
 	if id=="" or transfer.active:return
+	if mode=="comic_read" and id in ["next","prev","skip"]:
+		_turn_page(1 if id=="next" else -1 if id=="prev" else 0)
+		return
 	match id:
 		"quit_game":
 			if desktop and mode=="menu":get_tree().quit()
@@ -1822,7 +2077,11 @@ func action(id:String)->void:
 			elif mode in ["result","work","failed"] and job:
 				if mode=="result" or (job_id=="roofs" and training and not screening):
 					run.erase("air_run");run.lap=0.;run.deck=0;run.stage=0;run.falls=0;helped=false
-				if not _load(beat.title,_retry_job):_retry_job()
+				if _boarder and job_id=="gondola":
+					_boarder.retry(self)
+					_job_closing=false
+					work()
+				elif not _load(beat.title,_retry_job):_retry_job()
 			return
 		"page_next":
 			page=mini(hud.pages-1,page+1);return
@@ -1895,7 +2154,7 @@ func action(id:String)->void:
 		elif id=="shoulder":fight.swap_shoulder()
 		elif id=="target":fight.select_target()
 		elif id!="aim":
-			if id=="switch" and not fight.is_range:id="cycle"
+			if id=="switch" and not fight.is_range:id="wheel_next"
 			fight.sim.press(id)
 	elif mode=="work":
 		if id=="coach":

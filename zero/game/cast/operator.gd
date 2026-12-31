@@ -92,7 +92,7 @@ var _swap_from:=""
 var _swap_pose:Dictionary={}
 var _draw_time:=.0
 const SWAP_SPAN:=.22
-const READY:=["carry","idle","stand","aim","run","back","strafe_l","strafe_r"]
+const READY:=["carry","idle","stand","aim","run","back","strafe_l","strafe_r","sprint"]
 const MOVES:=["run","back","strafe_l","strafe_r"]
 var _support_origin:=Vector3.ZERO
 var _progress:=.0
@@ -344,7 +344,7 @@ func _publish()->void:
 func blend_step(delta:float)->void:
 	_next_dt=clampf(delta,0.,.125)
 
-func _transition(action:String,p:float)->void:
+func _transition(action:String,p:float,amount:float)->void:
 	var timed:=_next_dt>=0.
 	var cycle:=action in READY or action in ["guard","sit","cover","drag","dragged"]
 	var changed:=_previous_weapon!="" and _previous_weapon!=loadout
@@ -363,8 +363,9 @@ func _transition(action:String,p:float)->void:
 	if timed and change and not _action.is_empty():
 		_blend_start=_m.capture()
 		_blend_time=0.
-		_blend_span=.121 if action in ["carry","idle","aim","run","back","strafe_l","strafe_r"] else .085
+		_blend_span=.121 if action in READY and action!="stand" else .085
 		if _m.gait.moving and _m.travel.length_squared()<=.0043 and action in READY:_blend_span=.194
+		if _action=="sprint" and action=="aim" and amount>.95:_blend_span=.072
 		if action in ["hurt","parry","dodge","slide"]:_blend_span=.046
 		if action in ["fall","land"]:_blend_span=.071
 		if action=="jump":_blend_span=.128
@@ -396,7 +397,7 @@ func _mix()->void:
 
 func pose(action:String,phase:float,amount:float=1.,pitch:float=0.,mouth:float=0.)->void:
 	if _art==null:setup(role,quality)
-	_transition(action,phase)
+	_transition(action,phase,amount)
 	_frame=Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*_character_scale),Vector3.ZERO)
 	_m.gait.step((_world()*_frame).translated(-_support_origin),_next_dt)
 	if _next_dt>=.0 and role=="hero" and action in ["aim","shoot"] and _m._action in ["aim","shoot"]:

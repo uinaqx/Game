@@ -137,31 +137,12 @@ func _header(sim,unit:Dictionary,mate:Dictionary)->void:
 		var amount:String=("H" if seat==0 else "↑") if available else "%ds"%ceili(sim.smoke.cooldown[seat])
 		txt("烟幕  "+amount,20.,90.,15,_team_color(seat) if available else TEXT,-1,125.,3,true)
 		_panels.append(Rect2(7.,76.,126.,30.))
-	var hand:String=unit.hand
-	var tint:=_team_color(seat)
-	var suppressed:bool=hand=="pistol" and unit.get("suppressed",false)
-	_arms.glyph(self,hand,Vector2(w-131.,24.),64.,tint,suppressed)
-	txt("消音手枪" if suppressed else WEAPONS[hand],w-19.,24.,17,WHITE,1,77.,3)
-	if hand=="knife":
-		if seat==1:
-			txt("近身",w-19.,54.,16,tint,1)
-			return
-		_glyph("ultimate",w-74.,54.,18.,tint)
-		mono("%d%%"%int(unit.focus),w-19.,54.,16,tint,1)
-		return
-	if unit.reload>.0:
-		txt("装填",w-161.,55.,16,tint,-1,43.,3)
-		mono("%.1fs"%(.1*ceilf(unit.reload*10.)),w-19.,54.,18,tint,1)
-		progress(Vector2(w-161.,67.),142.,Sights.reload_fraction(unit),tint,3.)
-		return
-	var ink:=AID if Sights.low_ammo(unit) else WHITE
-	mono("%02d"%unit.ammo,w-56.,54.,25,ink,1)
-	mono("/%02d"%unit.capacity,w-19.,56.,15,TEXT,1)
-	# Each notch on the belt represents five rounds. Keep partial groups.
-	var stride:=67./float(ceili(unit.capacity/5.))
-	for i in range(0,unit.capacity,5):
-		var count:=mini(5,unit.capacity-i)
-		progress(Vector2(w-161.+stride*(i/5),52.),stride-2.,float(unit.ammo-i)/count,ink,5.)
+	_arms.paint(self,sim,false,_panels,seat)
+	if seat==0 and unit.hand=="knife":
+		var ink:=_team_color(seat)
+		_glyph("ultimate",34.,116.,17.,ink)
+		mono("%d%%"%int(unit.focus),49.,116.,15,ink)
+		_panels.append(Rect2(17.,104.,84.,23.))
 
 func _cooperation(sim)->void:
 	if sim.lost:return

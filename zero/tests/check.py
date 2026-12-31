@@ -44,9 +44,12 @@ test('bridge',['node','tests/bridge.cjs'])
 test('field_sheet',[sys.executable,'pipeline/field_sheet.py','--check'])
 test('capture_source',[sys.executable,'pipeline/motion/capture.py','--check'])
 test('speech_curves',[sys.executable,'pipeline/articulation.py','--check'])
+test('voice_delivery20',[sys.executable,'tests/voice_delivery20.py'])
 test('face_topology',[sys.executable,'tests/face_topology.py'])
 heavy='squad_threat specialists_check outer_routes_check lockport_check storeline_check shaft_atrium_check cistern_check ringhall_check innerlab_check link_walk_check lockdown bunker_paths bunker_campaign engage_check engage_contacts roofs_views roofs_motion roofs_controls ballistics_check foes_check combat_hud stride_check'.split()
 suite = '''
+    voice_assets20 voice_pack20 voice_cache20 voice_route20 warmup20 ink20 comic_route20 arrival20 sprint20 arsenal_hud20 cancel20
+    frontline20 partner20 span20 deck20 overflight20 lift20
     board19 rescue19 tandem19 intercept19 observer19 rescue_route19 overwatch19 relay19
     foreshore19 whitecap19 pilotage19 motor19 warfront19 platoon19
     tutorial18 tutorial_touch18 loadout18 drops18 locker18 market_gate18 cover18 enemy18 firefx18
