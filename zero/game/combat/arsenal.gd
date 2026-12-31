@@ -7,6 +7,15 @@ const WEAPONS:=["knife","pistol","rifle","sniper","shotgun","smg","lmg"]
 const MAG_SIZE:={"pistol":12,"rifle":24,"sniper":5,"shotgun":6,"smg":32,"lmg":60}
 const HEAD_DAMAGE:={"pistol":3.45,"rifle":3.05,"sniper":2.25,"shotgun":1.62,"smg":2.85,"lmg":2.63}
 const PELLETS:=9
+# Relative to the original hit on the same part. The two factors are
+# alternatives, so a headshot never picks up both bonuses. Keep GUNS
+# neutral for NPCs and apply this at each human-controlled projectile.
+const PLAYER_HIT:=1.05
+const PLAYER_HEAD:=1.50
+
+static func player_hit(zone:String)->float:
+	return PLAYER_HEAD if zone=="head" else PLAYER_HIT
+
 # Damage and armour wear per projectile. Cycle is the minimum interval
 # between trigger releases. Pose also includes bolt / pump travel.
 const GUNS:={

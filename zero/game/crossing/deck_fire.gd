@@ -2,6 +2,7 @@
 ## A rocket flies to its locked impact point. Splash tests positions at
 ## detonation, so a manoeuvring launch can leave the centre of a blast.
 extends RefCounted
+const Arsenal=preload("res://combat/arsenal.gd")
 const Channel=preload("res://crossing/skiff_harbor.gd")
 const Effects=preload("res://crossing/deck_fx.gd")
 const Mount=preload("res://crossing/heavy_kit.gd")
@@ -204,7 +205,7 @@ func _fire(g)->void:
 		traces.append({"a":muzzle,"b":end,"age":.0,"enemy":false,"heavy":false})
 		if victim>=0:
 			var u:Dictionary=units[victim]
-			_damage(g,u,float([27.,22.,7.8][u.kind]))
+			_damage(g,u,float([27.,22.,7.8][u.kind])*Arsenal.PLAYER_HIT)
 		elif end.y<=.17:
 			bursts.append({"at":end,"age":.0,"life":.49,"scale":.41,"spray":true})
 			g.cue.emit("splash",.314,.94)

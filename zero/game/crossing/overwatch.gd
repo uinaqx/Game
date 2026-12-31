@@ -1,6 +1,7 @@
 ## From the convoy's borrowed observation feed. Ground coordinates are
 ## metres east and south, with the road behind the camera at positive Z.
 extends Node3D
+const Arsenal=preload("res://combat/arsenal.gd")
 const Map=preload("res://crossing/overwatch_map.gd")
 const Glass=preload("res://crossing/overwatch_hud.gd")
 const UP:=Vector3.UP
@@ -302,7 +303,7 @@ func _hit(p:Vector2,target:Vector3)->void:
 		if unit.hp<=.0 or (unit.kind==2 and stage==0):continue
 		var radius:float=unit.pos.distance_to(p)
 		if radius>5.28:continue
-		var amount:=1. if radius<3.35 else .46
+		var amount:=(1. if radius<3.35 else .46)*Arsenal.PLAYER_HIT
 		unit.hp=maxf(.0,unit.hp-amount)
 		unit.shot=.14
 		connected=true

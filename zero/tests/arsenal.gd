@@ -168,7 +168,13 @@ func scatter()->void:
 	check(is_equal_approx(r.damage,10000.-s.foes[0].hp-second.hp),"two-actor damage total")
 	s=lane("shotgun",23.)
 	r=fire(s)
-	check(r.damage>0. and r.damage<10.,"far scatter and falloff")
+	var expected:=.0
+	for hit in r.pellets:
+		if hit.target<0:continue
+		var zone:float={"head":1.62*1.5,"body":1.05,"arm":.73*1.05,"leg":.8*1.05}[hit.zone]
+		var scale:=1.-.78*smoothstep(5.5,22.,hit.origin.distance_to(hit.point))
+		expected+=13.5*1.09*scale*zone
+	check(expected>.0 and is_equal_approx(r.damage,expected),"far pellets respect falloff and individual zones")
 
 func handling()->void:
 	var cadence:={}
@@ -235,7 +241,27 @@ func training()->void:
 	s.press("special");s.press("special")
 	check(s.player.ammo==6 and s._trigger_cd==0. and s.lap.shots==0,"new run resets cycling gun")
 
+func player_damage()->void:
+	for gun:String in Kit.GUNS:
+		for boss:bool in [false,true]:
+			for head:bool in [false,true]:
+				var s:=lane(gun,3.)
+				s.foes[0].boss=boss
+				s.player.suppressed=false
+				var r:=fire(s,1.64 if head else 1.23)
+				var contact:Dictionary=r.pellets[0] if gun=="shotgun" else r
+				var zone:="head" if head else "body"
+				var base:float=Kit.GUNS[gun].damage*1.09
+				var multiplier:float=1.85 if boss else Kit.HEAD_DAMAGE[gun]
+				var expected:=base*(multiplier*1.5 if head else 1.05)
+				check(contact.zone==zone and is_equal_approx(contact.damage,expected),
+					"%s boss=%s %s got %s %.3f expected %.3f"%[gun,boss,zone,contact.zone,contact.damage,expected])
+	var masked:=lane("pistol",3.)
+	masked.player.suppressed=true
+	check(is_equal_approx(fire(masked,1.64).damage,41.*3.45*1.5),"suppressed pistol head damage floor")
+
 func _initialize()->void:
+	player_damage()
 	slots()
 	precision()
 	scatter()

@@ -357,7 +357,7 @@ func _shoot(sim,fire:Support)->void:
 				hit.armor=true
 				continue
 			var scale:=Arsenal.falloff(a.hand,hit.origin.distance_to(hit.point))
-			fire.resolve_partner(sim,hit,gun.damage*scale*(1.09 if a.aiming else 1.),gun.plate*scale,i==0)
+			fire.resolve_partner(sim,hit,gun.damage*scale*Arsenal.player_hit(hit.zone)*(1.09 if a.aiming else 1.),gun.plate*scale,i==0)
 		elif i==0 and hit.zone!="miss":
 			sim.fx.emit("metal",hit.point,hit.origin,Color("e4b575"))
 	# One shell spends one cartridge, advances one sequence, recoils once

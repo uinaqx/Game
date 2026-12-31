@@ -190,10 +190,10 @@ func obstruction()->void:
 func body()->void:
 	var s:=lane()
 	var r:=fire(s,CHEST)
-	ok(r.zone=="body" and is_equal_approx(r.damage,18.*1.09) and not r.armor,"rifle chest")
+	ok(r.zone=="body" and is_equal_approx(r.damage,18.*1.09*1.05) and not r.armor,"rifle chest")
 	s=lane()
 	r=fire(s,HEAD)
-	ok(r.zone=="head" and r.damage>55. and r.staggered and s.foes[0].stun>.28,"head hit reaction")
+	ok(r.zone=="head" and is_equal_approx(r.damage,18.*1.09*3.05*1.5) and r.staggered and s.foes[0].stun>.28,"head hit reaction")
 	s=lane([],"pistol")
 	s.foes[0].hp=90.
 	r=fire(s,HEAD)
@@ -288,7 +288,7 @@ func poses()->void:
 				s=lane()
 				var elbow:=target_rig.point("elbow_r")
 				r=fire(s,elbow)
-				ok(r.zone=="arm" and r.damage<15.,"right arm at animated elbow")
+				ok(r.zone=="arm" and is_equal_approx(r.damage,18.*1.09*.73*1.05),"right arm at animated elbow")
 	for hand in ["rifle","pistol"]:
 		shooter.weapon(hand)
 		for x in [-3.4,-.5,.5,3.4]:

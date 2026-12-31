@@ -89,7 +89,7 @@ func _manual()->void:
 	var cmd:=aim(Targets.new().pose(f).sternum)
 	drive(s,cmd,0)
 	drive(s,{},1)
-	check(is_equal_approx(f.max_hp-f.hp,39.24),"retained tap receives same multiplier")
+	check(is_equal_approx(f.max_hp-f.hp,39.24*1.05),"retained tap receives same multiplier")
 	drive(s,{},12)
 	check(s.stats.partner_shots==1 and s.ally.ammo==23,"single shot spent")
 	s=two()

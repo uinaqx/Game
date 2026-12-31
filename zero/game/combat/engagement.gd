@@ -1233,6 +1233,7 @@ func _round(raw:float,ability:bool,follow_up:bool=false) -> void:
 			if not ability and _aimed_shot():power*=1.09
 			if masked and hit.zone=="head" and not f.boss and f.role!="heavy":power=maxf(power,41.)
 			if _counter_hit:power*=1.46
+			if not ability:power*=Arsenal.player_hit(hit.zone)
 			if contacts.size()>1 and hit.get("plate",false):
 				if not plates.has(hit.target):plates[hit.target]=[]
 				hit.damage=power*(HEAD_DAMAGE.shotgun if hit.zone=="head" else 1.)
