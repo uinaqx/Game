@@ -1,6 +1,6 @@
 ## Opponents use the same solid geometry as the player's real-time actions.
-## The alert director limits competing tells; a red tell always reserves the
-## last third of a second for a dodge after it has stopped tracking.
+## Firing orders use an internal gun lock. Only close attacks or a thrown
+## explosive send the red / gold signals understood by the HUD and audio.
 extends RefCounted
 
 const CHEST:=Vector3(0,1.25,0)
@@ -35,6 +35,7 @@ static func busy(sim,f:Dictionary,dt:float,clear:bool) -> bool:
 	if f.warning!="":
 		if f.pattern in ["grenade","rocket"]:Special.launch(sim,f,dt)
 		elif f.sweep:Special.sweep(sim,f,dt)
+		elif f.pattern=="shot" and f.get("volley",0)>0:_burst(sim,f,dt,clear)
 		else:_watch(sim,f,dt)
 		return true
 	if f.recovery>0.:
@@ -52,9 +53,19 @@ static func tick(sim,f:Dictionary,dt:float) -> void:
 	var direction:=to.normalized()
 	if f.fixed:
 		if Special.descend(sim,f,dt):return
+		# A last isolated gunner can be flanked. Leave the heavy gun on
+		# its original post and walk to the next angle with a sidearm.
+		var lane:=clear and Special.can_bear(sim,f) and _within(sim,f,"shot",d)
+		if f.kind=="gunner" and sim.kills+1==sim.total and sim._reinforcements.is_empty():
+			f.no_lane=.0 if lane else float(f.get("no_lane",.0))+dt
+			if f.no_lane>=4.:
+				f.fixed=false;f.kind="sentry";f.hand="pistol"
+				f.label="机枪手";f.wait=.68;f.sight=.0;f.nav_left=.0
+				f.action="guard";f.pitch=.0;f.phase=.0
+				return
 		# The gun stays on its mount while the operator turns and reloads.
 		Special.hold(sim,f,dt,clear)
-		if clear and f.sight>.19 and f.wait<=.0 and Special.can_bear(sim,f) and _within(sim,f,"shot",d):
+		if lane and f.sight>.19 and f.wait<=.0:
 			if sim.forward(f).dot(direction.slide(Vector3.UP).normalized())>.985 and _open_slot(sim,f):
 				if Move.partner_in_lane(sim,f,direction,d)==INF:_telegraph(sim,f,"shot",d)
 		return
@@ -102,7 +113,7 @@ static func tick(sim,f:Dictionary,dt:float) -> void:
 	if f.get("plan","")=="flank" and sim.elapsed<f.until and d>3.45 and f.pos.distance_squared_to(f.sector)>.71:
 		ready=false
 	if ready and f.seek_time<=0. and f.sidestep<.12 and f.sight>.115 and sim.forward(f).dot(direction)>.91:
-		if _open_slot(sim,f) and _telegraph(sim,f,mode,d):return
+		if _open_slot(sim,f,mode) and _telegraph(sim,f,mode,d):return
 	Move.move(sim,f,dt,d,direction,mode,pursue,crossed)
 
 static func _within(sim,f:Dictionary,mode:String,d:float) -> bool:
@@ -114,43 +125,73 @@ static func _within(sim,f:Dictionary,mode:String,d:float) -> bool:
 		"rocket":return d<=26.
 	if f.kind=="marksman":return d<32.
 	if f.kind=="gunner":return d<27.
+	if f.kind=="shotgun":return d<10.
+	if f.kind=="smg":return d<15.5
 	return d<13.6
 
-static func _open_slot(sim,f:Dictionary) -> bool:
-	if sim.alert_gap>0.:return false
-	var active:=0
+# Never let one side of split-screen consume the other side's budget.
+# A machine-gun sweep covers both shoulders and occupies two fire lanes.
+static func _open_slot(sim,f:Dictionary,mode:String="shot")->bool:
+	if sim.alert_gap>.0:return false
+	var budget:int=1 if sim.index==0 else sim.difficulty+1
+	var cost:int=mini(budget,2 if mode=="shot" and f.kind=="gunner" else 1)
+	var partner:bool=f.get("aim_ally",false)
+	var coop:bool=sim.index>=14 and sim.get("partner")!=null and sim.partner.get("local")==true
+	# During rescue there is only one player left to move and interact.
+	if partner and sim.player.get("down",false):budget=1;cost=1
 	for other in sim.foes:
-		if other.hp<=0.:continue
+		if other.hp<=0. or other.uid==f.uid or (coop and other.get("aim_ally",false)!=partner):continue
+		if other.rush_left>.0:return false
 		if other.warning!="":
-			active+=1
-			if other.warning_left<.31:return false
-		if other.rush_left>0.:return false
-	if sim.index==0:return active==0
-	if sim.difficulty==0 and sim.index<6:return active==0
-	return active<2
+			cost+=2 if other.pattern=="shot" and other.kind=="gunner" else 1
+			if other.warning!="gun" and other.warning_left<.31:return false
+	return cost<=budget
+
+# Round count, period, damage. Heavy weapons have their own sweep and
+# ordnance controllers. One burst owns its target through the last round.
+const RIFLE:=[3,.115,6.]
+const CARBINE:=[5,.08,4.]
+const HANDGUN:=[2,.18,8.]
+const SCATTER:=[1,.0,2.65]
+const SNIPER:=[1,.0,31.]
+const MOUNT:=[9,.105,8.5]
+static func _load(f:Dictionary)->Array:
+	match f.kind:
+		"gunner":return MOUNT
+		"marksman":return SNIPER
+		"shotgun":return SCATTER
+		"smg":return CARBINE
+	return HANDGUN if f.hand=="pistol" else RIFLE
+
+static func _sight_time(sim,f:Dictionary)->float:
+	# Time spent raising the weapon is real animation. No warning icon,
+	# target beam, colour-coded projectile or sound plays before release.
+	var base:=.45
+	match f.kind:
+		"gunner":base=.97
+		"marksman":base=1.31
+		"shotgun":base=.54
+		"smg":base=.39
+	if sim.index==0:base*=1.24
+	return base*float([1.21,1.,.90][sim.difficulty])*float(f.get("aim_scale",1.))
 
 static func _telegraph(sim,f:Dictionary,style:String,_d:float) -> bool:
 	Move.prepare(sim,f)
 	var explosive:=style in ["grenade","rocket"]
-	var red:bool=explosive or style in ["charge","slam"] or f.kind=="marksman"
-	if style=="shot" and f.boss:red=f.attacks%2==1
-	if style=="shot" and f.kind=="sentry" and sim.index>=6:red=f.attacks%4==2
+	var red:bool=explosive or style in ["charge","slam"]
 	# Never overlap two red areas on a small screen.
 	if red:
 		for other in sim.foes:
 			if other.warning=="red" or not other.get("munitions",[]).is_empty():return false
 	var duration:=.85
 	match style:
-		"shot":duration=1.12 if red else .89
 		"charge":duration=1.02
 		"slam":duration=.98
 		"slash":duration=.72
 	duration*=float([1.17,.91,.79][sim.difficulty])
 	if f.aggressive:duration*=.89
-	if f.kind=="marksman":duration=maxf(1.21,duration*1.31)
-	if f.kind=="gunner":duration=maxf(.97,duration*1.29)
-	if style=="shot":duration*=float(f.get("aim_scale",1.))
 	if sim.index==0:duration*=1.17
+	if style=="shot":duration=_sight_time(sim,f)
 	if explosive:
 		f.pattern=style
 		if not Special.aim(sim,f):
@@ -158,10 +199,10 @@ static func _telegraph(sim,f:Dictionary,style:String,_d:float) -> bool:
 			return false
 		duration=f.anticipation
 	for other in sim.foes:
-		if other.warning!="" and absf(duration-other.warning_left)<.39:
+		if other.warning in ["red","gold"] and absf(duration-other.warning_left)<.39:
 			if explosive:f.pattern=""
 			return false
-	f.warning="red" if red else "gold"
+	f.warning="gun" if style=="shot" else "red" if red else "gold"
 	f.last_action=style
 	if style=="slam":f.slam_cd=4.55
 	f.pattern="smash" if style=="slam" else style
@@ -173,15 +214,18 @@ static func _telegraph(sim,f:Dictionary,style:String,_d:float) -> bool:
 	f.vel=Vector3.ZERO
 	match f.pattern:
 		"shot":
+			var order:=_load(f)
+			f.volley=0;f.sweep=false
+			f.rounds=order[0];f.period=order[1];f.danger=order[2]
 			f.radius=.44
-			f.danger=25. if red else 15.
+			f.late=minf(.2,duration*.53)
 			if f.kind=="marksman":
-				f.late=.45
+				f.late=.51 if sim.index>=14 else .45
 				f.radius=.36
-				f.danger=31.
-			if f.kind=="gunner":
+				if sim.index>=14:f.danger=25.
+			elif f.kind=="gunner":
 				f.late=.37
-				f.danger=8.5
+				if sim.index>=14:f.danger=7.5
 		"charge":
 			f.radius=.97 if f.boss else .86
 			f.danger=32. if f.boss else 25.
@@ -197,8 +241,11 @@ static func _telegraph(sim,f:Dictionary,style:String,_d:float) -> bool:
 	if explosive:Special.commit(f)
 	else:_trace(sim,f)
 	sim.alert_gap=float([.53,.39,.31][sim.difficulty])
+	if style=="shot":
+		sim.alert_gap=[.31,.20,.16][sim.difficulty]
+		return true
 	sim.stats[f.warning]+=1
-	if not f.get("aim_ally",false):sim.cue.emit("red" if red else "warn",1. if red else .71,1.)
+	if style!="rocket" and not f.get("aim_ally",false):sim.cue.emit("red" if red else "warn",1. if red else .71,1.)
 	return true
 
 static func _trace(sim,f:Dictionary) -> void:
@@ -228,6 +275,56 @@ static func _barrel(f:Dictionary,d:float,height:float)->void:
 	var rest:=Sight.muzzle(f.hand,.0)
 	f.yaw+=asin(clampf(rest.x/maxf(.25,d),-.67,.67))
 	f.pitch=atan2(height-rest.y,maxf(.92,d))
+
+# Retain fractional time between rounds at 60 Hz. A strafe can escape
+# this short cone. Leaving it never snaps a third bullet back to target.
+static func _burst(sim,f:Dictionary,dt:float,clear:bool)->void:
+	f.next_round-=dt
+	f.warning_left=maxf(.0,f.next_round)
+	f.phase=clampf(1.-f.next_round/maxf(.001,f.period),.0,1.)
+	if f.next_round>.0:return
+	var mark:=Special.target(sim,f)
+	if not clear or mark.get("down",false):
+		_cease(sim,f,true)
+		return
+	var delta:Vector3=mark.pos-f.aim
+	var shift:float=.08 if f.kind=="smg" else .11
+	f.aim+=delta.limit_length(shift)
+	if f.aim.distance_squared_to(f.bead)>.36 or f.shoot_dir.dot(f.pos.direction_to(f.aim))<.94:
+		_cease(sim,f,true)
+		return
+	_trace(sim,f)
+	if Move.partner_in_lane(sim,f,f.shoot_dir,f.pos.distance_to(f.aim))<INF:
+		_cease(sim,f,true)
+		return
+	_release(sim,f)
+
+static func _release(sim,f:Dictionary)->void:
+	f.action="shoot";f.phase=.0;f.locked=true
+	if f.volley==0:
+		f.bead=f.aim
+		f.next_round=.0
+	f.volley+=1
+	f.next_round+=f.period
+	f.warning_left=f.next_round
+	_shoot(sim,f,false,f.danger,false)
+	if f.warning!="gun" or f.stun>.0 or f.hp<=.0 or sim._ending:return
+	if f.volley>=f.rounds:_cease(sim,f,false)
+
+static func _cease(sim,f:Dictionary,cut:bool)->void:
+	f.warning="";f.pattern="";f.wind=.0;f.warning_left=.0
+	f.action="aim" if cut else "shoot";f.phase=.0
+	f.recovery=.12 if cut else (.71 if f.kind=="shotgun" else .21)
+	f.recovery_full=f.recovery
+	f.sight=.0
+	if cut:f.wait=.34
+	elif f.kind=="marksman":f.wait=2.8
+	elif f.kind=="shotgun":f.wait=1.4
+	elif f.kind=="smg":f.wait=1.1
+	elif f.hand=="pistol":f.wait=1.35
+	else:f.wait=sim.rng.randf_range(.85,1.25)
+	f.wait*=float([1.2,1.,.84][sim.difficulty])
+	if sim.index==0:f.wait*=1.2
 
 static func _watch(sim,f:Dictionary,dt:float) -> void:
 	f.warning_left=maxf(0.,f.warning_left-dt)
@@ -259,8 +356,9 @@ static func _watch(sim,f:Dictionary,dt:float) -> void:
 	elif f.pattern=="smash" and f.warning_left<.3417:
 		f.action="heavy";f.phase=.51-f.warning_left/.67
 	if f.warning_left>0.:return
-	if f.kind=="gunner":
-		Special.sweep(sim,f,.0)
+	if f.pattern=="shot":
+		if f.kind=="gunner":Special.sweep(sim,f,.0)
+		else:_release(sim,f)
 		return
 	var red:bool=f.warning=="red"
 	var mode:String=f.pattern
@@ -268,12 +366,11 @@ static func _watch(sim,f:Dictionary,dt:float) -> void:
 	# Close the warning first. The hit can be countered and replace this actor's
 	# action with a stagger or even take him out before the next actor runs.
 	f.warning="";f.wind=0.
-	f.recovery=.23 if mode=="shot" else .41
+	f.recovery=.41
 	f.recovery_full=f.recovery
-	f.wait=sim.rng.randf_range(.68,1.04) if mode=="shot" else sim.rng.randf_range(.8,1.19)
+	f.wait=sim.rng.randf_range(.8,1.19)
 	f.wait*=float([1.17,.85,.73][sim.difficulty])
 	if f.aggressive:f.wait*=.68
-	if f.kind=="marksman":f.wait+=.89
 	f.phase=0.
 	match mode:
 		"charge":
@@ -283,9 +380,6 @@ static func _watch(sim,f:Dictionary,dt:float) -> void:
 			f.rush_speed=f.shoot_dir*(f.reach/f.rush)
 			f.rush_hit=false
 			f.action="charge"
-		"shot":
-			f.action="shoot"
-			_shoot(sim,f,red,points,false)
 		"smash","slash":
 			var big:=mode=="smash"
 			f.action="heavy" if big else "slash"
@@ -353,6 +447,7 @@ static func _danger(sim,f:Dictionary,mark:Dictionary) -> bool:
 static func _miss(sim,f:Dictionary) -> void:
 	f.misfire=false
 	f.avoid=0.
+	f.volley=1;f.rounds=1
 	f.action="shoot";f.phase=0.
 	f.wait=.71;f.recovery=.28;f.recovery_full=.28
 	var line:Vector3=sim.player.pos-f.pos
@@ -403,8 +498,46 @@ static func _shoot(sim,f:Dictionary,red:bool,power:float,miss:bool) -> void:
 	if trace.zone!="miss" or cover.is_finite():
 		strikes=false
 		sim.fx.emit("metal",contact,origin,METAL)
+	var count:int=f.get("volley",1)
+	f.trace=true
+	if not miss:
+		if f.kind=="gunner":f.trace=(count-1)%3==0
+		elif f.kind=="shotgun":
+			power*=_scatter(sim,f,origin,contact,trace,strikes,cover.is_finite(),mark) * sim.Arsenal.falloff("shotgun",origin.distance_to(contact))
+		else:f.trace=count==1 or count==f.get("rounds",1)
+	sim.round_source=f
 	sim.fx.emit("shot",origin,contact,BULLET)
-	sim.cue.emit(f.hand if f.hand=="pistol" else "rifle",.6,.91)
+	sim.round_source={}
+	sim.cue.emit(f.hand,.6,.91)
 	if strikes:
-		if partner:sim.partner.receive(sim,power,f.pos)
-		else:sim.incoming(f,power,red)
+		if partner:sim.partner.receive(sim,power,f.pos,true)
+		else:sim.incoming(f,power,red,true)
+
+# The centre pellet owns the flash and the single wound reaction. The
+# remaining eight rays independently meet solid scenery and the silhouette.
+# A protected target cannot be tagged by a stray ray around the lip.
+static func _scatter(sim,f:Dictionary,origin:Vector3,contact:Vector3,first:Dictionary,strikes:bool,protected:bool,mark:Dictionary)->int:
+	first.point=contact
+	if strikes:first.zone="flesh"
+	elif protected:first.zone="cover"
+	f.pellets=[first]
+	var hits:=int(strikes)
+	var axis:=origin.direction_to(contact)
+	var right:=axis.cross(Vector3.UP).normalized()
+	var up:=right.cross(axis)
+	var chest:Vector3=mark.pos+Vector3.UP*1.25
+	var depth:=origin.distance_to(chest)
+	for i in range(1,9):
+		var offset:=Vector2.from_angle(i*2.39996323+f.attacks*.72)*sqrt(float(i)/8.)*.085
+		var ray:Vector3=(axis+right*offset.x+up*offset.y).normalized()
+		var reach:=minf(19.,Move.partner_in_lane(sim,f,ray,19.))
+		var end:=origin+ray*reach
+		var lane:=origin+ray*depth-chest
+		var touch:=strikes and depth<reach and lane.slide(Vector3.UP).length_squared()<.34*.34 and absf(lane.y)<.49
+		if touch:end=origin+ray*depth
+		var hit:Dictionary=sim.space.cast(origin,end)
+		if touch and hit.zone=="miss":
+			hit.zone="flesh"
+			hits+=1
+		f.pellets.append(hit)
+	return hits

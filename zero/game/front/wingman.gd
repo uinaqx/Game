@@ -33,10 +33,12 @@ var _dash:=Vector3.ZERO
 var _roll:=.0
 var _span:=.36
 var _reload:=false
+var _swing:=.0
+const SWING_SPAN:=.37
 
 static func setup(sim)->void:
 	sim.ally.merge({"capacity":Support.MAG,"reload_full":Support.LOAD,
-		"magazines":{},"reload_saved":.0,"switch_time":.0,"mount":1.,
+		"magazines":{},"gun":"rifle","loadout":[],"cycles":{},"ready_at":.0,"reload_saved":.0,"switch_time":.0,"mount":1.,
 		"aim_origin":Vector3.INF,"aim_contact":Vector3.INF,"aim_id":-1,"aim_zone":"miss","aim_blocked":false,
 		"aiming":false,"recoil":.0,"hit_confirm":.0,"shot_age":INF,"spread":.0,
 		"dodge_cd":.0,"last_shot":{}})
@@ -63,6 +65,7 @@ func stop(a:Dictionary)->void:
 	_tap.clear()
 	_buffer=.0
 	_roll=.0
+	_swing=.0
 	_reload=false
 	_turns=0
 	_pending=0
@@ -84,49 +87,90 @@ func stop(a:Dictionary)->void:
 	a.stride=Vector2.ZERO
 
 func _bank(a:Dictionary)->void:
+	if a.hand=="knife":return
 	if a.reload>.0:
 		var done:float=1.-a.reload/a.reload_full
 		if a.ammo==0 or done>=.22:a.reload_saved=maxf(a.reload_saved,minf(.82,done))
 	a.magazines[a.hand]=[a.ammo,a.reload_saved]
 
 func _equip(a:Dictionary,hand:String)->void:
+	if not a.loadout.is_empty() and hand not in a.loadout:return
 	_bank(a)
 	_ready[a.hand]=a.clock+maxf(.0,_trigger)
+	if a.hand in ["sniper","shotgun"] and _trigger>.0:a.cycles[a.hand]=_trigger
 	_trigger=maxf(.0,_ready.get(hand,.0)-a.clock)
+	if a.cycles.has(hand):
+		_trigger=a.cycles[hand]
+		a.cycles.erase(hand)
 	a.hand=hand
-	a.capacity=Arsenal.MAG_SIZE[hand]
-	a.ammo=a.magazines[hand][0]
-	a.reload_saved=a.magazines[hand][1]
-	a.reload_full=Arsenal.GUNS[hand].reload
+	if hand!="knife":
+		a.gun=hand
+		a.capacity=Arsenal.MAG_SIZE[hand]
+		a.ammo=a.magazines[hand][0]
+		a.reload_saved=a.magazines[hand][1]
+		a.reload_full=Arsenal.GUNS[hand].reload
 	a.reload=.0
-	a.shot_age=INF
+	a.shot_age=Arsenal.GUNS[hand].pose-_trigger if _trigger>.0 and hand in ["shotgun","sniper"] else INF
 	a.recoil=.0
 	a.hit_confirm=.0
+	a.aim_zone="miss"
+	a.aim_id=-1
+	a.aim_blocked=false
+	a.aim_contact=Vector3.INF
+	_swing=.0
 	_reload=false
 	_buffer=.0
 	_burst=0
 	_bloom=.0
 
-# The AI always carries the same service rifle. Switching controllers does
-# not refill its magazine or replace the contents of a stowed weapon.
+func remaining(a:Dictionary,hand:String,local:bool)->float:
+	if hand==a.hand:return maxf(.0,_trigger if local else a.ready_at-a.clock)
+	return a.cycles.get(hand,.0)
+
+func replace(a:Dictionary,weapon:String,cycle:float)->void:
+	var previous:String=a.hand
+	a.cycles[weapon]=cycle
+	_equip(a,weapon)
+	_ready.erase(previous)
+	a.cycles.erase(previous)
+	a.switch_time=DRAW
+	_pending=0
+	_turns=0
+
+func restore_kit(a:Dictionary,cycles:Dictionary,local:bool)->void:
+	stop(a)
+	_ready.clear()
+	a.cycles=cycles
+	_trigger=cycles.get(a.hand,.0)
+	a.cycles.erase(a.hand)
+	a.ready_at=a.clock+_trigger
+	if _trigger>.0:a.shot_age=Arsenal.GUNS[a.hand].pose-_trigger
+	a.reload_full=Arsenal.GUNS[a.gun].reload if local else Support.duration(a.gun)
+	if a.hand!="knife" and a.reload_saved>.0:a.reload=a.reload_full*(1.-a.reload_saved)
+
+# Local/AI handoff transfers the same actor's rounds and reload phase.
+# Do not issue a new rifle after replacing it with a different primary.
 func handoff(a:Dictionary,enabled:bool)->void:
-	if a.hand!="rifle":_equip(a,"rifle")
-	if enabled:_trigger=maxf(.0,_ready.get("rifle",.0)-a.clock)
-	else:_ready.rifle=a.clock+maxf(.0,_trigger)
-	if a.reload<=.0 and a.reload_saved>.0:a.reload=a.reload_full*(1.-a.reload_saved)
-	var span:float=Arsenal.GUNS.rifle.reload if enabled else Support.LOAD
-	a.reload*=span/a.reload_full
-	a.reload_full=span
-	a.reload_saved=.0
-	a.magazines.rifle=[a.ammo,.0]
+	if a.loadout.is_empty() and a.hand!="rifle":_equip(a,"rifle")
+	if enabled:_trigger=maxf(.0,a.ready_at-a.clock)
+	else:a.ready_at=a.clock+maxf(.0,_trigger)
+	if a.hand!="knife":
+		if a.reload<=.0 and a.reload_saved>.0:a.reload=a.reload_full*(1.-a.reload_saved)
+		var span:float=Arsenal.GUNS[a.hand].reload if enabled else Support.duration(a.hand)
+		a.reload*=span/maxf(.01,a.reload_full)
+		a.reload_full=span
+		a.reload_saved=.0
+		a.magazines[a.hand]=[a.ammo,.0]
 	_heading=INF
 	_burst=0
 	_bloom=.0
 	stop(a)
+	if _trigger>.0 and a.hand in ["shotgun","sniper"]:a.shot_age=Arsenal.GUNS[a.hand].pose-_trigger
 
 func _switch(sim)->void:
 	var a:Dictionary=sim.ally
-	var hand:String=WEAPONS[posmod(WEAPONS.find(a.hand)+_pending,WEAPONS.size())]
+	var belt:Array=WEAPONS if a.loadout.is_empty() else a.loadout
+	var hand:String=belt[posmod(belt.find(a.hand)+_pending,belt.size())]
 	_pending=0
 	if hand==a.hand:return
 	_equip(a,hand)
@@ -138,10 +182,17 @@ func sample(a:Dictionary,dt:float)->Dictionary:
 	a.dodge_cd=maxf(.0,a.dodge_cd-dt)
 	a.hit_confirm=maxf(.0,a.hit_confirm-dt)
 	a.recoil=move_toward(a.recoil,.0,9.*dt)
-	a.shot_age+=dt
+	# Keep a partially cycled manual action on the actual gun. Drawing,
+	# rolling, or taking a lever cannot advance a bolt with no hand on it.
 	a.switch_time=maxf(.0,a.switch_time-dt)
-	_trigger=maxf(-dt,_trigger-dt)
-	if a.shot_age>.105:
+	var manual:bool=a.hand in ["sniper","shotgun"] and _trigger>.0
+	var busy:bool=a.switch_time>.0 or _roll>.0 or _held.get("dodge",false) and a.dodge_cd<=.0 or _turns!=0 or _pending!=0
+	if not manual or not busy:
+		if manual and not is_finite(a.shot_age):
+			a.shot_age=maxf(.0,Arsenal.GUNS[a.hand].pose-_trigger)
+		a.shot_age+=dt
+		_trigger=maxf(-dt,_trigger-dt)
+	if a.hand!="knife" and a.shot_age>.105:
 		_bloom=move_toward(_bloom,.0,Arsenal.GUNS[a.hand].settle*dt)
 		if _bloom==.0:_burst=0
 	var frame:=_held.duplicate()
@@ -172,6 +223,7 @@ func _roll_start(sim,move:Vector3,yaw:float)->void:
 	_span=.625 if low else .36
 	_roll=_span
 	_bank(a)
+	_swing=.0
 	_buffer=.0
 	_reload=false
 	a.reload=.0
@@ -288,7 +340,9 @@ func _shoot(sim,fire:Support)->void:
 	_buffer=.0
 	sim.stats.partner_shots+=1
 	var seq:int=sim.stats.partner_shots
-	if REPORTS.has(a.hand):sim.cue.emit(REPORTS[a.hand][seq%3],.79,1.073)
+	var quiet:bool=a.hand=="pistol" and a.get("suppressed",false)
+	if quiet:sim.cue.emit("muffled",.77,1.06)
+	elif REPORTS.has(a.hand):sim.cue.emit(REPORTS[a.hand][seq%3],.79,1.073)
 	for i in hits.size():
 		var hit:=hits[i]
 		hit.merge({"weapon":a.hand,"armor":false,"armor_damage":.0,"damage":.0,
@@ -308,7 +362,7 @@ func _shoot(sim,fire:Support)->void:
 	# and counts at most once toward accuracy, even across multiple actors.
 	var report:Dictionary=hits[0] if hits.size()==1 else sim._shell_report(hits)
 	report.merge({"partner":true,"seq":seq,"manual":true,"ability":false,
-		"suppressed":false,"spread":a.spread,"recoil":recoil})
+		"suppressed":quiet,"spread":a.spread,"recoil":recoil})
 	if report.target>=0:
 		sim.stats.partner_hits+=1
 		if report.zone=="head":sim.stats.partner_headshots+=1
@@ -317,6 +371,43 @@ func _shoot(sim,fire:Support)->void:
 	if fire.rounds.size()<5:fire.rounds.append(report)
 	a.last_shot=report
 	a.spread=Barrel.cone(a.hand,a.aiming,a.vel.length(),_bloom)
+
+# A second operator can switch to the same permanent blade as the hero.
+# Resolve contact once at the animation's wrist crossing. The blade can
+# neither cut through a crate nor award the hero firearm hit statistics.
+func _knife(sim,dt:float,frame:Dictionary,move:Vector3,fire:Support)->void:
+	var a:Dictionary=sim.ally
+	a.aiming=false
+	a.pitch=move_toward(a.pitch,.0,dt*8.)
+	if frame.get("attack",false) and _swing<=.0 and a.switch_time<=.0:
+		_swing=SWING_SPAN
+		_buffer=.0
+		sim.cue.emit("light",.69,1.02)
+	var speed:=6.9 if frame.get("run",false) else 5.52
+	if _swing>.0:speed*=.52
+	_move(sim,a.vel.move_toward(move*speed,dt*56.),dt)
+	a.yaw=rotate_toward(a.yaw,frame.look_yaw,dt*18.)
+	if _swing<=.0:
+		a.action="idle" if a.vel.length()<.05 else "run"
+		a.phase=a.walk
+		return
+	var before:=1.-_swing/SWING_SPAN
+	_swing=maxf(.0,_swing-dt)
+	a.phase=1.-_swing/SWING_SPAN
+	a.action="slash"
+	if before>=.34 or a.phase<.34:return
+	var forward:Vector3=sim.forward(a)
+	var origin:Vector3=a.pos+UP*1.2
+	sim.fx.emit("strike",origin,origin+forward*1.62,Color("70b2ae"))
+	for i in sim.foes.size():
+		var foe:Dictionary=sim.foes[i]
+		var d:Vector3=foe.pos-a.pos
+		if foe.hp<=.0 or d.length()>2.32 or forward.dot(d.normalized())<.15:continue
+		if not sim.space.can_cut(a.pos,foe.pos):continue
+		var shield:bool=foe.kind=="shield" and foe.armor>.0 and sim.forward(foe).dot(d.normalized())<.08
+		var hit:={"target":i,"origin":origin,"point":foe.pos+UP*1.2,"weapon":"knife","zone":"shield" if shield else "body"}
+		fire.resolve(sim,hit,28.,18.)
+		sim.cue.emit("metal" if hit.get("armor",false) else "hit",.7,1.)
 
 func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
 	var a:Dictionary=sim.ally
@@ -341,6 +432,9 @@ func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
 		a.aim_zone="miss"
 		return
 	if _pending!=0:_switch(sim)
+	if a.hand=="knife":
+		_knife(sim,dt,frame,move,fire)
+		return
 	var gun:Dictionary=Arsenal.GUNS[a.hand]
 	if frame.reload and a.reload<=.0:_reload=true
 	if a.switch_time<=.0:
@@ -362,7 +456,7 @@ func tick(sim,dt:float,frame:Dictionary,fire:Support)->void:
 	if a.reload>.0:
 		a.action="reload"
 		a.phase=1.-a.reload/a.reload_full
-	elif a.shot_age<gun.pose:
+	elif a.shot_age<gun.pose and a.switch_time<=.0:
 		a.action="shoot"
 		a.phase=a.shot_age/gun.pose
 	elif raised:

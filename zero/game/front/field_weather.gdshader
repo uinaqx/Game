@@ -60,7 +60,7 @@ void vertex(){
 		fade=movement*smoothstep(.83,2.4,d)*(1.-smoothstep(8.7,13.9,d));
 		if(kind<2.5&&sheltered(point.xz))fade=0.;
 		if(kind<1.5){
-			vec3 direction=vec3(-.968*speed,9.1,-.38);
+			vec3 direction=vec3(-.968,9.1,-.38);
 			point+=direction*(1.-phase)+right*span.x*radius-direction*span.y*.015*speed;
 			fade*=smoothstep(.0,.27,point.y);
 		}else if(kind<2.5){

@@ -31,7 +31,7 @@ void vertex(){
 		// The origin is the point where each drop meets the deck. Ring cards
 		// share that point, speed and seed so their birth matches the impact.
 		fade*=movement*(1.-smoothstep(16.,31.,d));
-		wp+=vec3(-.938,9.118,-.32)*(1.-phase);
+		wp+=vec3(-.968,9.1,-.38)*(1.-phase);
 		wp+=right*(s.x*r)+vec3(.017,-.177,.006)*s.y*(.62+seed);
 	}else if(style<2.5){
 		phase=min(1.,phase*2.36);
@@ -51,7 +51,8 @@ void vertex(){
 	// Collapse whole quads before rasterization once their contribution
 	// is zero. Per-vertex taper on rain must come after this decision.
 	VERTEX=fade>.0?wp:VERTEX;
-	if(style>.5&&style<1.5)fade*=smoothstep(.0,.29,wp.y);
+	// Rain on the descending stairs finishes at its own deck height.
+	if(style>.5&&style<1.5)fade*=smoothstep(.0,.29,(1.-phase)*9.1-.177*s.y*(.62+seed));
 }
 
 void fragment(){

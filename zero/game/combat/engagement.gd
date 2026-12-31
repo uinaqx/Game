@@ -47,6 +47,8 @@ func collect_arms()->void:
 	_sights()
 
 var magazines:Dictionary={}
+## Empty during unrestricted practice. Campaign slots are supplied by Loadout.
+var loadout:Array=[]
 var _requested:=""
 var recovering:=false
 var _ports:Array[Vector3]=[]
@@ -56,11 +58,18 @@ var door_times:=[.0,.0,.0,.0]
 var _reinforce_in:=0.
 var _max_active:=0
 
+## The stage can prepare these rigs before a door or ladder is visible.
+## Waiting defenders are not targetable and cannot run AI or collide.
+var staged:Array[Dictionary]=[]
+## Valid only while emitting fx("shot",...) for an enemy muzzle.
+var round_source:Dictionary={}
+
 signal cue(name:String,volume:float,pitch:float)
 signal fx(name:String,a:Vector3,b:Vector3,tint:Color)
 signal note(text:String,color:Color)
 ## Emitted once after all cues and contacts for a player's round.
 signal shot(report:Dictionary)
+signal bolt_resume(phase:float)
 
 var index:=0
 var difficulty:=1
@@ -95,6 +104,7 @@ var aim_contact:=Vector3.INF
 var aim_id:=-1
 var aim_zone:="miss"
 var aim_blocked:=false
+var aim_muzzle_blocked:=false
 var dodge_cd:=0.
 var stats:Dictionary={}
 var rng:=RandomNumberGenerator.new()
@@ -159,6 +169,7 @@ static func _person(uid:int,role:String,pos:Vector3,hp:float,weapon:String) -> D
 	}
 
 func setup(step:int,level:int,_legacy:Dictionary,survey:Dictionary,seed_no:int=23) -> void:
+	loadout=[]
 	clear_floor=false
 	at_ease=false
 	bystanders.clear()
@@ -206,7 +217,10 @@ func setup(step:int,level:int,_legacy:Dictionary,survey:Dictionary,seed_no:int=2
 	_time_left=0.;_time_full=0.;_state="";_hit_stage=0
 	_attack_target=-1;_notify_armor=0.;_finish_wait=0.
 	stats.braces=0;stats.peeks=0
+	staged.clear()
+	round_source={}
 	_spawn()
+	_stage_reserves()
 	_lock()
 	_sights()
 
@@ -221,12 +235,33 @@ func _spawn() -> void:
 		var row:String=patrol[i]
 		_join(row.get_slice(":",0),layout.spots[int(row.get_slice(":",1))%layout.spots.size()],i,-1)
 
+func _stage_reserves()->void:
+	for kind:String in _reinforcements:
+		_stage_defender(kind)
+
+func _stage_defender(kind:String)->void:
+	var profile:Array=Plan.PROFILES[kind]
+	var actor:=_person(foes.size()+staged.size()+1,profile[1],Vector3.ZERO,profile[3],profile[2])
+	actor.kind=kind
+	actor.armor=profile[4]
+	actor.entry=-1
+	staged.append(actor)
+
 func _join(kind:String,pos:Vector3,i:int,port:int)->void:
 	var profile:Array=Plan.PROFILES[kind]
 	var elite:=kind in ["chief","warden","anchor"]
 	var growth:=.93+minf(index*.027,.28)
 	var hp:=roundf(float(profile[3])*(1. if elite else growth)*float([.81,1.,1.16][difficulty]))
-	var foe:=_person(foes.size()+1,profile[1],pos,hp,profile[2])
+	var foe:Dictionary
+	if not staged.is_empty() and staged[0].kind==kind and staged[0].uid==foes.size()+1:
+		foe=staged.pop_front()
+		foe.entry=port
+		foe.pos=pos;foe.nav_point=pos;foe.nav_goal=pos
+		foe.hp=hp;foe.max_hp=hp
+	else:
+		foe=_person(foes.size()+1,profile[1],pos,hp,profile[2])
+	foe.issued_kind=kind
+	if kind=="gunner":foe.gun_post=pos
 	var stagger:=(float(i)*.31 if port<0 else .12)+rng.randf_range(.06,.23)
 	var timid:=port<0 and index<6 and kind in ["sentry","marksman"]
 	var first_miss:=timid and (index<=2 or i==0 or kind=="marksman")
@@ -276,6 +311,7 @@ func _feed(dt:float)->void:
 			if space.can_shoot(seat,player.pos):value+=12.
 			if seat.distance_to(player.pos)<7.:value-=14.
 		if clearance<1.85:value-=24.
+		if dist<12.:value-=(12.-dist)*4.
 		if dist<6.:value-=45.
 		if i==_last_port:value-=7.
 		if i>=2 and kind in ["chief","warden","anchor"]:value+=6.
@@ -312,6 +348,7 @@ func _emerge(f:Dictionary,dt:float)->void:
 		f.entry=-1
 		f.wait=maxf(.46 if index<6 else .22,f.wait)
 		if f.kind=="gunner":
+			f.gun_post=f.pos
 			f.fixed=true
 			var face:Vector3=player.pos-f.pos
 			f.seat_yaw=atan2(-face.x,-face.z)
@@ -328,16 +365,21 @@ func press(action:String) -> void:
 	if lost or ((won or _ending) and not free_floor()):return
 	if not weapons_ready and free_floor() and action!="dodge":return
 	if action=="cover":brace();return
+	var arms:=WEAPONS if loadout.is_empty() else loadout
+	if action in ["slot1","slot2","slot3","slot4"]:
+		action=arms[int(action.right(1))-1]
+	if not loadout.is_empty() and action=="switch":action="cycle"
 	if action in WEAPONS or action in ["cycle","reverse"]:
 		if not weapons_ready or player.gun=="":return
-		var training:bool=layout.get("range",false)
+		var training:bool=loadout.is_empty() and layout.get("range",false)
 		if training and action=="knife":return
 		var next:=action
 		if action in ["cycle","reverse"]:
 			var first:=1 if training else 0
 			var previous:=_requested if _has_press("switch") and _requested!="" else String(player.hand)
 			var step:=1 if action=="cycle" else -1
-			next=WEAPONS[first+posmod(WEAPONS.find(previous)-first+step,WEAPONS.size()-first)]
+			next=arms[first+posmod(arms.find(previous)-first+step,arms.size()-first)]
+		if next not in arms:return
 		_requested=next
 		_buffer["switch"]=.36
 		return
@@ -365,7 +407,7 @@ func set_aim_ray(origin:Vector3=Vector3.INF,direction:Vector3=Vector3.ZERO)->voi
 	_ray=direction.normalized() if valid else Vector3.FORWARD
 	var pointing:=_pointing()
 	if manual_aim and not pointing:
-		aim_contact=Vector3.INF;aim_id=-1;aim_zone="miss";aim_blocked=false
+		aim_contact=Vector3.INF;aim_id=-1;aim_zone="miss";aim_blocked=false;aim_muzzle_blocked=false
 	manual_aim=pointing
 
 func _pointing()->bool:
@@ -423,6 +465,7 @@ func _step() -> void:
 	_sights()
 	_controls(dt)
 	_drive(dt)
+	wall.step_cycle(self)
 	_cover_pose(dt)
 	wall.pose(self,dt)
 	if free_floor():
@@ -451,9 +494,9 @@ func _step() -> void:
 func footstep(left:bool,gain:float)->void:
 	var p:Vector3=player.pos
 	var surface:="step"
-	if index in [2,3] or (index==8 and p.z< -3.2 and p.z> -31.) or (index==7 and absf(p.x)<2.6):
+	if index in [2,3,20] or (index==8 and p.z< -3.2 and p.z> -31.) or (index==7 and absf(p.x)<2.6):
 		surface="ironstep"
-	elif index in [0,4,6,13] or (index==9 and p.z< -14.):
+	elif index in [0,4,6,13,21,22] or (index==9 and p.z< -14.):
 		surface="wet"
 	if surface=="wet":gain*=1.48
 	elif surface=="ironstep" and not left:gain*=.78
@@ -683,7 +726,8 @@ func _bank_reload() -> void:
 # Stowing an interrupted magazine keeps its progress on that gun.
 func equip(hand:String)->void:
 	if not hand in WEAPONS or hand==player.hand or not weapons_ready:return
-	if hand=="knife" and layout.get("range",false):return
+	if not loadout.is_empty() and hand not in loadout:return
+	if hand=="knife" and loadout.is_empty() and layout.get("range",false):return
 	_bank_reload()
 	if player.hand!="knife":
 		magazines[player.hand]=[player.ammo,player.reload_saved]
@@ -845,6 +889,7 @@ func _controls(dt:float) -> void:
 		stats.heavy+=1
 		cue.emit("heavy",.8,1.06)
 		return
+	if wall.resume_cycle(self):return
 	# Cancel a tactical reload before the old magazine is detached. Once
 	# detached, an interrupted reload must finish seating the replacement.
 	if _state=="reload" and _has_press("attack") and p.ammo>0 and p.phase<.22 and p.reload_saved==0.:
@@ -852,6 +897,7 @@ func _controls(dt:float) -> void:
 	if not _state.is_empty():return
 	var attack:=_has_press("attack") or bool(_held.get("attack",false))
 	if p.hand!="knife" and (p.ammo<=0 or p.reload_saved>0. or _has_press("reload")) and p.ammo<p.capacity:
+		if wall.active() and wall.peek>.0:return
 		_buffer.erase("reload")
 		var duration:float=Arsenal.GUNS[p.hand].reload
 		_begin("reload",duration)
@@ -861,7 +907,7 @@ func _controls(dt:float) -> void:
 		if p.reload_saved<.25:cue.emit("reload",.89,1.)
 		else:cue.emit("gear",.54,1.04)
 		return
-	if not attack or not wall.can_fire():return
+	if not attack or not wall.can_fire() or not wall.muzzle_clear(self):return
 	if not _live(target) and not aim_point.is_finite() and not manual_aim:return
 	if p.hand=="knife":
 		var close:=false
@@ -884,6 +930,7 @@ func _controls(dt:float) -> void:
 		_begin("shoot",_trigger_cd)
 		p.ammo-=1
 		magazines[p.hand][0]=p.ammo
+		wall.after_shot(self)
 		_round(gun.damage,false)
 
 # Leave a metre of the forward slide in frame. This is horizontal lag
@@ -1094,7 +1141,7 @@ func _align(ability:bool)->void:
 func _sights()->void:
 	manual_aim=_pointing()
 	if player.hand=="knife":
-		aim_contact=Vector3.INF;aim_id=-1;aim_zone="miss";aim_blocked=false
+		aim_contact=Vector3.INF;aim_id=-1;aim_zone="miss";aim_blocked=false;aim_muzzle_blocked=false
 		spread=0.
 		return
 	_align(false)
@@ -1103,6 +1150,7 @@ func _sights()->void:
 	aim_id=preview.target
 	aim_zone=preview.zone
 	aim_blocked=preview.blocked
+	aim_muzzle_blocked=preview.zone=="cover" and preview.get("obstructed",false)
 	if manual_aim and _live(aim_id):target=aim_id
 	_grouping()
 
@@ -1223,6 +1271,7 @@ func _interrupt(f:Dictionary,time:float) -> void:
 	f.stun=maxf(f.stun,time)
 	f.in_cover=false;f.duck=0.
 	f.warning="";f.wind=0.;f.warning_left=0.;f.pattern=""
+	f.sweep=false
 	f.rush_left=0.;f.recovery=0.
 	f.action="hurt";f.phase=0.;f.wait=maxf(f.wait,time+.32)
 	f.resist=1.34
@@ -1239,6 +1288,11 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 	var v:Vector3=(from-f.pos).slide(Vector3.UP).normalized() if how=="support" else (player.pos-f.pos).normalized()
 	var plated:bool=f.armor>0. and forward(f).dot(v)>-.08 and how!="finisher"
 	var shield:=zone=="shield"
+	var buckshot:bool=shield and f.kind=="shield" and contact.get("weapon","")=="shotgun" and how in ["bullet","support"]
+	if buckshot:
+		# Each real plate contact wears 13 at point blank. A pellet that
+		# breaks the final millimetre does not also reach the person.
+		plate=13.*Arsenal.falloff("shotgun",from.distance_to(at))
 	if ballistic:
 		plated=shield or (plated and f.kind!="shield" and zone=="body")
 		if zone=="head":
@@ -1258,7 +1312,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 		var scale:=.61 if how in ["heavy","special","pierce"] else .12
 		if shield:scale=.42 if how=="pierce" else .025
 		elif how in ["bullet","support"] and contact.get("weapon",player.hand)=="sniper":scale=.42
-		damage*=lerpf(1.,scale,clampf(past/maxf(plate,.1),0.,1.))
+		damage*=scale if buckshot else lerpf(1.,scale,clampf(past/maxf(plate,.1),0.,1.))
 		type="metal"
 		if ballistic:
 			contact.armor=true
@@ -1271,7 +1325,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 	if not secondary:fx.emit(type,at,from,GOLD if plated else ALLY)
 	if broke:
 		fx.emit("break",at,at,GOLD);cue.emit("break",.93,1.)
-		_interrupt(f,1.04 if shield else (.52 if f.boss else .86))
+		_interrupt(f,.45 if buckshot else (1.04 if shield else (.52 if f.boss else .86)))
 		stats["break"]+=1
 		say("护甲破裂",GOLD,.72)
 	else:
@@ -1281,7 +1335,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 				_interrupt(f,.31)
 			elif zone=="head":_interrupt(f,.36)
 			elif zone=="leg":_interrupt(f,.21)
-			elif zone=="arm" and f.warning=="gold":_interrupt(f,.17)
+			elif zone=="arm" and f.warning in ["gold","gun"]:_interrupt(f,.17)
 	f.hit=.072 if plated and not broke else (.17 if zone=="head" else .125)
 	var value:=minf(damage,f.hp)
 	f.hp=maxf(0.,f.hp-value)
@@ -1309,6 +1363,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 		f.action="death"
 		f.phase=0.;f.vel=Vector3.ZERO;f.stun=0.
 		f.warning="";f.wind=0.;f.warning_left=0.;f.rush_left=0.;f.pattern=""
+		f.sweep=false
 		kills+=1
 		_gain(5.5)
 		if kills>=total:
@@ -1338,13 +1393,13 @@ func _perfect(foe:Dictionary,evade:bool) -> void:
 		say("弹反",MINT,.69)
 		_interrupt(foe,.64 if not foe.boss else .36)
 
-func incoming(foe:Dictionary,base:float,red:bool) -> void:
+func incoming(foe:Dictionary,base:float,red:bool,bullet:bool=false) -> void:
 	var p:=player
 	if p.hp<=0. or p.invulnerable>0. or _ending:return
 	if not red and guarding and parry_left>0.:
 		_perfect(foe,false)
 		return
-	var damage:float=base*float([.68,1.14,1.42][difficulty])
+	var damage:float=base*float([.68,1. if bullet else 1.14,1.31 if bullet else 1.42][difficulty])
 	var hit:Vector3=p.pos+CHEST
 	damage_from=foe.pos;damage_age=0.;recovering=false
 	if not red and guarding:
@@ -1356,11 +1411,14 @@ func incoming(foe:Dictionary,base:float,red:bool) -> void:
 		cue.emit("hurt",.94,.98)
 		fx.emit("hit",hit,foe.pos+CHEST,ENEMY)
 		chain=0;_link=0;damage_flash=1.
-		p.vel=(p.pos-foe.pos).normalized()*2.6
-		if red or _state not in ["slash","heavy","reload","shoot","special"]:
+		# A burst must not stun-lock the player. Ballistic hits leave
+		# movement, aiming and the dodge buffer alone. A guard, rescue
+		# or a roll still grants its normal full invulnerability.
+		if not bullet:p.vel=(p.pos-foe.pos).normalized()*2.6
+		if not bullet and (red or _state not in ["slash","heavy","reload","shoot","special"]):
 			_begin("hurt",.19 if red else .14)
 			p.stun=_time_full
-		p.invulnerable=.33
+		p.invulnerable=.06 if bullet else .33
 		p.hit=.138
 	stats.injury+=minf(p.hp,damage)
 	p.hp=maxf(0.,p.hp-damage)

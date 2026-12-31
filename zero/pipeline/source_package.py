@@ -76,13 +76,26 @@ def inventory():
         'game/world/travel_surface.gd','game/world/passage_build.gd','tests/walk_stream.gd',
         'tests/team_circuit.gd','tests/team_residency.gd','pipeline/field_keyart.gd'
     })
-    sites = ('runway','span','market','freight','garden','radar')
+    sites = ('runway','span','market','freight','garden','radar','pilotage','foreshore','whitecap')
     essential.update(f'game/front/{i}.gd' for i in sites + (
         'operation','board','routes','radio','field_scene','field_light','field_weather','split','split_hud',
         'partner','wingman','opposition','smokes','smoke_view','sortie','escort','joint_action','mate_kit',
         'command_hud','coach_rescue','span_rescue','garden_aid','mate_fire'))
     essential.update(f'game/front/cards/{i}.webp' for i in sites)
-    essential.update(f'game/front/routes_{i}.res' for i in range(14,20))
+    essential.update(f'game/front/routes_{i}.res' for i in range(14,23))
+    essential.update(f'game/front/{i}.gd' for i in (
+        'coast','coast_hud','coast_view','foreshore_props','foreshore_kit','foreshore_coast',
+        'intercept','intercept_view','road_aid','road_aid_view','platoon','platoon_march','platoon_fire','platoon_kit','platoon_view',
+        'warfront','warfront_units','whitecap_ferry','motor_armor','motor_fabric','motor_pool','motor_coach'))
+    essential.update(f'game/crossing/overwatch{i}.gd' for i in ('','_map','_port','_hud'))
+    essential.update({'game/crossing/overwatch_ink.gdshader','game/story/coast_lines.json',
+                      'game/front/coast_channels.json','game/shots/relay.gd','game/shots/relay_cage.gd',
+                      'pipeline/coast_sound.py','pipeline/小队通话.csv','game/front/field_script.json'})
+    essential.update(f'tests/{i}19.gd' for i in ('board','air_driver','overwatch','motor','relay',
+                         'intercept','tandem','observer','pilotage','whitecap','warfront','platoon','foreshore','rescue','rescue_route'))
+    essential.update(f'game/sound/{i}.ogg' for i in (
+        'knuckle','tracks19','tankshot','siren07','overflight',
+        'score_advance','score_last_boat','score_wake_water','score_sweep','score_seaglass'))
     essential.update(f'game/sound/{i}.ogg' for i in (
         'sniper','shotgun','compact1','compact2','compact3','lightmg1','lightmg2','lightmg3',
         'boltup','boltlock','pump','beltlock','smokecan','pintab','rotorpass','score_switchyard',

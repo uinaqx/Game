@@ -81,7 +81,7 @@ static func plan()->Dictionary:
 		"handles":[[Vector3(-3.984,1.632,-41.39),Vector3(-3.822,1.225,-44.25)],
 			[Vector3(8.437,1.279,-88.255),Vector3(11.531,1.467,-88.218)]],
 		"ground":"49505a","sky":"182339","horizon":"96b4ca","sun":"c9daff",
-		"sun_dir":Vector3(-.44,.63,-.64),"fog":.0071,"wet":true,"weather":"storm"
+		"sun_dir":preload("res://world/exposure.gd").RAIL_KEY,"fog":.0071,"wet":true,"weather":"storm"
 	}
 
 func build(k:Kit,layout:Dictionary)->void:

@@ -70,6 +70,15 @@ var flash_key:=.0
 var _siren:=.0
 var _last_warn:=.0
 
+func _stage_reserves()->void:
+	if fortress:
+		for kind in _dispatch:_stage_defender(kind)
+	else:
+		for kind in _customs_backup():_stage_defender(kind)
+
+func _customs_backup()->Array:
+	return ["grenadier","smg"] if difficulty<2 else ["grenadier","marksman","smg"]
+
 func _spawn()->void:
 	net=Net.new();haul=Haul.new()
 	_noise_age=INF;power=-1;alert=false;alarms=0;_shot=0;_reserve=false;escaped=false
@@ -254,13 +263,17 @@ func mobilize()->void:
 	if not fortress or breached or won or lost:return
 	inherited=true
 	_trigger()
+	# If the alarm reached this gallery before the player did, its
+	# marksman is already posted when the approach first comes into view.
+	if Plan.PERCHES.has(index) and player.pos.z>layout.exit.z+8.:
+		_feed(_reinforce_in)
 	# Guards on the incoming floor face the entrance before the first tick.
 	for f in foes:
 		if f.hp<=.0:continue
 		var d:Vector3=(player.pos-f.pos).normalized()
 		f.yaw=atan2(-d.x,-d.z)
 		f.wait=maxf(f.wait,1.04+f.uid*.054)
-		f.action="aim" if f.hand in ["rifle","pistol"] else "guard"
+		f.action="aim" if f.hand!="knife" else "guard"
 		f.amount=.8;f.phase=.72
 
 func _trigger()->void:
@@ -303,7 +316,7 @@ func _trigger()->void:
 	elif not _reserve:
 		_reserve=true
 		if power!=1:
-			_reinforcements=["grenadier","blade"] if difficulty<2 else ["grenadier","marksman","blade"]
+			_reinforcements=_customs_backup()
 			_reinforce_in=1.34
 			total+=_reinforcements.size()
 func _lose_contact()->void:
@@ -315,7 +328,7 @@ func _lose_contact()->void:
 		if f.hp<=0.:continue
 		f.notice=.0;f.warning="";f.warning_left=.0;f.rush_left=.0;f.wind=.0;f.listen=1.44
 		f.check_pos=f.pos;f.dwell=.25;f.prepared=false
-		f.nav_left=.0;f.in_cover=false;f.locked=false;f.pattern=""
+		f.nav_left=.0;f.in_cover=false;f.locked=false;f.pattern="";f.sweep=false
 		f.resist=.0;f.plan="";f.saw=false
 	cue.emit("radio",.31,.94)
 
@@ -472,7 +485,7 @@ func _guard_sector(f:Dictionary,dt:float)->void:
 	else:
 		var face:Vector3=(_contact-f.pos).normalized().rotated(Vector3.UP,.26*sin(elapsed*1.66+f.uid))
 		orient(f,face,4.7,dt)
-		f.action="aim" if f.hand=="rifle" else "guard"
+		f.action="aim" if f.hand!="knife" else "guard"
 		f.phase=.62;f.amount=1.
 	f.pitch=.0
 

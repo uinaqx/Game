@@ -7,48 +7,48 @@
    "group": "initial",
    "lines": [
     {
+     "uid": "failure0",
      "role": "lin",
      "who": "严峥",
-     "text": "周恪，去接许棠的车……晚了一步。",
+     "text": "周恪，接许棠的车出事了……没赶上。",
      "seconds": 3.7,
      "read": "隔着电台放轻声音，故意把坏消息拆开说",
      "at": -1,
-     "spoken": "周恪，去接许棠的车……晚了一步。",
-     "channel": "radio",
-     "uid": "failure0"
+     "spoken": "周恪，接许棠的车出事了……没赶上。",
+     "channel": "radio"
     },
     {
+     "uid": "failure1",
      "role": "he",
      "who": "周恪",
-     "text": "许棠呢？让她接。",
+     "text": "什么叫没赶上？让许棠接电话。",
      "seconds": 2.28,
      "read": "没听完就抢话，后半句急",
      "at": -1,
-     "spoken": "许棠呢？让她接。",
-     "channel": "",
-     "uid": "failure1"
+     "spoken": "什么叫没赶上？让许棠接电话。",
+     "channel": ""
     },
     {
+     "uid": "failure2",
      "role": "lin",
      "who": "严峥",
-     "text": "她死了。北楼的守备队长开的枪。",
+     "text": "北楼刚传回死讯。她没了，是北楼守备队长动的手。",
      "seconds": 3.8,
      "read": "短暂停顿，确信对方听清了才交代凶手",
      "at": -1,
-     "spoken": "她死了。北楼的守备队长开的枪。",
-     "channel": "radio",
-     "uid": "failure2"
+     "spoken": "北楼刚传回死讯。她没了，是北楼守备队长动的手。",
+     "channel": "radio"
     },
     {
+     "uid": "failure3",
      "role": "he",
      "who": "周恪",
-     "text": "北楼。把位置发给我。",
+     "text": "……北楼在哪儿？坐标发我。",
      "seconds": 2.45,
      "read": "咽一下再开口，声音突然压得很低",
      "at": -1,
-     "spoken": "北楼。把位置发给我。",
-     "channel": "",
-     "uid": "failure3"
+     "spoken": "……北楼在哪儿？坐标发我。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -75,7 +75,8 @@
    "place": "港北检查站",
    "task": "闯过检查站，从枪架取枪",
    "hint": "按住 Shift 跑。等对方出手，按 V 格挡弹反。",
-   "air": "他们在喊什么？",
+   "air": "杂音太大……他们在喊什么？",
+   "air_id": "air0",
    "exit": false
   },
   {
@@ -160,7 +161,8 @@
    "place": "七号转运仓",
    "task": "穿过七号仓，追上撤退的警卫",
    "hint": "按空格闪避，往前闪就是滑铲。躲到货箱后面再换弹。",
-   "air": "这么近，他怎么会打偏？",
+   "air": "不对……这么近，他怎么打天花板上了？",
+   "air_id": "air1",
    "exit": false
   },
   {
@@ -170,26 +172,26 @@
    "group": "home",
    "lines": [
     {
+     "uid": "fidget0",
      "role": "she",
      "who": "许棠",
-     "text": "别动，领子又翻进去了。",
+     "text": "别动，领子又卷进去了。",
      "seconds": 2.6,
      "read": "替他理领子，想找点事做",
      "at": -1,
-     "spoken": "别动，领子又翻进去了。",
-     "channel": "",
-     "uid": "fidget0"
+     "spoken": "别动，领子又卷进去了。",
+     "channel": ""
     },
     {
+     "uid": "fidget1",
      "role": "he",
      "who": "周恪",
-     "text": "手好凉。",
+     "text": "手怎么这么凉？",
      "seconds": 1.38,
      "read": "碰到她的手才说，不追问",
      "at": -1,
-     "spoken": "手好凉。",
-     "channel": "",
-     "uid": "fidget1"
+     "spoken": "手怎么这么凉？",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -252,70 +254,70 @@
    "group": "home",
    "lines": [
     {
+     "uid": "dinner0",
      "role": "she",
      "who": "许棠",
-     "text": "又嫌我吵了？",
+     "text": "又嫌我咔哒咔哒吵着你了？",
      "seconds": 2.08,
      "read": "低头看手里的打火机，有点心虚",
      "at": -1,
-     "spoken": "又嫌我吵了？",
-     "channel": "",
-     "uid": "dinner0"
+     "spoken": "又嫌我咔哒咔哒吵着你了？",
+     "channel": ""
     },
     {
+     "uid": "dinner1",
      "role": "he",
      "who": "周恪",
-     "text": "不吵。你一紧张就爱掀它的盖儿。",
+     "text": "不吵。你一犯紧张，就爱瞎拨这盖子。",
      "seconds": 3.69,
      "read": "对她笑，轻轻提醒",
      "at": -1,
-     "spoken": "不吵。你一紧张就爱掀它的盖儿。",
-     "channel": "",
-     "uid": "dinner1"
+     "spoken": "不吵。你一犯紧张，就爱瞎拨这盖子。",
+     "channel": ""
     },
     {
+     "uid": "dinner2",
      "role": "she",
      "who": "许棠",
-     "text": "头回约会，我攥着打火机，朝你伸了半天手。",
+     "text": "还记得头回约会吗？我攥着它，朝你伸了半天手。",
      "seconds": 4.45,
      "read": "想起当时的窘样，故意抬手比画",
      "at": -1,
-     "spoken": "头回约会，我攥着打火机，朝你伸了半天手。",
-     "channel": "",
-     "uid": "dinner2"
+     "spoken": "还记得头回约会吗？我攥着它，朝你伸了半天手。",
+     "channel": ""
     },
     {
+     "uid": "dinner3",
      "role": "he",
      "who": "周恪",
-     "text": "还以为你要给我点烟。我说，谢谢，不抽。",
+     "text": "我以为你要给我点烟，憋半天说了句“谢谢，不抽”。",
      "seconds": 4.1,
      "read": "学着当时一本正经地推辞，自己先笑了",
      "at": -1,
-     "spoken": "还以为你要给我点烟。我说，谢谢，不抽。",
-     "channel": "",
-     "uid": "dinner3"
+     "spoken": "我以为你要给我点烟，憋半天说了句“谢谢，不抽”。",
+     "channel": ""
     },
     {
+     "uid": "dinner4",
      "role": "she",
      "who": "许棠",
-     "text": "我想让你牵我呀，周半拍。",
+     "text": "笨死了……我是想让你牵我，周半拍。",
      "seconds": 2.97,
      "read": "埋怨里带笑，昵称放轻",
      "at": -1,
-     "spoken": "我想让你牵我呀，周半拍。",
-     "channel": "",
-     "uid": "dinner4"
+     "spoken": "笨死了……我是想让你牵我，周半拍。",
+     "channel": ""
     },
     {
+     "uid": "dinner5",
      "role": "he",
      "who": "周恪",
-     "text": "嘘。说好了，这外号就你能叫。",
+     "text": "嘘，小声点。说好了，这外号只许你叫。",
      "seconds": 3.18,
      "read": "半开玩笑，声音只够她听见",
      "at": -1,
-     "spoken": "嘘。说好了，这外号就你能叫。",
-     "channel": "",
-     "uid": "dinner5"
+     "spoken": "嘘，小声点。说好了，这外号只许你叫。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -335,6 +337,7 @@
    "group": "home",
    "lines": [
     {
+     "uid": "farewell0",
      "role": "she",
      "who": "许棠",
      "text": "那明天你来接我，我再把手伸给你呢？",
@@ -342,30 +345,29 @@
      "read": "笑意变淡，认真地等他接话",
      "at": -1,
      "spoken": "那明天你来接我，我再把手伸给你呢？",
-     "channel": "",
-     "uid": "farewell0"
+     "channel": ""
     },
     {
+     "uid": "farewell1",
      "role": "he",
      "who": "周恪",
-     "text": "你现在伸手试试。",
+     "text": "别等明天了，现在伸过来试试。",
      "seconds": 2.36,
      "read": "逗她，已经在等她伸手",
      "at": -1,
-     "spoken": "你现在伸手试试。",
-     "channel": "",
-     "uid": "farewell1"
+     "spoken": "别等明天了，现在伸过来试试。",
+     "channel": ""
     },
     {
+     "uid": "farewell2",
      "role": "she",
      "who": "许棠",
-     "text": "这回牵住了，可不许松啊。",
+     "text": "这回可牵住了啊，不许松。",
      "seconds": 2.94,
      "read": "手心相触时声音放轻，别刻意煽情",
      "at": -1,
-     "spoken": "这回牵住了，可不许松啊。",
-     "channel": "",
-     "uid": "farewell2"
+     "spoken": "这回可牵住了啊，不许松。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -403,6 +405,126 @@
   },
   {
    "kind": "operation",
+   "id": "f20",
+   "chapter": 0,
+   "index": 20,
+   "place": "引航楼",
+   "task": "和邵宁从楼顶掩护七号车去桥头",
+   "hint": "开镜后指一名哨兵给邵宁，他就位后你打另一名。响警报也能继续。",
+   "air": "",
+   "tag": "双人协作",
+   "exit": false
+  },
+  {
+   "kind": "shot",
+   "id": "lift_down",
+   "chapter": 0,
+   "group": "relay",
+   "lines": [
+    {
+     "uid": "lift_down_01",
+     "role": "he",
+     "who": "周恪",
+     "text": "你怎么还敲这个？",
+     "seconds": 2.2,
+     "read": "回过头，认出了那个节奏",
+     "at": -1,
+     "spoken": "你怎么还敲这个？",
+     "channel": ""
+    },
+    {
+     "uid": "lift_down_02",
+     "role": "shao",
+     "who": "邵宁",
+     "text": "你家那面墙薄。小时候挨了骂，半夜不敢出声，我就敲两下。",
+     "seconds": 4.9,
+     "read": "说着说着笑起来",
+     "at": -1,
+     "spoken": "你家那面墙薄。小时候挨了骂，半夜不敢出声，我就敲两下。",
+     "channel": ""
+    },
+    {
+     "uid": "lift_down_03",
+     "role": "he",
+     "who": "周恪",
+     "text": "问我睡了没。",
+     "seconds": 1.9,
+     "read": "很确定",
+     "at": -1,
+     "spoken": "问我睡了没。",
+     "channel": ""
+    },
+    {
+     "uid": "lift_down_04",
+     "role": "shao",
+     "who": "邵宁",
+     "text": "问你还在不在。你爸说要把你送走，我真信了。",
+     "seconds": 4.1,
+     "read": "不看对方，把后半句说轻",
+     "at": -1,
+     "spoken": "问你还在不在。你爸说要把你送走，我真信了。",
+     "channel": ""
+    },
+    {
+     "uid": "lift_down_05",
+     "role": "he",
+     "who": "周恪",
+     "text": "……我在。",
+     "seconds": 1.9,
+     "read": "放松左肩，手抬起准备回应",
+     "at": -1,
+     "spoken": "……我在。",
+     "channel": ""
+    }
+   ],
+   "span": 0,
+   "music": "cage",
+   "fx": [
+    [
+     0.04,
+     "brake",
+     0.35,
+     0.72
+    ],
+    [
+     0.6,
+     "knuckle",
+     0.98
+    ],
+    [
+     0.94,
+     "knuckle",
+     0.88,
+     1.08
+    ],
+    [
+     17.902,
+     "knuckle",
+     0.9,
+     0.92
+    ],
+    [
+     18.242,
+     "knuckle",
+     0.84,
+     1.03
+    ],
+    [
+     18.862,
+     "brake",
+     0.31,
+     0.86
+    ]
+   ],
+   "banner": "",
+   "close": "fade",
+   "wash": "",
+   "tail": 2.0,
+   "lead": 1.25,
+   "tag": "隔壁那面墙"
+  },
+  {
+   "kind": "operation",
    "id": "f15",
    "chapter": 0,
    "index": 15,
@@ -419,7 +541,7 @@
    "chapter": 0,
    "index": 16,
    "place": "旧城早市",
-   "task": "到药房问清救护车的去向",
+   "task": "到药房问清许棠跟谁走了",
    "hint": "先接通药房里的电话，再掀开鱼市的卷帘门。",
    "air": "",
    "tag": "双人协作",
@@ -433,7 +555,8 @@
    "place": "干船坞",
    "task": "穿过船坞，赶到高架泵站",
    "hint": "警卫冲过来，迎面给他一下重击。",
-   "air": "又是那阵电流声。",
+   "air": "又是这股电流声……真烦人。",
+   "air_id": "air2",
    "exit": false
   },
   {
@@ -444,7 +567,8 @@
    "place": "高架泵站",
    "task": "跟上孟川，从检修楼梯上天台",
    "hint": "看见红光就往旁边闪。等他冲过头，再回身反击。",
-   "air": "栈道上那个……是孟川！",
+   "air": "孟川！许棠上的是你的车——别跑！",
+   "air_id": "chief-seen",
    "exit": false
   },
   {
@@ -483,8 +607,9 @@
    "index": 4,
    "place": "北楼连廊",
    "task": "穿过连廊，追到值勤室",
-   "hint": "用重击破盾，也可以绕到持盾警卫身后。",
-   "air": "他进了值勤室。",
+   "hint": "近处用霰弹打碎盾牌，也可以绕到侧面。",
+   "air": "前面就是值勤室了。",
+   "air_id": "air4",
    "exit": false
   },
   {
@@ -511,7 +636,8 @@
    "place": "值勤室",
    "task": "拦住孟川",
    "hint": "第一下先挡。看见红光，往侧面闪，别跟他硬碰。",
-   "air": "他把门关上了。",
+   "air": "把门反锁了？看你能躲哪儿去。",
+   "air_id": "air5",
    "exit": false
   },
   {
@@ -607,15 +733,15 @@
    "group": "chief",
    "lines": [
     {
+     "uid": "jam0",
      "role": "du",
      "who": "孟川",
-     "text": "停下！不是我杀的——她根本没死！他们给你戴的是……",
+     "text": "停手！不是我杀的——她根本没死！他们给你戴的是——",
      "seconds": 5.322,
      "read": "受伤后急促嘶哑，拼命叫停，最后一个字被硬生生截断",
      "at": -1,
-     "spoken": "停下！不是我杀的——她根本没死！他们给你戴的是……",
-     "channel": "",
-     "uid": "jam0"
+     "spoken": "停手！不是我杀的——她根本没死！他们给你戴的是——",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -762,37 +888,37 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "congratulate0",
      "role": "lin",
      "who": "严峥",
-     "text": "恭喜，【战神计划】极端压力测试结束，综合评级 S+。",
+     "text": "辛苦了，小周。“战神计划”极端压力测试通过，综合评级——S+。",
      "seconds": 5.7,
      "read": "有节制的赞许，像给老下属报成绩",
      "at": -1,
-     "spoken": "恭喜，战神计划极端压力测试结束。综合评级，艾斯加。",
-     "channel": "",
-     "uid": "congratulate0"
+     "spoken": "辛苦了，小周。“战神计划”极端压力测试通过，综合评级——艾斯加。",
+     "channel": ""
     },
     {
+     "uid": "congratulate1",
      "role": "he",
      "who": "周恪",
-     "text": "测试？我刚才还在北楼……",
+     "text": "测试……？不对，我刚才明明还在北楼……",
      "seconds": 3.1,
      "read": "还没喘匀，眼神找不到焦点",
      "at": -1,
-     "spoken": "测试？我刚才还在北楼……",
-     "channel": "",
-     "uid": "congratulate1"
+     "spoken": "测试……？不对，我刚才明明还在北楼……",
+     "channel": ""
     },
     {
+     "uid": "congratulate2",
      "role": "lin",
      "who": "严峥",
-     "text": "就当做了场梦。你一直坐在这把椅子上。",
+     "text": "缓一缓，当做了场梦。你从头到尾都没离开过这把椅子。",
      "seconds": 4.0,
      "read": "说得笃定，手指向他坐着的椅子",
      "at": -1,
-     "spoken": "就当做了场梦。你一直坐在这把椅子上。",
-     "channel": "",
-     "uid": "congratulate2"
+     "spoken": "缓一缓，当做了场梦。你从头到尾都没离开过这把椅子。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -812,37 +938,37 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "subject0",
      "role": "he",
      "who": "周恪",
-     "text": "不对。接许棠的车呢？",
+     "text": "不可能。那去接许棠的车呢？",
      "seconds": 3.14,
      "read": "突然想起电话，急着打断",
      "at": -1,
-     "spoken": "不对。接许棠的车呢？",
-     "channel": "",
-     "uid": "subject0"
+     "spoken": "不可能。那去接许棠的车呢？",
+     "channel": ""
     },
     {
+     "uid": "subject1",
      "role": "lin",
      "who": "严峥",
-     "text": "许棠？",
+     "text": "……许棠？",
      "seconds": 1.59,
      "read": "略停，像在辨认人名",
      "at": -1,
-     "spoken": "许棠？",
-     "channel": "",
-     "uid": "subject1"
+     "spoken": "……许棠？",
+     "channel": ""
     },
     {
+     "uid": "subject2",
      "role": "he",
      "who": "周恪",
-     "text": "我女朋友啊。",
-     "seconds": 1.94,
+     "text": "我女朋友啊！刚不是你说的吗？",
+     "seconds": 2.2,
      "read": "因为对方不认识她而发急",
      "at": -1,
-     "spoken": "我女朋友啊。",
-     "channel": "",
-     "uid": "subject2"
+     "spoken": "我女朋友啊！刚不是你说的吗？",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -862,17 +988,18 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "explain0",
      "role": "lin",
      "who": "严峥",
-     "text": "小周，没有许棠这个人。她是系统拿你的记忆拼出来的。",
+     "text": "小周，听我说。没有许棠这个人——她是系统拿你的记忆碎片拼出来的。",
      "seconds": 6.05,
      "read": "轻声，把他的名字放慢，留一点消化时间",
      "at": -1,
-     "spoken": "小周，没有许棠这个人。她是系统拿你的记忆拼出来的。",
-     "channel": "",
-     "uid": "explain0"
+     "spoken": "小周，听我说。没有许棠这个人——她是系统拿你的记忆碎片拼出来的。",
+     "channel": ""
     },
     {
+     "uid": "silence",
      "role": "he",
      "who": "周恪",
      "text": "……",
@@ -881,52 +1008,51 @@
      "at": -1,
      "spoken": "",
      "channel": "",
-     "uid": "silence",
      "hold": true
     },
     {
+     "uid": "explain1",
      "role": "lin",
      "who": "严峥",
-     "text": "还记得你俩吃饭的时候，厨房那盏灯没亮吗？你家那盏还没修吧？",
+     "text": "记不记得你俩吃饭那会儿，厨房顶灯是黑的？你家那盏灯，到现在还没换吧？",
      "seconds": 6.4,
      "read": "等他回神，像在提醒他一件家常事",
      "at": -1,
-     "spoken": "还记得你俩吃饭的时候，厨房那盏灯没亮吗？你家那盏还没修吧？",
-     "channel": "",
-     "uid": "explain1"
+     "spoken": "记不记得你俩吃饭那会儿，厨房顶灯是黑的？你家那盏灯，到现在还没换吧？",
+     "channel": ""
     },
     {
+     "uid": "explain2",
      "role": "he",
      "who": "周恪",
-     "text": "你们让我跟她过日子，再告诉我她死了？",
+     "text": "你们……编出个人跟我过日子，再亲口告诉我她死了？",
      "seconds": 4.03,
      "read": "想起她理衣领的样子，难以置信",
      "at": -1,
-     "spoken": "你们让我跟她过日子，再告诉我她死了？",
-     "channel": "",
-     "uid": "explain2"
+     "spoken": "你们……编出个人跟我过日子，再亲口告诉我她死了？",
+     "channel": ""
     },
     {
+     "uid": "explain3",
      "role": "lin",
      "who": "严峥",
-     "text": "嗯。我想看你能为她拼到哪一步。",
+     "text": "嗯。我得知道，你能为一个在乎的人拼到哪一步。",
      "seconds": 3.3,
      "read": "直视他，平静得理所当然",
      "at": -1,
-     "spoken": "嗯。我想看你能为她拼到哪一步。",
-     "channel": "",
-     "uid": "explain3"
+     "spoken": "嗯。我得知道，你能为一个在乎的人拼到哪一步。",
+     "channel": ""
     },
     {
+     "uid": "explain4",
      "role": "lin",
      "who": "严峥",
-     "text": "就这么一通电话，你的战术评分就到了平时的四倍。哪种兴奋剂能做到？",
+     "text": "就靠那一通假电话，你的战术反应直接翻了四倍。什么药能有这效果？",
      "seconds": 7.18,
      "read": "前半句看着数据说，后半句像在感叹",
      "at": -1,
-     "spoken": "就这么一通电话，你的战术评分就到了平时的四倍。哪种兴奋剂能做到？",
-     "channel": "",
-     "uid": "explain4"
+     "spoken": "就靠那一通假电话，你的战术反应直接翻了四倍。什么药能有这效果？",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -946,37 +1072,37 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "doubt0",
      "role": "he",
      "who": "周恪",
-     "text": "可孟川临死前还说，她没死。",
+     "text": "那孟川呢？他临死前喊的可是“她没死”！",
      "seconds": 3.39,
      "read": "仍然被那双眼睛困住",
      "at": -1,
-     "spoken": "可孟川临死前还说，她没死。",
-     "channel": "",
-     "uid": "doubt0"
+     "spoken": "那孟川呢？他临死前喊的可是“她没死”！",
+     "channel": ""
     },
     {
+     "uid": "doubt1",
      "role": "lin",
      "who": "严峥",
-     "text": "他说「他们给你戴的是……」？",
+     "text": "后面还有半句吧——“他们给你戴的是……”？",
      "seconds": 2.9,
      "read": "学孟川说到一半就停下",
      "at": -1,
-     "spoken": "他说「他们给你戴的是……」？",
-     "channel": "",
-     "uid": "doubt1"
+     "spoken": "后面还有半句吧——“他们给你戴的是……”？",
+     "channel": ""
     },
     {
+     "uid": "doubt2",
      "role": "he",
      "who": "周恪",
-     "text": "你怎么知道？",
+     "text": "……你怎么知道？",
      "seconds": 1.55,
      "read": "突然抬头",
      "at": -1,
-     "spoken": "你怎么知道？",
-     "channel": "",
-     "uid": "doubt2"
+     "spoken": "……你怎么知道？",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -996,37 +1122,37 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "interfere0",
      "role": "lin",
      "who": "严峥",
-     "text": "那句话是我加的。报告里叫「认知干扰项」。",
+     "text": "台词是我让人加的。评估表里叫“认知干扰项”。",
      "seconds": 4.6,
      "read": "语带笑意，像主动坦白一个小把戏",
      "at": -1,
-     "spoken": "那句话是我加的。报告里叫「认知干扰项」。",
-     "channel": "",
-     "uid": "interfere0"
+     "spoken": "台词是我让人加的。评估表里叫“认知干扰项”。",
+     "channel": ""
     },
     {
+     "uid": "interfere1",
      "role": "lin",
      "who": "严峥",
-     "text": "就差最后一刀。万一你杀错人了呢？我想看看你会不会停。",
+     "text": "刀都架脖子上了，突然告诉你杀错了人——我就想看你会不会手软。",
      "seconds": 5.78,
      "read": "反问时放慢，给对方留出考虑的空隙",
      "at": -1,
-     "spoken": "就差最后一刀。万一你杀错人了呢？我想看看你会不会停。",
-     "channel": "",
-     "uid": "interfere1"
+     "spoken": "刀都架脖子上了，突然告诉你杀错了人——我就想看你会不会手软。",
+     "channel": ""
     },
     {
+     "uid": "interfere2",
      "role": "lin",
      "who": "严峥",
-     "text": "你没停。天生就是当兵的料。",
+     "text": "你没停。小周，你天生就是干这行的料。",
      "seconds": 3.24,
      "read": "压低语气，带一丝自豪",
      "at": -1,
-     "spoken": "你没停。天生就是当兵的料。",
-     "channel": "",
-     "uid": "interfere2"
+     "spoken": "你没停。小周，你天生就是干这行的料。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -1046,17 +1172,18 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "relief0",
      "role": "he",
      "who": "周恪",
-     "text": "那我刚才……没杀人？",
+     "text": "那我刚才……一个人都没杀？",
      "seconds": 2.75,
      "read": "难以置信，试探着求证",
      "at": -1,
-     "spoken": "那我刚才……没杀人？",
-     "channel": "",
-     "uid": "relief0"
+     "spoken": "那我刚才……一个人都没杀？",
+     "channel": ""
     },
     {
+     "uid": "relief1",
      "role": "lin",
      "who": "严峥",
      "text": "一个都没。",
@@ -1064,19 +1191,18 @@
      "read": "给他一个确定的回答",
      "at": -1,
      "spoken": "一个都没。",
-     "channel": "",
-     "uid": "relief1"
+     "channel": ""
     },
     {
+     "uid": "relief2",
      "role": "he",
      "who": "周恪",
-     "text": "那就好。",
+     "text": "……那就好。",
      "seconds": 1.68,
      "read": "长出一口气，肩膀放松",
      "at": -1,
-     "spoken": "那就好。",
-     "channel": "",
-     "uid": "relief2"
+     "spoken": "……那就好。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -1096,39 +1222,40 @@
    "group": "wake",
    "lines": [
     {
+     "uid": "orders0",
      "role": "lin",
      "who": "严峥",
-     "text": "还能动吗？这回得来真的了。",
+     "text": "缓过来了吗？缓过来就准备吧，这回动真格的。",
      "seconds": 2.92,
      "read": "收住笑意，转向地图",
      "at": -1,
-     "spoken": "还能动吗？这回得来真的了。",
-     "channel": "",
-     "uid": "orders0"
+     "spoken": "缓过来了吗？缓过来就准备吧，这回动真格的。",
+     "channel": ""
     },
     {
+     "uid": "orders1",
      "role": "lin",
      "who": "严峥",
-     "text": "恐怖分子把指挥部藏在港区地下。坐快艇进暗渠，沿检修通道往里走。",
+     "text": "恐怖分子的据点藏在港区地下。乘快艇摸进暗渠，顺着检修通道往里压。",
      "seconds": 7.06,
      "read": "边指地图边说明路线，地名说清楚",
      "at": -1,
-     "spoken": "恐怖分子把指挥部藏在港区地下。坐快艇进暗渠，沿检修通道往里走。",
-     "channel": "",
-     "uid": "orders1"
+     "spoken": "恐怖分子的据点藏在港区地下。乘快艇摸进暗渠，顺着检修通道往里压。",
+     "channel": ""
     },
     {
+     "uid": "orders2",
      "role": "lin",
      "who": "严峥",
-     "text": "头目在最里面，穿黑色重甲。一看见他，立刻击毙。",
+     "text": "头目缩在最深处，一身黑色重甲。照面别犹豫，直接击毙。",
      "seconds": 4.75,
      "read": "黑色重甲稍重，末句简短",
      "at": -1,
-     "spoken": "头目在最里面，穿黑色重甲。一看见他，立刻击毙。",
-     "channel": "",
-     "uid": "orders2"
+     "spoken": "头目缩在最深处，一身黑色重甲。照面别犹豫，直接击毙。",
+     "channel": ""
     },
     {
+     "uid": "orders3",
      "role": "he",
      "who": "周恪",
      "text": "明白，长官。",
@@ -1136,8 +1263,7 @@
      "read": "恢复军人的应答，仍有些疲惫",
      "at": -1,
      "spoken": "明白，长官。",
-     "channel": "",
-     "uid": "orders3"
+     "channel": ""
     }
    ],
    "span": 0,
@@ -1155,8 +1281,42 @@
    "id": "kit",
    "chapter": 1,
    "group": "wake",
-   "lines": [],
-   "span": 3.1,
+   "lines": [
+    {
+     "uid": "A023",
+     "role": "lin",
+     "who": "严峥",
+     "text": "对了，那个戴白袖标的邵宁，也是系统配给你的虚拟搭档。",
+     "seconds": 4.33,
+     "read": "严峥转向舱门，周恪看左袖",
+     "at": -1,
+     "spoken": "对了，那个戴白袖标的邵宁，也是系统配给你的虚拟搭档。",
+     "channel": ""
+    },
+    {
+     "uid": "A024",
+     "role": "he",
+     "who": "周恪",
+     "text": "连他也是……？胳膊流血还硬跟我说是机油。",
+     "seconds": 3.43,
+     "read": "严峥转向舱门，周恪看左袖",
+     "at": -1,
+     "spoken": "连他也是……？胳膊流血还硬跟我说是机油。",
+     "channel": ""
+    },
+    {
+     "uid": "A025",
+     "role": "lin",
+     "who": "严峥",
+     "text": "照你老战友拼的。越像活人，你越肯卖命——准备出发。",
+     "seconds": 3.6,
+     "read": "严峥转向舱门，周恪看左袖",
+     "at": -1,
+     "spoken": "照你老战友拼的。越像活人，你越肯卖命——准备出发。",
+     "channel": ""
+    }
+   ],
+   "span": 0,
    "music": "fan",
    "fx": [
     [
@@ -1178,9 +1338,9 @@
    "banner": "",
    "close": "fade",
    "wash": "",
-   "tail": 0.38,
-   "lead": 0.2,
-   "tag": ""
+   "tail": 0.76,
+   "lead": 3.1,
+   "tag": "白袖标"
   },
   {
    "kind": "passage",
@@ -1207,7 +1367,8 @@
    "place": "潮闸码头",
    "task": "穿过码头，找到检修通道",
    "hint": "能绕就绕。这里一交火，后面几道岗也会收到警报。",
-   "air": "沿着码头往里走。",
+   "air": "里头静悄悄的……贴墙根摸进去。",
+   "air_id": "air6",
    "exit": false
   },
   {
@@ -1276,37 +1437,37 @@
    "group": "shard",
    "lines": [
     {
+     "uid": "grip0",
      "role": "he",
      "who": "周恪",
-     "text": "长官，我左手在流血。",
+     "text": "长官……我左手在流血。",
      "seconds": 2.9,
      "read": "低头，话说得比平时慢",
      "at": -1,
-     "spoken": "长官，我左手在流血。",
-     "channel": "",
-     "uid": "grip0"
+     "spoken": "长官……我左手在流血。",
+     "channel": ""
     },
     {
+     "uid": "grip1",
      "role": "lin",
      "who": "严峥",
-     "text": "能握枪吗？",
+     "text": "伤重吗？还能握枪？",
      "seconds": 1.295,
      "read": "很快地问，像确认一件小事",
      "at": -1,
-     "spoken": "能握枪吗？",
-     "channel": "radio",
-     "uid": "grip1"
+     "spoken": "伤重吗？还能握枪？",
+     "channel": "radio"
     },
     {
+     "uid": "grip2",
      "role": "he",
      "who": "周恪",
-     "text": "能。可这道口子……是孟川拿刀划的。",
+     "text": "能。但这道口子……是孟川拿刀划的。",
      "seconds": 4.28,
      "read": "确认掌心刀口，越说越轻",
      "at": -1,
-     "spoken": "能。可这道口子……是孟川拿刀划的。",
-     "channel": "",
-     "uid": "grip2"
+     "spoken": "能。但这道口子……是孟川拿刀划的。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -1317,7 +1478,7 @@
    "wash": "",
    "tail": 0.38,
    "lead": 0.2,
-   "tag": "伤口"
+   "tag": "第一处破绽 · 左手"
   },
   {
    "kind": "shot",
@@ -1326,37 +1487,37 @@
    "group": "shard",
    "lines": [
     {
+     "uid": "calm0",
      "role": "lin",
      "who": "严峥",
-     "text": "你把椅子扶手攥裂了。医务兵从你手里挑出来两块塑料碴。",
+     "text": "别瞎想，是你刚才在椅子上把扶手攥裂了，医务兵还从你掌心挑出两块塑料碴。",
      "seconds": 5.91,
      "read": "对答毫无迟疑，像亲眼看过",
      "at": -1,
-     "spoken": "你把椅子扶手攥裂了。医务兵从你手里挑出来两块塑料碴。",
-     "channel": "radio",
-     "uid": "calm0"
+     "spoken": "别瞎想，是你刚才在椅子上把扶手攥裂了，医务兵还从你掌心挑出两块塑料碴。",
+     "channel": "radio"
     },
     {
+     "uid": "calm1",
      "role": "he",
      "who": "周恪",
-     "text": "我怎么没印象？",
+     "text": "我怎么一点印象没有？",
      "seconds": 1.96,
      "read": "搜索记忆，疑虑加深",
      "at": -1,
-     "spoken": "我怎么没印象？",
-     "channel": "",
-     "uid": "calm1"
+     "spoken": "我怎么一点印象没有？",
+     "channel": ""
     },
     {
+     "uid": "calm2",
      "role": "lin",
      "who": "严峥",
-     "text": "你还没醒呢。别分心。前面就是七号仓。",
+     "text": "镇静剂还没过劲呢。收收心，前面就是七号仓了。",
      "seconds": 4.1,
      "read": "顺手岔开话题，回到任务",
      "at": -1,
-     "spoken": "你还没醒呢。别分心。前面就是七号仓。",
-     "channel": "radio",
-     "uid": "calm2"
+     "spoken": "镇静剂还没过劲呢。收收心，前面就是七号仓了。",
+     "channel": "radio"
     }
    ],
    "span": 0,
@@ -1410,7 +1571,7 @@
    "wash": "",
    "tail": 0.38,
    "lead": 0.2,
-   "tag": "还是七号"
+   "tag": "第二处破绽 · 七号仓"
   },
   {
    "kind": "shot",
@@ -1419,26 +1580,26 @@
    "group": "echo",
    "lines": [
     {
+     "uid": "kneel0",
      "role": "he",
      "who": "周恪",
-     "text": "右拐有个矮箱子，再往前两步……得低头。",
+     "text": "右拐有个矮货箱，再走两步……得低头。",
      "seconds": 4.24,
      "read": "身体先动，嘴里下意识跟着念",
      "at": -1,
-     "spoken": "右拐有个矮箱子，再往前两步……得低头。",
-     "channel": "",
-     "uid": "kneel0"
+     "spoken": "右拐有个矮货箱，再走两步……得低头。",
+     "channel": ""
     },
     {
+     "uid": "kneel1",
      "role": "he",
      "who": "周恪",
-     "text": "连风管上蹭掉的漆都一样。",
+     "text": "……连风管上这道蹭掉的黄漆，都分毫不差。",
      "seconds": 3.19,
      "read": "看清一道划痕，停顿",
      "at": -1,
-     "spoken": "连风管上蹭掉的漆都一样。",
-     "channel": "",
-     "uid": "kneel1"
+     "spoken": "……连风管上这道蹭掉的黄漆，都分毫不差。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -1458,26 +1619,26 @@
    "group": "echo",
    "lines": [
     {
+     "uid": "plan0",
      "role": "lin",
      "who": "严峥",
-     "text": "测试场是照着他们的图纸搭的，连桌椅都摆在原位。",
+     "text": "模拟场本来就是照着他们的建筑图一比一搭的，连杂物摆位都没改。",
      "seconds": 5.26,
      "read": "觉得理所当然，耐心解释",
      "at": -1,
-     "spoken": "测试场是照着他们的图纸搭的，连桌椅都摆在原位。",
-     "channel": "radio",
-     "uid": "plan0"
+     "spoken": "模拟场本来就是照着他们的建筑图一比一搭的，连杂物摆位都没改。",
+     "channel": "radio"
     },
     {
+     "uid": "plan1",
      "role": "lin",
      "who": "严峥",
-     "text": "没白练吧？",
+     "text": "怎么样，没白练吧？",
      "seconds": 1.49,
      "read": "玩笑掩饰焦虑",
      "at": -1,
-     "spoken": "没白练吧？",
-     "channel": "radio",
-     "uid": "plan1"
+     "spoken": "怎么样，没白练吧？",
+     "channel": "radio"
     }
    ],
    "span": 0,
@@ -1499,6 +1660,7 @@
    "task": "穿过转运廊，启动检修吊台",
    "hint": "贴住货箱，沿箱边挪到墙角再探头。别让枪口碰着墙。",
    "air": "",
+   "air_id": "",
    "exit": false
   },
   {
@@ -1520,6 +1682,7 @@
    "task": "穿过大厅，接入气密门锁",
    "hint": "两边的枪打得到中桥。前面有掩体，先看上面的连廊。",
    "air": "",
+   "air_id": "",
    "exit": false
   },
   {
@@ -1541,6 +1704,7 @@
    "task": "到泵站尽头，给门锁通电",
    "hint": "有人从正面把你压在掩体后，留意两侧。另一名守卫会绕过来。",
    "air": "",
+   "air_id": "",
    "exit": false
   },
   {
@@ -1567,6 +1731,164 @@
   },
   {
    "kind": "operation",
+   "id": "f21",
+   "chapter": 2,
+   "index": 21,
+   "place": "岬湾公路",
+   "task": "把两辆救护车送进渡场",
+   "hint": "盯住右侧高架，用指令呼叫火力。左侧绞盘和桥板要两人一起操作。",
+   "air": "",
+   "tag": "双人协作",
+   "exit": false
+  },
+  {
+   "kind": "job",
+   "id": "overwatch",
+   "chapter": 2,
+   "place": "港区疏散线",
+   "title": "空中掩护",
+   "goal": "接通侦察机，辨认七号车，掩护两辆救护车穿过港区。",
+   "controls": "移动准星，切到光学，放大观察车顶。确认车号后再开火。",
+   "choice": ""
+  },
+  {
+   "kind": "operation",
+   "id": "f22",
+   "chapter": 2,
+   "index": 22,
+   "place": "白塔渡场",
+   "task": "把伤员送上船，守到渡轮离岸",
+   "hint": "拦下两辆炮车，掩护船员解缆。尽量用建筑和烟幕挡住炮手的视线。",
+   "air": "",
+   "tag": "双人协作",
+   "exit": false
+  },
+  {
+   "kind": "shot",
+   "id": "lift_up",
+   "chapter": 2,
+   "group": "relay",
+   "lines": [
+    {
+     "uid": "lift_up_01",
+     "role": "shao",
+     "who": "邵宁",
+     "text": "看这个。刚从炮车里捡的，跟你戴的一个型号。",
+     "seconds": 4.1,
+     "read": "压低声音，掏出开裂的目镜",
+     "at": -1,
+     "spoken": "看这个。刚从炮车里捡的，跟你戴的一个型号。",
+     "channel": ""
+    },
+    {
+     "uid": "lift_up_02",
+     "role": "he",
+     "who": "周恪",
+     "text": "镜片上全是血，给我看什么？",
+     "seconds": 2.9,
+     "read": "没伸手接",
+     "at": -1,
+     "spoken": "镜片上全是血，给我看什么？",
+     "channel": ""
+    },
+    {
+     "uid": "lift_up_03",
+     "role": "shao",
+     "who": "邵宁",
+     "text": "这上面有字。你拿近点。",
+     "seconds": 2.55,
+     "read": "递近，示意看角落",
+     "at": -1,
+     "spoken": "这上面有字。你拿近点。",
+     "channel": ""
+    },
+    {
+     "uid": "lift_up_04",
+     "role": "he",
+     "who": "周恪",
+     "text": "……七号救护车。目标类别，装甲运兵车？",
+     "seconds": 4.05,
+     "read": "先认出车号，后半句读慢",
+     "at": -1,
+     "spoken": "……七号救护车。目标类别，装甲运兵车？",
+     "channel": ""
+    },
+    {
+     "uid": "lift_up_05",
+     "role": "shao",
+     "who": "邵宁",
+     "text": "开炮的那个人，眼里看见的跟咱们不一样。",
+     "seconds": 3.9,
+     "read": "跟他确认最后几个字",
+     "at": -1,
+     "spoken": "开炮的那个人，眼里看见的跟咱们不一样。",
+     "channel": ""
+    },
+    {
+     "uid": "lift_up_06",
+     "role": "he",
+     "who": "周恪",
+     "text": "阿宁。你看见我，还认得出来吗？",
+     "seconds": 3.1,
+     "read": "转头看向朋友",
+     "at": -1,
+     "spoken": "阿宁。你看见我，还认得出来吗？",
+     "channel": ""
+    }
+   ],
+   "span": 0,
+   "music": "wake_water",
+   "fx": [
+    [
+     0.04,
+     "brake",
+     0.35,
+     0.72
+    ],
+    [
+     0.6,
+     "knuckle",
+     0.98
+    ],
+    [
+     0.94,
+     "knuckle",
+     0.88,
+     1.08
+    ],
+    [
+     5.9,
+     "gear",
+     0.43
+    ],
+    [
+     24.365,
+     "knuckle",
+     0.9,
+     0.92
+    ],
+    [
+     24.705,
+     "knuckle",
+     0.84,
+     1.03
+    ],
+    [
+     25.325,
+     "brake",
+     0.31,
+     0.86
+    ]
+   ],
+   "banner": "",
+   "close": "fade",
+   "wash": "",
+   "tail": 2.6,
+   "lead": 1.25,
+   "tag": "他看见了什么"
+  },
+  {
+   "kind": "operation",
    "id": "f19",
    "chapter": 2,
    "index": 19,
@@ -1585,7 +1907,8 @@
    "place": "内环走廊",
    "task": "拿到重甲卫兵的通讯器",
    "hint": "先对付拿火箭筒的。等他倒下，去看他身上的通讯器。",
-   "air": "他耳机里有动静。",
+   "air": "慢着……他耳机里在响。",
+   "air_id": "air10",
    "exit": false
   },
   {
@@ -1623,7 +1946,7 @@
    "wash": "",
    "tail": 0.38,
    "lead": 0.2,
-   "tag": "面罩里的人声"
+   "tag": "第三处破绽 · 外号"
   },
   {
    "kind": "shot",
@@ -1632,26 +1955,26 @@
    "group": "heavy",
    "lines": [
     {
+     "uid": "wire_armor",
      "role": "armor",
      "who": "重甲卫兵",
-     "text": "周……半拍。你听。",
+     "text": "周……半拍……你听……",
      "seconds": 2.06,
      "read": "隔着面罩，吃力重复耳机里的称呼",
      "at": 0.05,
-     "spoken": "周……半拍。你听。",
-     "channel": "mask",
-     "uid": "wire_armor"
+     "spoken": "周……半拍……你听……",
+     "channel": "mask"
     },
     {
+     "uid": "wire0",
      "role": "she",
      "who": "许棠",
-     "text": "周半拍？是我。你听见了吗？",
+     "text": "周半拍？是我！你听见了吗？",
      "seconds": 3.02,
      "read": "通讯破损，着急又不敢喊得太大声",
      "at": 2.45,
-     "spoken": "周半拍？是我。你听见了吗？",
-     "channel": "leak",
-     "uid": "wire0"
+     "spoken": "周半拍？是我！你听见了吗？",
+     "channel": "leak"
     }
    ],
    "span": 5.76,
@@ -1687,48 +2010,48 @@
    "group": "heavy",
    "lines": [
     {
+     "uid": "call0",
      "role": "he",
      "who": "周恪",
-     "text": "那人扯断了耳机线。我听见许棠的声音了。",
+     "text": "这人临死前扯断了耳机线。我听见许棠的声音了。",
      "seconds": 4.42,
      "read": "盯着断线，报事实时已经开始发抖",
      "at": -1,
-     "spoken": "那人扯断了耳机线。我听见许棠的声音了。",
-     "channel": "",
-     "uid": "call0"
+     "spoken": "这人临死前扯断了耳机线。我听见许棠的声音了。",
+     "channel": ""
     },
     {
+     "uid": "call1",
      "role": "lin",
      "who": "严峥",
-     "text": "把外放关了。他们接进了你的频道。",
+     "text": "把外放掐了！他们侵入了你的通讯频段。",
      "seconds": 3.44,
      "read": "罕见地抢了一句，随即稳住",
      "at": -1,
-     "spoken": "把外放关了。他们接进了你的频道。",
-     "channel": "radio",
-     "uid": "call1"
+     "spoken": "把外放掐了！他们侵入了你的通讯频段。",
+     "channel": "radio"
     },
     {
+     "uid": "call2",
      "role": "he",
      "who": "周恪",
-     "text": "她叫我周半拍。长官，这外号就我俩知道。",
+     "text": "她喊我“周半拍”。长官——这外号，天底下就我俩知道。",
      "seconds": 4.24,
      "read": "逼他解释，长官两个字咬得很重",
      "at": -1,
-     "spoken": "她叫我周半拍。长官，这外号就我俩知道。",
-     "channel": "",
-     "uid": "call2"
+     "spoken": "她喊我“周半拍”。长官——这外号，天底下就我俩知道。",
+     "channel": ""
     },
     {
+     "uid": "call3",
      "role": "lin",
      "who": "严峥",
-     "text": "周恪，抬头看。你信一段录音，还是信自己的眼睛？",
+     "text": "周恪，抬头看前头。你是信一段合成录音，还是信自己的眼睛？",
      "seconds": 5.07,
      "read": "回避那句质问，转而命令他相信自己的眼睛",
      "at": -1,
-     "spoken": "周恪，抬头看。你信一段录音，还是信自己的眼睛？",
-     "channel": "radio",
-     "uid": "call3"
+     "spoken": "周恪，抬头看前头。你是信一段合成录音，还是信自己的眼睛？",
+     "channel": "radio"
     }
    ],
    "span": 0,
@@ -1747,9 +2070,10 @@
    "chapter": 2,
    "index": 11,
    "place": "密室前厅",
-   "task": "抵达防爆门，扫描门禁",
-   "hint": "没惊动守卫就直接去扫描。警报已经传到这里的话，得先解决守卫。",
-   "air": "我去装炸药。",
+   "task": "穿过前厅，靠近防爆门",
+   "hint": "离开掩体前，先看清上层连廊的枪位。",
+   "air": "门锁死了……不管里面是谁，都得打开。",
+   "air_id": "air11",
    "exit": true
   },
   {
@@ -1777,7 +2101,7 @@
    "wash": "",
    "tail": 0.38,
    "lead": 0.2,
-   "tag": "最后一道门"
+   "tag": "第四处破绽 · 门禁"
   },
   {
    "kind": "shot",
@@ -1786,15 +2110,15 @@
    "group": "vault",
    "lines": [
     {
+     "uid": "iris0",
      "role": "gate",
      "who": "门禁",
-     "text": "虹膜与生物特征匹配，欢迎回家。",
+     "text": "虹膜及生物特征匹配。欢迎回家。",
      "seconds": 3.7,
      "read": "门禁播报，前半句平稳，欢迎语带一点家用设备的温和",
      "at": 0.44,
-     "spoken": "虹膜与生物特征匹配，欢迎回家。",
-     "channel": "",
-     "uid": "iris0"
+     "spoken": "虹膜及生物特征匹配。欢迎回家。",
+     "channel": ""
     }
    ],
    "span": 4.65,
@@ -1818,7 +2142,19 @@
    "id": "open",
    "chapter": 3,
    "group": "vault",
-   "lines": [],
+   "lines": [
+    {
+     "uid": "door_answer",
+     "role": "he",
+     "who": "周恪",
+     "text": "我把枪放下了。你是谁？",
+     "seconds": 2.58,
+     "read": "嗓子很干，放低枪口后才敢问",
+     "at": 0.54,
+     "spoken": "我把枪放下了。你是谁？",
+     "channel": ""
+    }
+   ],
    "span": 3.6,
    "music": "fan",
    "fx": [
@@ -1990,15 +2326,15 @@
    "group": "vault",
    "lines": [
     {
+     "uid": "recognise0",
      "role": "he",
      "who": "周恪",
-     "text": "许棠？",
+     "text": "……许棠？",
      "seconds": 1.44,
      "read": "几乎没有声音，认出了她",
      "at": 1.26,
-     "spoken": "许棠？",
-     "channel": "",
-     "uid": "recognise0"
+     "spoken": "……许棠？",
+     "channel": ""
     }
    ],
    "span": 4.0,
@@ -2050,15 +2386,15 @@
    "group": "vault",
    "lines": [
     {
+     "uid": "hold0",
      "role": "he",
      "who": "周恪",
-     "text": "许棠，看我一眼。就一眼……",
+     "text": "许棠，睁眼看看我……就看一眼……",
      "seconds": 3.52,
      "read": "抱紧她，第二遍近乎哀求",
      "at": 0.22,
-     "spoken": "许棠，看我一眼。就一眼……",
-     "channel": "",
-     "uid": "hold0"
+     "spoken": "许棠，睁眼看看我……就看一眼……",
+     "channel": ""
     }
    ],
    "span": 4.0,
@@ -2078,37 +2414,37 @@
    "group": "vault",
    "lines": [
     {
+     "uid": "proof0",
      "role": "gate",
      "who": "门禁",
-     "text": "防卫电磁脉冲已释放。外接设备已断开。回放开门记录。",
+     "text": "防卫电磁脉冲已释放，外接神经设备已断开。正在回放开门记录。",
      "seconds": 5.3,
      "read": "实验室门禁的自动播报，语速不随现场变化",
      "at": -1,
-     "spoken": "防卫电磁脉冲已释放。外接设备已断开。回放开门记录。",
-     "channel": "",
-     "uid": "proof0"
+     "spoken": "防卫电磁脉冲已释放，外接神经设备已断开。正在回放开门记录。",
+     "channel": ""
     },
     {
+     "uid": "proof1",
      "role": "she",
      "who": "许棠",
-     "text": "别开枪！是周恪。他来接我了。",
+     "text": "别开枪！是周恪！他来接我了！",
      "seconds": 3.72,
      "read": "急着叫停身边的人，认出人后松口气",
      "at": -1,
-     "spoken": "别开枪！是周恪。他来接我了。",
-     "channel": "archive",
-     "uid": "proof1"
+     "spoken": "别开枪！是周恪！他来接我了！",
+     "channel": "archive"
     },
     {
+     "uid": "proof2",
      "role": "she",
      "who": "许棠",
-     "text": "我来开门。他认得我这只打火机。",
+     "text": "放开我，我去开门——他认得我这只打火机。",
      "seconds": 3.41,
      "read": "说给身边的人听，相信打火机能让周恪认出自己",
      "at": -1,
-     "spoken": "我来开门。他认得我这只打火机。",
-     "channel": "archive",
-     "uid": "proof2"
+     "spoken": "放开我，我去开门——他认得我这只打火机。",
+     "channel": "archive"
     }
    ],
    "span": 0,
@@ -2134,26 +2470,26 @@
    "group": "vault",
    "lines": [
     {
+     "uid": "truth0",
      "role": "he",
      "who": "周恪",
-     "text": "她朝我伸手……是想让我认出她。",
+     "text": "她冲我举起手……只是想让我认出她。",
      "seconds": 4.03,
      "read": "试着复述刚才听见的话，尾音塌下去",
      "at": -1,
-     "spoken": "她朝我伸手……是想让我认出她。",
-     "channel": "",
-     "uid": "truth0"
+     "spoken": "她冲我举起手……只是想让我认出她。",
+     "channel": ""
     },
     {
+     "uid": "truth1",
      "role": "gate",
      "who": "门禁",
-     "text": "发现通讯记录。来源，周恪颈后的备用芯片。",
+     "text": "检测到本地通讯缓存。来源：行动员周恪，颈后备用芯片。",
      "seconds": 4.83,
      "read": "门禁自动报出接入设备",
      "at": -1,
-     "spoken": "发现通讯记录。来源，周恪颈后的备用芯片。",
-     "channel": "",
-     "uid": "truth1"
+     "spoken": "检测到本地通讯缓存。来源：行动员周恪，颈后备用芯片。",
+     "channel": ""
     }
    ],
    "span": 0,
@@ -2185,15 +2521,15 @@
    "group": "vault",
    "lines": [
     {
+     "uid": "grief0",
      "role": "he",
      "who": "周恪",
-     "text": "我怎么偏偏这回……没慢那半拍啊？",
+     "text": "我怎么……偏偏这一回，没慢那半拍啊……",
      "seconds": 4.61,
      "read": "一边摇头一边试着说完，最后几个字气息断续",
      "at": 0.42,
-     "spoken": "我怎么偏偏这回……没慢那半拍啊？",
-     "channel": "",
-     "uid": "grief0"
+     "spoken": "我怎么……偏偏这一回，没慢那半拍啊……",
+     "channel": ""
     }
    ],
    "span": 6.75,
@@ -2312,15 +2648,15 @@
    "group": "repeat",
    "lines": [
     {
+     "uid": "water0",
      "role": "lin",
      "who": "严峥",
-     "text": "深呼吸。别怕，都结束了。来，喝口水。",
+     "text": "深呼吸。没事了，都过去了。来，先喝口水。",
      "seconds": 4.19,
      "read": "跟第一次一样温和，在他肩上轻拍",
      "at": 0.59,
-     "spoken": "深呼吸。别怕，都结束了。来，喝口水。",
-     "channel": "",
-     "uid": "water0"
+     "spoken": "深呼吸。没事了，都过去了。来，先喝口水。",
+     "channel": ""
     }
    ],
    "span": 5.1,
@@ -2361,72 +2697,73 @@
    "group": "repeat",
    "lines": [
     {
+     "uid": "report0",
      "role": "lin",
      "who": "严峥",
-     "text": "你一看见手上那道口子，就知道我在骗你了，对吧？",
+     "text": "低头看见手上那道口子的时候，你就在怀疑我骗你了吧？",
      "seconds": 5.24,
      "read": "等他缓过气，用熟人间的口吻问他",
      "at": -1,
-     "spoken": "你一看见手上那道口子，就知道我在骗你了，对吧？",
-     "channel": "",
-     "uid": "report0"
+     "spoken": "低头看见手上那道口子的时候，你就在怀疑我骗你了吧？",
+     "channel": ""
     },
     {
+     "uid": "report1",
      "role": "lin",
      "who": "严峥",
-     "text": "后来目镜一断电，你看见许棠躺在地上，以为自己亲手杀了她。",
+     "text": "后来目镜一断电，你看着许棠倒在眼前，以为真是自己亲手开的枪。",
      "seconds": 5.97,
      "read": "声音轻下来，观察他听到名字时的反应",
      "at": -1,
-     "spoken": "后来目镜一断电，你看见许棠躺在地上，以为自己亲手杀了她。",
-     "channel": "",
-     "uid": "report1"
+     "spoken": "后来目镜一断电，你看着许棠倒在眼前，以为真是自己亲手开的枪。",
+     "channel": ""
     },
     {
+     "uid": "report2",
      "role": "lin",
      "who": "严峥",
-     "text": "这一段也是测试。第二阶段，极端道德崩溃抗压测试。",
+     "text": "小周，这其实还是测试——第二阶段，“极端道德崩溃抗压评估”。",
      "seconds": 5.51,
      "read": "给出一个仿佛令人安心的解释",
      "at": -1,
-     "spoken": "这一段也是测试。第二阶段，极端道德崩溃抗压测试。",
-     "channel": "",
-     "uid": "report2"
+     "spoken": "小周，这其实还是测试——第二阶段，“极端道德崩溃抗压评估”。",
+     "channel": ""
     },
     {
+     "uid": "report3",
      "role": "lin",
      "who": "严峥",
-     "text": "上了战场，敌人的心理战有时候比子弹还要命。",
+     "text": "真上了实战，敌人的攻心计，往往比子弹更要命。",
      "seconds": 4.81,
      "read": "继续安抚，像给他上课",
      "at": -1,
-     "spoken": "上了战场，敌人的心理战有时候比子弹还要命。",
-     "channel": "",
-     "uid": "report3"
+     "spoken": "真上了实战，敌人的攻心计，往往比子弹更要命。",
+     "channel": ""
     },
     {
+     "uid": "report4",
      "role": "lin",
      "who": "严峥",
-     "text": "真到了那一步，我得知道你还撑不撑得住。",
+     "text": "到了最绝望的那一步，我得确认你这把枪，还会不会听使唤。",
      "seconds": 4.37,
      "read": "等他抬起头，才接着往下说",
      "at": -1,
-     "spoken": "真到了那一步，我得知道你还撑不撑得住。",
-     "channel": "",
-     "uid": "report4"
+     "spoken": "到了最绝望的那一步，我得确认你这把枪，还会不会听使唤。",
+     "channel": ""
     },
     {
+     "uid": "report5",
      "role": "lin",
      "who": "严峥",
-     "text": "恭喜你，全项 S+。",
+     "text": "恭喜你。全项 S+。",
      "seconds": 2.81,
      "read": "笑着恭喜他，如释重负",
      "at": -1,
-     "spoken": "恭喜你，全项艾斯加。",
-     "channel": "",
-     "uid": "report5"
+     "spoken": "恭喜你。全项 艾斯加。",
+     "channel": ""
     },
     {
+     "uid": "report6",
      "role": "lin",
      "who": "严峥",
      "text": "这一次，欢迎来到真正的战场。",
@@ -2434,8 +2771,7 @@
      "read": "特意放慢，仿佛第一次说这句话",
      "at": -1,
      "spoken": "这一次，欢迎来到真正的战场。",
-     "channel": "",
-     "uid": "report6"
+     "channel": ""
     }
    ],
    "span": 0,
@@ -2525,6 +2861,7 @@
    "group": "repeat",
    "lines": [
     {
+     "uid": "reply0",
      "role": "he",
      "who": "周恪",
      "text": "明白了，长官。下一个目标是谁？",
@@ -2532,8 +2869,7 @@
      "read": "沉稳克制，在长官后停一拍，再平静地问",
      "at": 2.2,
      "spoken": "明白了，长官。下一个目标是谁？",
-     "channel": "",
-     "uid": "reply0"
+     "channel": ""
     }
    ],
    "span": 5.9,
@@ -2565,9 +2901,10 @@
    "stamp": "前一天  21:43",
    "source": "军方内线",
    "title": "研究员许棠带走了什么？",
-   "excerpt": "军方偷偷拿士兵做脑机试验。周恪带女友许棠逃进避难实验室，自己在回去的路上被抓了。",
+   "excerpt": "许棠拿到了试验名单，上头那些兵，一个都没签过同意书。昨晚是我亲手把她送到药房楼上、签完转移单，回程路上落了网。后来是老孟另开车把她接进了这里。",
    "lines": [
     {
+     "uid": "rec_leave0",
      "role": "lin",
      "who": "严峥",
      "text": "许棠把试验名单带走了？",
@@ -2575,19 +2912,18 @@
      "read": "先确认丢了哪些东西，等对方回答",
      "at": -1,
      "spoken": "许棠把试验名单带走了？",
-     "channel": "archive",
-     "uid": "rec_leave0"
+     "channel": "archive"
     },
     {
+     "uid": "rec_leave1",
      "role": "lin",
      "who": "严峥",
-     "text": "那摞同意书呢？上头可连一个兵的签名都没有。",
+     "text": "那摞知情同意书呢？上头可连一个兵的签字都没有。",
      "seconds": 7.8,
      "read": "追问那摞纸的下落，压着火气",
      "at": -1,
-     "spoken": "那摞同意书呢？上头可连一个兵的签名都没有。",
-     "channel": "archive",
-     "uid": "rec_leave1"
+     "spoken": "那摞知情同意书呢？上头可连一个兵的签字都没有。",
+     "channel": "archive"
     }
    ]
   },
@@ -2596,29 +2932,29 @@
    "stamp": "02:11",
    "source": "指挥官严峥的命令",
    "title": "许棠的死讯是严峥编的",
-   "excerpt": "港北那一仗是真的。军方用脑机接口让周恪把护卫队看成敌军，把他们的喊声听成杂音。",
+   "excerpt": "那通电话从头到尾都是严峥设的局。港北那一仗是真的——他们给我扣了神经滤镜。我一路杀穿的“敌军”全是许棠的护卫，耳机里刺耳的电流，全是他们在冲我喊话。",
    "lines": [
     {
+     "uid": "rec_filter0",
      "role": "lin",
      "who": "严峥",
-     "text": "就说去接她的车晚了一步，许棠死了。",
+     "text": "就告诉他接应车晚了一步，人没了。",
      "seconds": 6.7,
      "read": "像交代一件再寻常不过的事",
      "at": -1,
-     "spoken": "就说去接她的车晚了一步，许棠死了。",
-     "channel": "archive",
-     "uid": "rec_filter0"
+     "spoken": "就告诉他接应车晚了一步，人没了。",
+     "channel": "archive"
     },
     {
+     "uid": "rec_filter1",
      "role": "lin",
      "who": "严峥",
-     "text": "他要问谁开的枪，就说是北楼的队长。",
+     "text": "他要是追问谁动的手，推给北楼守备队长。",
      "seconds": 6.7,
      "read": "没等下属问就把答案给了他",
      "at": -1,
-     "spoken": "他要问谁开的枪，就说是北楼的队长。",
-     "channel": "archive",
-     "uid": "rec_filter1"
+     "spoken": "他要是追问谁动的手，推给北楼守备队长。",
+     "channel": "archive"
     }
    ]
   },
@@ -2627,29 +2963,29 @@
    "stamp": "02:29",
    "source": "护卫队频道",
    "title": "孟川认出了老搭档",
-   "excerpt": "北楼的队长孟川一直在保护许棠。他划伤周恪的左手，想让那道刀口提醒他，那一仗是真的。",
+   "excerpt": "老孟从头到尾都在护着许棠。他拼死摁开腰上的干扰器，才撕开一道口子让我听见那半句真话——划开我左手，是怕我醒了再被骗，硬给我留了道擦不掉的记号。",
    "lines": [
     {
+     "uid": "rec_captain0",
      "role": "du",
      "who": "孟川",
-     "text": "枪口抬高！是周恪！",
+     "text": "枪口都抬高！是周恪！别伤着他！",
      "seconds": 4.0,
      "read": "向队员急喊，先让他们把枪口抬高",
      "at": -1,
-     "spoken": "枪口抬高！是周恪！",
-     "channel": "archive",
-     "uid": "rec_captain0"
+     "spoken": "枪口都抬高！是周恪！别伤着他！",
+     "channel": "archive"
     },
     {
+     "uid": "rec_captain1",
      "role": "du",
      "who": "孟川",
-     "text": "他听不见咱们说话！快，把干扰器给我！",
+     "text": "他听不见咱们说话！快，把短距干扰器扔给我！",
      "seconds": 7.85,
      "read": "在枪声里伸手要装备，最后几个字喊给身边的人",
      "at": -1,
-     "spoken": "他听不见咱们说话！快，把干扰器给我！",
-     "channel": "archive",
-     "uid": "rec_captain1"
+     "spoken": "他听不见咱们说话！快，把短距干扰器扔给我！",
+     "channel": "archive"
     }
    ]
   },
@@ -2658,102 +2994,124 @@
    "stamp": "02:31",
    "source": "指挥舱里的通话",
    "title": "周恪是怎么回到椅子上的？",
-   "excerpt": "干扰器让周恪听清了那半句话。他还是杀了孟川。军方远程注射镇静剂，把他抬回指挥舱。",
+   "excerpt": "严峥远程打了镇静剂，把我抬回那把椅子。他舍不得洗脑，怕毁了我十年练出来的枪法，干脆编了场压力测试——连老孟咽气前那半句话，都被他顺手圆成了考题。",
    "lines": [
     {
+     "uid": "rec_chair0",
      "role": "lin",
      "who": "严峥",
-     "text": "别洗他的记忆。万一伤了脑子，他这十年枪就白练了。",
+     "text": "住手，别洗他的记忆。脑子弄坏了，他这十年练出来的枪法就废了。",
      "seconds": 7.9,
      "read": "发现手下准备动手，立即叫停",
      "at": -1,
-     "spoken": "别洗他的记忆。万一伤了脑子，他这十年枪就白练了。",
-     "channel": "archive",
-     "uid": "rec_chair0"
+     "spoken": "住手，别洗他的记忆。脑子弄坏了，他这十年练出来的枪法就废了。",
+     "channel": "archive"
     },
     {
+     "uid": "rec_chair1",
      "role": "lin",
      "who": "严峥",
-     "text": "等他醒了，就说刚才是场测试，许棠这个人是编出来的。",
+     "text": "等他醒过来，就说刚才全是压力测试——至于许棠，告诉他是系统编的。",
      "seconds": 8.4,
      "read": "略想一下，再把要告诉周恪的谎话说一遍",
      "at": -1,
-     "spoken": "等他醒了，就说刚才是场测试，许棠这个人是编出来的。",
-     "channel": "archive",
-     "uid": "rec_chair1"
+     "spoken": "等他醒过来，就说刚才全是压力测试——至于许棠，告诉他是系统编的。",
+     "channel": "archive"
     }
    ]
   },
   {
    "id": "return",
-   "stamp": "03:22",
-   "source": "第二次行动前的通话",
-   "title": "两趟走的都是七号仓",
-   "excerpt": "周恪又回到了港北。许棠一直在喊他，直到卫兵扯断耳机线，他才听见那声「周半拍」。",
+   "stamp": "03:56",
+   "source": "门开以前的最后一通电话",
+   "title": "他们为什么给我听那一声？",
+   "excerpt": "七号车那回，我有一秒钟换个镜头，看清了车顶的床单。这回，我连她的脸都没看见。目镜把白大褂换成了黑甲。靶场里练过几千遍的那声提示一响，我的手就动了。",
    "lines": [
     {
+     "uid": "rec_return0",
      "role": "lin",
      "who": "严峥",
-     "text": "换副目镜，让他把许棠看成穿黑甲的头目。",
+     "text": "换副目镜。让他把许棠看成穿黑甲的目标头目。",
      "seconds": 7.1,
      "read": "交代技术员，黑甲两字放慢",
      "at": -1,
-     "spoken": "换副目镜，让他把许棠看成穿黑甲的头目。",
-     "channel": "archive",
-     "uid": "rec_return0"
+     "spoken": "换副目镜。让他把许棠看成穿黑甲的目标头目。",
+     "channel": "archive"
     },
     {
+     "uid": "rec_return1",
      "role": "lin",
      "who": "严峥",
-     "text": "她手里不管拿着什么，都给我标成「引爆器」。",
+     "text": "她手里不管攥着什么，统统给我标成“高危引爆器”。",
      "seconds": 7.5,
      "read": "说得很慢，确保技术员照做",
      "at": -1,
-     "spoken": "她手里不管拿着什么，都给我标成「引爆器」。",
-     "channel": "archive",
-     "uid": "rec_return1"
+     "spoken": "她手里不管攥着什么，统统给我标成“高危引爆器”。",
+     "channel": "archive"
+    },
+    {
+     "uid": "rec_return2",
+     "role": "lin",
+     "who": "严峥",
+     "text": "七号车那次，他花了多久才换到光学？",
+     "seconds": 3.75,
+     "read": "停下来听耳机里的人回答",
+     "at": -1,
+     "spoken": "七号车那次，他花了多久才换到光学？",
+     "channel": "archive"
+    },
+    {
+     "uid": "rec_return3",
+     "role": "lin",
+     "who": "严峥",
+     "text": "一秒？够了。给他放靶场那个音。",
+     "seconds": 3.44,
+     "read": "像在确认一件很小的事情",
+     "at": -1,
+     "spoken": "一秒？够了。给他放靶场那个音。",
+     "channel": "archive"
     }
    ]
   },
   {
    "id": "lock",
-   "stamp": "03:54",
+   "stamp": "03:57",
    "source": "严峥给行动队的命令",
    "title": "为什么非得让周恪去？",
-   "excerpt": "严峥要借周恪的手杀人灭口。目镜把许棠的打火机标成了引爆器。零点二秒后，周恪开了枪。",
+   "excerpt": "他们不敢强拆，怕自毁锁把名单传出去。外锁认我的虹膜，内锁只有许棠肯替我打开。头一回他说她死了，我就杀光了护着她的人；这一回他说她压根没存在过，我就亲手扣了扳机。",
    "lines": [
     {
+     "uid": "rec_lock0",
      "role": "lin",
      "who": "严峥",
-     "text": "别炸门！一碰自毁锁，名单就传出去了。",
+     "text": "谁准你们炸门的？！一触发自毁锁，名单立刻就传出去了！",
      "seconds": 5.9,
      "read": "打断对方，制止炸门",
      "at": -1,
-     "spoken": "别炸门！一碰自毁锁，名单就传出去了。",
-     "channel": "archive",
-     "uid": "rec_lock0"
+     "spoken": "谁准你们炸门的？！一触发自毁锁，名单立刻就传出去了！",
+     "channel": "archive"
     },
     {
+     "uid": "rec_lock1",
      "role": "lin",
      "who": "严峥",
-     "text": "得周恪本人去扫虹膜。再说，换了别人，许棠肯从里面开门吗？",
+     "text": "必须周恪本人去扫虹膜。再说了，换了别人，许棠肯从里头开内锁吗？",
      "seconds": 8.2,
      "read": "放慢一些，交代两道门禁",
      "at": -1,
-     "spoken": "得周恪本人去扫虹膜。再说，换了别人，许棠肯从里面开门吗？",
-     "channel": "archive",
-     "uid": "rec_lock1"
+     "spoken": "必须周恪本人去扫虹膜。再说了，换了别人，许棠肯从里头开内锁吗？",
+     "channel": "archive"
     },
     {
+     "uid": "rec_lock2",
      "role": "lin",
      "who": "严峥",
-     "text": "等他杀了许棠，你们进去，把名单和同意书拿回来。",
+     "text": "等他开完枪，你们再进去把名单和同意书收回来。",
      "seconds": 5.25,
      "read": "平铺直叙地安排后续行动",
      "at": -1,
-     "spoken": "等他杀了许棠，你们进去，把名单和同意书拿回来。",
-     "channel": "archive",
-     "uid": "rec_lock2"
+     "spoken": "等他开完枪，你们再进去把名单和同意书收回来。",
+     "channel": "archive"
     }
    ]
   },
@@ -2762,18 +3120,18 @@
    "stamp": "02:18",
    "source": "北楼的现场录音",
    "title": "杂音里有人喊他的名字",
-   "excerpt": "周恪没听清的那句话，北楼的录音机录下来了。",
+   "excerpt": "那是以前出任务时，我跟老孟之间保命的暗号。他一眼认出是我，才敢把枪放下。",
    "lines": [
     {
+     "uid": "rec_raw0",
      "role": "du",
      "who": "孟川",
-     "text": "周恪！咱俩的手势，还记得吗？",
+     "text": "周恪！醒醒！咱俩以前的手势，你还记得吗？！",
      "seconds": 5.4,
      "read": "旧搭档在暴雨里追着他喊，急切地求回应",
      "at": -1,
-     "spoken": "周恪！咱俩的手势，还记得吗？",
-     "channel": "archive",
-     "uid": "rec_raw0"
+     "spoken": "周恪！醒醒！咱俩以前的手势，你还记得吗？！",
+     "channel": "archive"
     }
    ]
   }
@@ -2804,49 +3162,49 @@
   [
    "01",
    "失约",
-   "她把手伸给我，叫我别松。我答应去接她。厨房那盏灯还等着我回去换。",
+   "她朝我伸手，说牵住了就不许松。我答应去接她的。家里厨房那盏灯，还等着我回去换。",
    "home",
    "farewell"
   ],
   [
    "02",
    "举枪",
-   "就隔了几步远，他枪拿得很稳。看清我的脸，枪口反倒抬起来了。",
+   "隔着不到几步远，他端枪的手稳得很。可看清我脸的那一瞬间，枪口反倒自己抬高了。",
    "initial",
    "holdfire"
   ],
   [
    "03",
    "刀口",
-   "左手，虎口往下一寸。北楼那人抓着我的手，刀就从这儿划过去。",
+   "左手，虎口往下一寸。北楼那人死死抓着我的手腕，短刀就是顺着这儿划过去的。",
    "inserts",
    "reload"
   ],
   [
    "04",
    "黄漆",
-   "七号仓换了灯。风管上的黄漆偏偏还是缺了同一块。连刮痕都能照着做？",
+   "七号仓换了冷库白灯，风管上蹭掉的那块黄漆却分毫不差。连刮痕也能照图纸画出来？",
    "echo",
    "corner_b"
   ],
   [
    "05",
    "外号",
-   "我没跟任何人提过「周半拍」。她给我起的，就因为我头一回没敢牵她。",
+   "我从没跟外人提过“周半拍”。只有她这么叫我——就因为头一回约会，我愣着没敢牵她。",
    "heavy",
    "wire"
   ],
   [
    "06",
    "它认得我",
-   "我带了炸药。还没从包里拿出来，那扇门就跟我说，欢迎回家。",
+   "我手刚摸到爆破包，十吨门自己亮了灯。它扫过我的眼睛，对我说：欢迎回家。",
    "vault",
    "iris"
   ],
   [
    "07",
    "衣袋里的东西",
-   "掌心那道口子疼了一下。我把右手伸进口袋，拇指摸到了她常拨的那道棱。",
+   "左掌那道口子又扯着疼了一下。我把右手悄悄伸进衣袋，隔着手套，拇指顶住了那道磨出斜痕的棱角。",
    "inserts",
    "pocket"
   ]

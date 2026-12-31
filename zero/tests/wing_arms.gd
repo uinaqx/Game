@@ -81,15 +81,35 @@ func magazines()->void:
 		check(a.hand==hand and absf(a.reload-remaining)<.035 and a.ammo==a.capacity-1,"banked progress "+hand)
 		step(s,ceili(remaining/DT)+3)
 		check(a.ammo==a.capacity and a.reload_saved==.0 and s.stats.partner_reloads==1,"finish reload "+hand)
-	var sn:=two()
-	equip(sn,"sniper")
-	drive(sn,{"attack":true})
-	drive(sn,{"cycle":true},15)
-	drive(sn,{"previous":true},15)
-	drive(sn,{"attack":true},9)
-	check(sn.stats.partner_shots==1,"cycling cannot cancel the sniper clock")
-	step(sn,29)
-	check(sn.stats.partner_shots==2,"bolt ready again")
+	for hand in ["sniper","shotgun"]:
+		var sn:=two()
+		var gun:Dictionary=Arsenal.GUNS[hand]
+		equip(sn,hand)
+		var clicks:=[]
+		sn.cue.connect(func(key,_gain,_pitch):
+			if key in ["boltup","boltlock","pump"]:clicks.append(key))
+		drive(sn,{"attack":true})
+		drive(sn,{},6)
+		var manual=sn.partner._manual
+		var before:float=manual.remaining(sn.ally,hand,true)
+		drive(sn,{"cycle":true},15)
+		check(is_equal_approx(sn.ally.cycles[hand],before),"manual cycle stopped in holster "+hand)
+		drive(sn,{"previous":true},9)
+		check(is_equal_approx(manual.remaining(sn.ally,hand,true),before) and clicks.is_empty(),"no action before draw "+hand)
+		drive(sn,{"attack":true},6)
+		var paused:float=manual.remaining(sn.ally,hand,true)
+		check(paused>before-3.*DT and paused<before,"stroke resumes after draw "+hand)
+		step(sn,ceili(paused/DT)-1)
+		check(sn.stats.partner_shots==1,"cycling cannot cancel chamber time "+hand)
+		check(clicks==(["boltup","boltlock"] if hand=="sniper" else ["pump"]),"one audible action "+hand)
+		step(sn,1)
+		check(sn.stats.partner_shots==2 and sn.ally.ammo==Arsenal.MAG_SIZE[hand]-2,"ready again "+hand)
+		drive(sn,{"move":Vector2.UP,"dodge":true},12)
+		var during:float=manual.remaining(sn.ally,hand,true)
+		step(sn,11)
+		check(is_equal_approx(during,manual.remaining(sn.ally,hand,true)) and during>gun.cycle-DT*1.01,"dodge holds the chamber "+hand)
+		drive(sn,{},100)
+		check(sn.stats.partner_shots==2 and clicks.size()==(4 if hand=="sniper" else 2),"resumed after slide "+hand)
 
 func sustained()->void:
 	for hand in ORDER:

@@ -2,7 +2,7 @@
 ## the simulation so direct taps always have the same meaning as number keys.
 extends RefCounted
 const H=preload("res://ui/console.gd")
-const Arsenal=preload("res://combat/arsenal.gd")
+const Kit=preload("res://combat/loadout.gd")
 const Sights=preload("res://ui/sights.gd")
 
 # Right-facing cutouts in an 80 × 36 view. Emphasise the stock, magazine,
@@ -121,18 +121,26 @@ func paint(ui:H,sim,training_range:bool,panels:Array[Rect2])->void:
 	_hand=p.hand
 	var age:=ui.clock-_changed
 	var span:=2.3 if touch else 1.65
-	if ready and age<span:_strip(ui,training_range,1.-smoothstep(span-.28,span,age),panels)
+	if ready and age<span:_strip(ui,sim,training_range,1.-smoothstep(span-.28,span,age),panels)
 
-func _strip(ui:H,training_range:bool,alpha:float,panels:Array[Rect2])->void:
+func _strip(ui:H,sim,training_range:bool,alpha:float,panels:Array[Rect2])->void:
 	var touch:=ui.mobile and not ui.pad
 	var start:=1 if training_range else 0
-	var count:=Arsenal.WEAPONS.size()-start
+	var slots:=Kit.slots(sim)
+	var count:=slots.size()-start
 	var step:=minf(80.,(ui.w-42.)/count)
 	if touch and not ui.tall:step=minf(step,(ui.w-510.)/count)
+	# On compact portrait / split-screen viewports, reserve the entire
+	# right thumb column. A slot under the reload button loses that tap.
+	var compact:=touch and ui.tall and ui.h<830.
+	if compact:step=minf(step,(ui.w-350.)/count)
 	var width:=count*step
 	var x:=(ui.w-width)*.5
 	var y:=ui.h-44.
-	if ui.tall:y=319.
+	if compact:
+		x=22.
+		y=218.
+	elif ui.tall:y=319.
 	elif touch:
 		x=318.
 		y=134.
@@ -141,7 +149,7 @@ func _strip(ui:H,training_range:bool,alpha:float,panels:Array[Rect2])->void:
 	panels.append(area)
 	ui._shade_at(area.grow(8.),.65*alpha)
 	for i in count:
-		var hand:String=Arsenal.WEAPONS[start+i]
+		var hand:String=slots[start+i]
 		var cell:=Rect2(x+i*step,y-31.,step,62.)
 		var here:bool=hand==_hand
 		var hot:=touch and alpha>.14 and ui.zone(hand,cell)
@@ -149,8 +157,9 @@ func _strip(ui:H,training_range:bool,alpha:float,panels:Array[Rect2])->void:
 		var cx:=cell.get_center().x
 		var at:=Vector2(cx,y-8.)
 		var length:=step*(.85 if here else .69)
-		glyph(ui,hand,at+Vector2(.7,1.6),length,Color(H.SMOKE,.78*alpha))
-		glyph(ui,hand,at,length,hue)
+		var muffled:bool=hand=="pistol" and sim.player.get("suppressed",false)
+		glyph(ui,hand,at+Vector2(.7,1.6),length,Color(H.SMOKE,.78*alpha),muffled)
+		glyph(ui,hand,at,length,hue,muffled)
 		ui.mono(str(i+start+1),cx,y+17.,18 if touch or here else 16,hue,0)
 		if here or hot:
 			ui.line(cx-step*.34,y+29.,cx+step*.34,y+29.,Color(H.VERMILION,alpha),3.)

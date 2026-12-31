@@ -117,8 +117,9 @@ func _toss(unit,world:Transform3D,can:Dictionary)->void:
 
 func pose(unit,sim,seat:int,dt:float)->void:
 	_clear(unit)
+	unit.chain_pull=sim.chain_pull if sim.index==16 and "chain_pull" in sim else .0
 	var smoke=sim.get("smoke")
-	if smoke==null or sim.index<14 or sim.index>19:
+	if smoke==null or sim.index<14 or sim.index>22:
 		_weight=.0
 		_cast_id=-1
 		return

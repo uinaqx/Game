@@ -55,6 +55,9 @@ func run()->void:
 	g._load_override=true
 	g.fresh()
 	await settle("boot")
+	check(g.tutorial!=null and g.beat.id=="tutorial","induction before first call")
+	g.enter(g.lookup.failure)
+	await settle("call",false)
 	check(g.mode=="film" and g.beat.id=="failure","initial movie")
 	g.enter(g.lookup.f00)
 	await settle("first room",false)

@@ -224,6 +224,9 @@ func draw(ui:Hud,rig)->bool:
 					ui.draw_arc(c,radius,axis-.18,axis+.18,14,Color(RED,.82),1.35,true)
 	# Keep the centre visible through the glass transition. The eye ray
 	# always picks the surface. A separate warning marks a blocked muzzle.
+	if blocked and sim.player.get("braced",false):
+		_wire(ui,c-Vector2.RIGHT*7.*unit,c+Vector2.RIGHT*7.*unit,RED,2.4*unit)
+		return true
 	ui.dot(c.x,c.y,2.91*unit,SHADOW)
 	ui.dot(c.x,c.y,1.72*unit,color)
 	if blocked:

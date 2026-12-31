@@ -46,7 +46,7 @@ func break_lock()->void:
 	for _i in 130:
 		step(s)
 		if f.locked:break
-	check(f.locked and f.warning=="red" and not f.aim_ally,"P1 originally in scope")
+	check(f.locked and f.warning=="gun" and not f.aim_ally,"P1 originally in scope")
 	down(s)
 	step(s)
 	check(f.aim_ally and f.warning=="" and not f.locked,"down breaks old lock")
@@ -55,7 +55,7 @@ func break_lock()->void:
 	for _i in 68:
 		if f.warning!="":break
 		step(s)
-	check(f.aim_ally and f.warning=="red" and f.warning_left>1.45 and s.defence.threatens_partner(s,f),"independent P2 warning")
+	check(f.aim_ally and f.warning=="gun" and f.warning_left>1.45 and s.defence.threatens_partner(s,f),"independent P2 sight acquisition")
 	check(not s.Tactics.danger(s,f),"P2 cannot trigger P1 dodge")
 	step(s,120)
 	check(s.ally.hp<s.ally.max_hp and s.player.hp==1.,"stationary P2 takes sniper damage")
@@ -176,6 +176,10 @@ func site(id:int,level:int)->void:
 	s.setup(id,level,{},Routes.plan(id))
 	s.partner.take_control(s,true)
 	var name_:String=s.layout.name+" / "+str(level)
+	if id==20:
+		step(s,105)
+		check(s.battle.hold_posts() and s.foes.all(func(f):return f.warning.is_empty()),"quiet marksmen wait for alarm")
+		s.battle._warning_now(s)
 	var spawn:Vector3=s.layout.spawn
 	s.ally.pos=spawn
 	for side:float in [1.,-1.]:
@@ -204,7 +208,7 @@ func site(id:int,level:int)->void:
 		if warnings>1:split_fire=true
 		step(s,1,action)
 		if evade and s.ally.dodge_cd<.44:break
-	check(evade and not split_fire and s.stats.partner_rolls==1,name_+" one readable attack on P2")
+	check(evade and not split_fire and s.stats.partner_rolls==1,name_+" only one lane while rescuing")
 	check(s.player.hp==1. and s.ally.hp==s.ally.max_hp,name_+" dodge protects rescuer")
 	for _i in 46:
 		if s.partner.can_revive(s):break

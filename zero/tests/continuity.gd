@@ -116,7 +116,7 @@ func camera(index:int)->void:
 	keys.tap(KEY_X);ticks(22)
 	check(s.player.hand=="rifle" and s.player.capacity==24,"X restores rifle")
 	if index==3:
-		for hand in ["sniper","shotgun","smg","lmg","knife","pistol","rifle"]:
+		for hand in ["sniper","knife","pistol","rifle"]:
 			keys.tap(KEY_X);ticks(20)
 			check(s.player.hand==hand and st.actors[0].loadout==hand,"equipped after clear "+hand)
 			check(g.controls.wants_lock(),"walking retains pointer with "+hand)
@@ -152,6 +152,8 @@ func pickup()->void:
 	var s=g.fight.sim
 	s.player.pos=g.fight.entry.crate+Vector3.BACK*1.42
 	ticks(3);keys.tap(KEY_F)
+	check(g.mode=="locker","rack is a deliberate interaction")
+	keys.tap(KEY_1);keys.tap(KEY_2);keys.tap(KEY_ENTER)
 	check(s.weapons_ready and s.player.gun=="rifle" and s.player.ammo==24,"armed and loaded at pickup")
 	mouse(MOUSE_BUTTON_LEFT,true);ticks(15);mouse(MOUSE_BUTTON_LEFT,false)
 	check(s.stats.shot>1 and s.player.ammo<24,"live pickup")
@@ -180,7 +182,12 @@ func travel()->void:
 		ticks(19)
 		if id=="service_stair":
 			for hand in ["sniper","shotgun","smg","lmg"]:
-				keys.tap(KEY_X);ticks(20)
+				# Emulate entering the same stairs with each secondary.
+				var loadout:=preload("res://combat/loadout.gd")
+				var kit:=loadout.fresh("rifle",hand)
+				kit.magazines.rifle[0]=21
+				loadout.restore(s,kit)
+				keys.tap(KEY_4);ticks(20)
 				check(s.player.hand==hand and p.actor.loadout==hand,"transit switch to "+hand)
 				mouse(MOUSE_BUTTON_LEFT,true);mouse(MOUSE_BUTTON_LEFT,false)
 				ticks(1)

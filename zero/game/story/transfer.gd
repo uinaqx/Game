@@ -28,6 +28,170 @@ var _progress:=.0
 var _decks:Dictionary
 var _first:=true
 
+# A route pairs an arrival with its actual destination. The chart covers
+# diegetic cutaways too, so an intercut or a skipped scene never discards
+# the pending build. Only one such pair can be resident.
+const Foyer=preload("res://story/foyer.gd")
+const AHEAD:={
+	"failure":"f00", "f00":"f01","holdfire":"f01","corner_a":"f01",
+	"f01":"inspection","fidget":"inspection","habit":"inspection","dinner":"inspection","farewell":"inspection",
+	"inspection":"f14","f14":"f20","f20":"f15","lift_down":"f15","f15":"f16","f16":"f02","f02":"f03",
+	"f03":"roofs","service_stair":"roofs","roofs":"f17","f17":"f04","f04":"f05",
+	"subject":"skiff","explain":"skiff","doubt":"skiff","interfere":"skiff","relief":"skiff","orders":"skiff","kit":"skiff","infirmary":"skiff",
+	"skiff":"f06","f06":"f07","splinter":"f07","reload":"f07","grip":"f07","calm":"f07",
+	"f07":"gondola","gondola":"f08","f08":"f09","bells":"f09","f09":"f18","mirrors":"f18",
+	"f18":"f21","f21":"overwatch","overwatch":"f22","f22":"f19","lift_up":"f19","f19":"f10","f10":"f11","down":"f11","wire":"f11","call":"f11"
+}
+var forecast_room:Foyer
+var _needed:=false
+var _road:=false
+var _view:Dictionary={}
+var _flow:=false
+var _last_route:=""
+
+func reset_forecast()->void:
+	if forecast_room:forecast_room.close()
+	forecast_room=null
+	_last_route=""
+	_needed=false
+
+func _plan(g,dest:String,way:int)->void:
+	var job:String=dest if dest in Foyer.JOBS else ""
+	var site:int=-1 if job!="" else int(g.cuts[g.lookup[dest]].index)
+	if forecast_room and forecast_room.matches(g,site,way,job):return
+	reset_forecast()
+	forecast_room=Foyer.new()
+	forecast_room.plan(g,site,way,job)
+	_last_route=dest
+
+func _step_ahead(g)->void:
+	if not forecast_room or forecast_room.ready():return
+	# Bound the number of submissions per display update. Desktop workers
+	# never upload a resource or parent a node. On Web each upload, actor
+	# and job piece uses this same scheduler without touching a thread.
+	var deadline:=Time.get_ticks_usec()+(3000 if active else 1600)
+	for count in 4:
+		forecast_room.step(g)
+		if Time.get_ticks_usec()>=deadline or forecast_room.ready():break
+		if forecast_room.room.submitted or forecast_room.path.submitted and not forecast_room.path.ready:break
+
+func forecast(g)->void:
+	if not g.animated() or g.theatre or (g.training and not g.screening and not g.convoy) or g.mode not in ["fight","walk","locker","film","work","passage"]:return
+	var dest:String=""
+	var way:=-1
+	if g.mode=="passage":
+		if g.passage is Foyer.Link:
+			dest=g.beat.id
+			way=g.passage.link
+		else:
+			dest="skiff" if g.passage.medical else "roofs"
+	else:
+		if not g._insert.is_empty():return
+		dest=AHEAD.get(g.beat.get("id",""),"")
+		if g.rescue_story:
+			if g.beat.id in ["f20","lift_down"]:dest="f21"
+			elif g.beat.id in ["f22","lift_up"]:return
+		if g.convoy and g.beat.kind=="operation":
+			var next:int=g.Coast.after(g.beat.index)
+			dest="f%d"%next if next>=0 else ""
+		if dest.is_empty():return
+		if dest=="roofs":way=Foyer.STAIRS
+		elif dest=="skiff":way=Foyer.PIER
+		elif not g.convoy:way=g.Store.LINKS.get(dest,-1)
+	if g.screening and g.lookup[dest]>g.replay_until:return
+	if g.mode=="passage" and (not forecast_room or not forecast_room._walk_used):
+		# A restored live road already has its geometry, including any
+		# side switch. Do not build a second copy when preparing its exit.
+		way=-1
+	if not forecast_room or not forecast_room._walk_used or dest!=_last_route:
+		_plan(g,dest,way)
+	elif not forecast_room.matches(g,forecast_room.site,forecast_room.route,forecast_room.job):
+		_plan(g,dest,-1)
+	_step_ahead(g)
+
+func request_pair(g,dest:String,id:int,arrival:bool)->void:
+	_plan(g,dest,id)
+	_needed=true
+	_road=true
+	if arrival:aboard(g,id)
+	_capture(g)
+
+func _capture(g)->void:
+	_view.clear()
+	if g.mode=="passage" and is_instance_valid(g.passage):
+		var road=g.passage
+		_view={"pitch":road.pitch,"shoulder":road.arms.shoulder,"walk":road.cycle,"yaw":wrapf(road.yaw-(PI if road is Foyer.Link and road.link==4 else .0),-PI,PI)}
+	elif g.mode in ["fight","walk"] and is_instance_valid(g.fight):
+		var stage=g.fight
+		_view={"pitch":stage.pitch,"shoulder":stage.shoulder,"walk":stage.sim.player.walk,"yaw":stage.yaw}
+	_flow=not g.shelf.prefs.reduced and not _view.is_empty() and not g.duo.active and _needed and not board and not crossing
+
+# A cut can end on the exact same physical floor (the incoming call).
+# Borrow it only for a fresh entry, never a reload or a caller in practice.
+func handoff_after_cut(g,id:int)->void:
+	if not forecast_room or not forecast_room.ready() or forecast_room.site!=id:return
+	if not forecast_room.matches(g,id,-1,""):return
+	_view.clear()
+	_needed=true
+
+func match_target(g,site:int,path:String)->void:
+	if not forecast_room:return
+	if not forecast_room.matches(g,forecast_room.site,forecast_room.route,forecast_room.job):return
+	if site>=0 and site==forecast_room.site and site!=12:
+		_needed=true
+		target=-1
+	elif forecast_room.job!="" and path==g.JOBS[forecast_room.job] and (g.mode=="passage" or g.mode=="fight" and forecast_room.job=="overwatch"):
+		_needed=true
+	else:return
+	_capture(g)
+
+func early_walk(g,med:bool)->bool:
+	if not forecast_room or forecast_room._walk_used:return false
+	var id:=Foyer.PIER if med else Foyer.STAIRS
+	if forecast_room.route!=id or not forecast_room.matches(g,-1,id,"skiff" if med else "roofs"):return false
+	_needed=true
+	_road=true
+	_capture(g)
+	return true
+
+func walk_in(g,id:int):
+	if not _needed or not _road or not forecast_room or id!=forecast_room.route or not forecast_room.ready():return null
+	return forecast_room.take_walk(g)
+
+func pose_walk(road)->void:
+	if _view.is_empty() or not _needed:return
+	road.pitch=_view.pitch
+	road.yaw=_view.yaw
+	road.facing=road.yaw
+	road.cycle=_view.walk
+	road.arms.shoulder=_view.shoulder
+	road.arms.mount=_view.shoulder
+	road.advance(.0,Vector2.ZERO,Vector2.ZERO,false)
+
+func collect(g,id:int):
+	if not forecast_room or not forecast_room.ready() or id!=forecast_room.site or not _needed:return null
+	if g.run.cleared or not g.run.get("patrol",{}).is_empty() or g.run.get("reader",-1)>=0:
+		reset_forecast()
+		return null
+	var stage=forecast_room.take_floor(g)
+	if not _view.is_empty():
+		stage.yaw=_view.yaw
+		stage.pitch=_view.pitch
+		stage.shoulder=_view.shoulder
+		stage.sim.player.mount=stage.shoulder
+		stage.sim.player.yaw=stage.yaw
+		stage.sim.player.walk=_view.walk
+		stage._camera(.0,true)
+	reset_forecast()
+	return stage
+
+func collect_job(g,id:String):
+	if not forecast_room or not forecast_room.ready() or forecast_room.job!=id or not _needed:return null
+	var activity=forecast_room.take_job(g)
+	if id=="gondola":activity.first_contact=g.run.get("hot_from",-1)<0
+	reset_forecast()
+	return activity
+
 static func survey_for(id:int,tier:int)->Dictionary:
 	if id>=14:return load("res://front/field_scene.gd").survey(id,tier)
 	return Site.survey(id)
@@ -38,6 +202,10 @@ static func commit_for(cache:Dictionary,result:Dictionary)->void:
 
 func begin(label:String,task:Callable,id:int,shared:Dictionary,script_path:String="")->void:
 	assert(not active)
+	_needed=false
+	_road=false
+	_flow=false
+	_view.clear()
 	board=null
 	prepared=null
 	short_cut=false
@@ -78,15 +246,6 @@ func stage_walk(medical:bool,tier:int)->void:
 		_approach=Thread.new()
 		if _approach.start(parts.prepare)!=OK:_approach=null
 
-func stage_path(g,id:int,arrival:bool)->void:
-	# Geometry in this phase is just packed vertex data. It never
-	# accesses a viewport. Upload and install it on the game thread.
-	if not OS.has_feature("web"):
-		_approach=Thread.new()
-		var hot:=id in [6,8,9,10,13,14] and int(g.run.get("hot_from",-1))>=6
-		if _approach.start(g.Link.survey.bind(id,int(g.shelf.prefs.quality),hot))!=OK:_approach=null
-	if arrival:aboard(g,id)
-
 func aboard(g,id:int)->void:
 	board=Boarding.new()
 	board.begin(g,id)
@@ -97,9 +256,10 @@ func through(p)->void:
 	for door in p._leaves:leaves.append(door.mesh)
 	_match={"id":p.link,"phase":p.cycle,"material":p.surface,
 		"exit":p.destination(),"shell":p.shell.mesh,
-		"leaves":leaves,"clock":p.clock}
+		"leaves":leaves,"clock":p.clock,"side":p.arms.shoulder}
 
 func close()->void:
+	reset_forecast()
 	if board:board.close()
 	board=null
 	if _approach:
@@ -122,13 +282,16 @@ func close()->void:
 
 func step(dt:float,g)->void:
 	age+=dt
+	if _needed:_step_ahead(g)
 	if _first:
 		_first=false
 		return
 	match phase:
 		0:
 			if board:
-				if board.route==13 and _request_ready():board.load_car(g)
+				if board.route==13 and _request_ready():
+					if _needed:board.ready=forecast_room.ready()
+					else:board.load_car(g)
 				var near:bool=board.approach(g,age,dt)
 				_progress=minf(.20,age*.34)
 				if not near:return
@@ -141,7 +304,7 @@ func step(dt:float,g)->void:
 			if (g.mode=="walk" and g.beat.index in [0,1,2,3,4,7,8,9]) or (g.mode=="fight" and g.fight.infiltrating and g.fight.sim.won and g.beat.index not in [10,11]):
 				g.fight.entry.update(g.fight.sim,g.fight.acquired,smoothstep(.0,.29,age))
 			if not board:_progress=minf(.14,age*.91)
-			if age<(.192 if crossing else .14):return
+			if age<(.192 if crossing else .092 if _flow else .14):return
 			if target>=0 and not OS.has_feature("web"):
 				_worker=Thread.new()
 				if _worker.start(survey_for.bind(target,int(g.shelf.prefs.quality)))!=OK:_worker=null
@@ -157,11 +320,13 @@ func step(dt:float,g)->void:
 				if not prepared.upload_one():
 					_progress=maxf(_progress,lerpf(.19,.82,prepared.fraction()))
 					return
-			if crossing and g._link_work and g._link_work.is_alive():
+			if _needed and not forecast_room.ready():
+				if g.mode in ["walk","fight"] and is_instance_valid(g.fight):
+					g.fight.scene.tick(dt)
 				_progress=lerpf(_progress,.77,1.-exp(-dt*2.66))
 				return
 			if not _request_ready():
-				_progress=lerpf(_progress,.46,1.-exp(-dt*2.56))
+				_progress=maxf(_progress,lerpf(_progress,.46,1.-exp(-dt*2.56)))
 				return
 			if _worker:
 				if _worker.is_alive():
@@ -209,8 +374,10 @@ func step(dt:float,g)->void:
 				if tail<Threshold.DURATION:return
 				_sill.free()
 				_sill=null
-			if tail>=.215:
+			if tail>=(.035 if _flow else .215):
 				active=false
+				_needed=false
+				_view.clear()
 				g._frame_ms=-1
 				g.controls.reset()
 				g.controls.stop_walk(not g._background)
@@ -218,8 +385,8 @@ func step(dt:float,g)->void:
 				if g._background and g.mode in ["work","fight","walk","film","logs","passage"]:g.push("pause")
 
 func paint(ui)->void:
-	if crossing or board:
-		if phase<3 and age>(1.1 if board else .47):
+	if crossing or board or _flow:
+		if phase<3 and age>2.:
 			for j in 3:ui.dot(ui.w-79.+j*10.,ui.h-41.,2.66,Color("e7e6db") if j==int(age*6.)%3 else Color("686b63"))
 		return
 	var alpha:float=smoothstep(.0,.142,age)*(1.-smoothstep(.018,.21,tail))

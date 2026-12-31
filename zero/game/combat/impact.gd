@@ -150,6 +150,17 @@ func fx(kind:String,a:Vector3,b:Vector3,tint:Color=Color.WHITE)->void:
 		_events.append([kind,a,b,tint,{"partner":true} if kind=="shot" and tint==PARTNER_TINT else {}])
 		if kind in ["parry","deflect"]:_intercepts=true
 
+## Freeze only the current round before simulation advances again. The
+## shooter's hand, animation and burst index can change before tick().
+func incoming(a:Vector3,b:Vector3,tint:Color,source:Dictionary)->void:
+	if _events.size()>=64 or not a.is_finite() or not b.is_finite():return
+	var weapon:String=source.hand
+	if source.kind=="marksman":weapon="sniper"
+	elif source.kind=="gunner":weapon="lmg"
+	var report:={"shooter":source.uid,"weapon":weapon,"trace":source.get("trace",true)}
+	if weapon=="shotgun" and source.has("pellets"):report.pellets=source.pellets
+	_events.append(["shot",a,b,tint,report])
+
 ## Called once per player round, immediately after its legacy fx signals.
 ## Annotate only that round. Several rounds can be queued before one redraw.
 func shot(report:Dictionary)->void:
@@ -206,6 +217,8 @@ func _acquire(key:String)->Burst:
 	var pair:Array=_templates[key]
 	pulse.quiet=false
 	pulse.mat.set_shader_parameter("quiet",false)
+	pulse.mat.set_shader_parameter("incoming",false)
+	pulse.mat.set_shader_parameter("traced",true)
 	pulse.mat.set_shader_parameter("gas",Vector4(1.,1.,10.9,1.))
 	pulse.key=key
 	pulse.age=0.
@@ -263,6 +276,15 @@ static func _weapon(rig:Node3D)->Transform3D:
 		return rig.global_transform*rig.bones.weapon
 	return Transform3D.IDENTITY
 
+func _round_actor(at:Vector3,report:Dictionary)->Node3D:
+	if not report.has("shooter"):return _nearest(at,false)
+	var rig=_actors.get(report.shooter)
+	return rig if is_instance_valid(rig) else null
+
+func _same_side(a:Vector3,mouth:Vector3)->bool:
+	if not mouth.is_finite() or mouth.distance_squared_to(a)>=1.85:return false
+	return not _survey or a.is_equal_approx(mouth) or _survey.cast(a,mouth).zone=="miss"
+
 func _fire(pulse:Burst,a:Vector3,b:Vector3,player:bool,report:Dictionary)->void:
 	pulse.quiet=report.get("suppressed",false)
 	if pulse.quiet:pulse.mat.set_shader_parameter("quiet",true)
@@ -271,7 +293,12 @@ func _fire(pulse:Burst,a:Vector3,b:Vector3,player:bool,report:Dictionary)->void:
 		if not opening.is_empty():b=opening.point
 	var rig:Node3D
 	var airborne:bool=report.get("airborne",false)
-	if airborne:rig=null
+	var hostile:=report.has("shooter")
+	if hostile:
+		rig=_round_actor(a,report)
+		pulse.mat.set_shader_parameter("incoming",true)
+		pulse.mat.set_shader_parameter("traced",report.trace)
+	elif airborne:rig=null
 	elif report.get("partner",false):
 		if is_instance_valid(_actors.get(-17)):rig=_actors[-17]
 	else:rig=_nearest(a,player)
@@ -283,11 +310,16 @@ func _fire(pulse:Burst,a:Vector3,b:Vector3,player:bool,report:Dictionary)->void:
 	if rig and rig.has_method("point") and not report.get("obstructed",false):
 		var anchor:Vector3=rig.point("muzzle")
 		if pulse.quiet:anchor-=axis.z*Sight.PISTOL_CAN
-		if anchor.is_finite() and anchor.distance_squared_to(a)<1.85:
+		if anchor.is_finite() and anchor.distance_squared_to(a)<1.85 and (not hostile or _same_side(a,anchor)):
 			# Keep the gas moving forward when a target is inside the barrel.
 			if (b-anchor).dot(b-a)>=.0:
 				a=anchor
 				pulse.rig=rig
+	# The displayed socket can differ slightly from the physics pose on
+	# the firing tick. A corner newly crossed by that offset still blocks
+	# the effect. Never extend a tracer past its authoritative impact.
+	if hostile and _survey and not report.get("intercepted",false):
+		b=_survey.cast(a,b).point
 	pulse.transform=Transform3D(axis,a)
 	var ray:=axis.transposed()*(b-a)
 	pulse.custom_aabb=AABB(Vector3.ONE*-1.2,Vector3.ONE*2.4).expand(ray).grow(.1)
@@ -323,10 +355,15 @@ func _extract(dt:float)->void:
 		var job:=_extractions[i]
 		job.left-=dt
 		if job.left>.0:continue
-		_extractions.remove_at(i)
 		var rig=job.rig
-		if not is_instance_valid(rig) or (_actors.get(0)!=rig and _actors.get(-17)!=rig):continue
-		if "loadout" in rig and rig.loadout!=job.hand:continue
+		var ready:bool=is_instance_valid(rig) and (_actors.get(0)==rig or _actors.get(-17)==rig)
+		if ready and "loadout" in rig:ready=rig.loadout==job.hand
+		if ready and _actors.get(0)==rig:
+			# A manual action under cover can wait for the shoulder to clear.
+			ready=_hero.get("action","shoot")=="shoot" and _hero.get("hand",job.hand)==job.hand
+			if ready and _hero.get("phase",1.)<.4:continue
+		_extractions.remove_at(i)
+		if not ready:continue
 		var gun:=_weapon(rig)
 		if gun!=Transform3D.IDENTITY:
 			_cases.eject(gun*PORT[job.hand],gun.basis.orthonormalized(),false,1.,job.seed,job.hand)
@@ -343,11 +380,17 @@ func _spread(pulse:Burst,pellets:Array)->void:
 		if not point.is_finite():continue
 		# The first ray already owns the primary contact, sound and light.
 		# Secondary rays carry a lighter material-specific reaction.
+		if _survey and not pellet.has("origin"):
+			var check:=_survey.cast(pulse.position,point)
+			if check.zone!="miss" and point.distance_squared_to(check.point)>.0001:
+				pellet=check
+				point=check.point
+		var from:Vector3=pellet.get("origin",pulse.position)
 		var surface:=.0
-		if pellet.get("plate",false) or pellet.get("armor",false) or pellet.material in ["shield","armor"]:surface=1.
-		elif pellet.material=="flesh":surface=4.
+		if pellet.get("plate",false) or pellet.get("armor",false) or pellet.get("material","") in ["shield","armor"]:surface=1.
+		elif pellet.zone=="flesh" or pellet.get("material","")=="flesh":surface=4.
 		elif pellet.zone!="miss":
-			var hit:=_world.contact(point,pellet.origin,pellet)
+			var hit:=_world.contact(point,from,pellet)
 			if not hit.is_empty():
 				point=hit.point
 				match hit.key:
@@ -356,7 +399,7 @@ func _spread(pulse:Burst,pellets:Array)->void:
 					"glass","wet":surface=3.
 					"soft":surface=4.
 				if hit.get("stain",false):
-					_scars.place(hit,pellet.origin.direction_to(point),_serial+i,_world,.57)
+					_scars.place(hit,from.direction_to(point),_serial+i,_world,.57)
 		var p:Vector3=local*point
 		ends[i-1]=Vector4(p.x,p.y,p.z,surface)
 		bounds=bounds.expand(p)
@@ -393,10 +436,10 @@ func _match_intercepts()->void:
 			if prev[0]=="shot" and prev[3].g<.7 and not prev[4].get("partner",false) and prev[2].distance_squared_to(estimate)<2.56:
 				incoming=prev
 				source=incoming[1]
-				var shooter:=_nearest(source,false)
+				var shooter:=_round_actor(source,incoming[4])
 				if shooter and shooter.has_method("point"):
 					var socket:Vector3=shooter.point("muzzle")
-					if socket.is_finite() and socket.distance_squared_to(source)<1.85:source=socket
+					if _same_side(source,socket):source=socket
 		var opponent:=_nearest(source,false) if not ballistic else null
 		var frame:=Deflection.intercept(estimate,source,actor,opponent,ballistic)
 		var report:Dictionary=event[4]

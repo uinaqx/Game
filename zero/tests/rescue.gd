@@ -64,7 +64,7 @@ func casualty()->void:
 	advance(s,52)
 	check(s.lost,"normal retry after second fall")
 	s.setup(14,1,{},Routes.plan(14),915)
-	check(not s.rescue_used and not s.lost and s.roster.size()==19 and s.pending==s.total-s.foes.size(),"clean retry")
+	check(not s.rescue_used and not s.lost and s.roster.size()==19 and s.pending==s._pool.size() and s.pending>0 and s.total==s.foes.size(),"clean retry")
 
 func loss()->void:
 	var s:=field(14,false)
@@ -141,9 +141,54 @@ func mark()->void:
 	advance(s,1)
 	check(not s.ping.is_finite(),"disconnect clears marker")
 
+func ferry_rescue()->void:
+	var s:=field(22)
+	var save:={"task":2,"armor":3,"mask":(1<<s.total)-2,"x":-22.,"z":-108.,"seconds":70.,"route_time":.0}
+	s.setup(22,1,{"patrol":save},Routes.plan(22),915)
+	s.partner.take_control(s,true)
+	s.ally.invulnerable=120.
+	lethal(s)
+	s.harm(s.foes[0],9000.,9000.,"support",{"zone":"body","secondary":true,"weapon":"rifle"})
+	advance(s,17)
+	s.ally.pos=s.player.pos+Vector3.BACK*1.35
+	s.partner.control(s,{"revive":true})
+	advance(s,24)
+	check(s.stats.hero_revives==1 and s.kills==s.total and not s.complete and not s.won and not s._ending,"rescue before the last ferry clears")
+	check(s.space.airborne,"aircraft still a threat")
+	s.player.pos=Vector3(-18.,0.,-104.)
+	advance(s,315)
+	check(s.stats.near_shells>0 and s.player.hp<s.player.max_hp*.58 and not s.won,"aircraft still deals damage after revival")
+	s.player.invulnerable=20.
+	advance(s,780)
+	check(s.complete and s.won,"rescuers leave together")
+
 func stations(site:int)->void:
 	var s:=field(site)
 	for task in 2:
+		if site==20 and task==0:
+			var pair:Array=s.layout.stations[0]
+			s.ally.pos=pair[1]
+			s.partner.control(s,{"interact":true})
+			advance(s,2)
+			check(s.battle.hold_posts() and not s.partner.waiting and not s.ready,"optics are not lever switches")
+			# Real sync, misses and line-of-sight are exercised in rescue19.
+			for group in s.battle.PAIRS:
+				for ticket in group:
+					s.harm(s.foes[ticket],9000.,9000.,"bullet",{"weapon":"sniper","zone":"body"})
+				advance(s,1)
+			check(s.task==1 and s.battle.alarm and s.battle.doubles==0,"single shooter clears without sync credit")
+			continue
+		if task==1 and site in [21,22]:
+			s.ally.pos=s.layout.stations[task][1]
+			s.partner.control(s,{"interact":true})
+			advance(s,2)
+			check(s.battle.blocked(s) and not s.partner.waiting,"P2 cannot bypass armour "+str(site))
+			for t in s.battle.tanks:
+				s.battle.marked=t.slot
+				s.battle.incoming=DT
+				advance(s,1)
+			check(not s.battle.blocked(s),"mechanism enabled "+str(site))
+		if site==16 and task==1:s.confirm_pharmacy()
 		var station:Array=s.layout.stations[task]
 		s.ally.pos=station[1]
 		s.partner.control(s,{"interact":true})
@@ -158,29 +203,39 @@ func stations(site:int)->void:
 		advance(s,57)
 		s.player.pos=station[0]
 		s.use()
-		advance(s,37)
+		advance(s,156 if site==16 and task==1 else 37)
 		check(s.task==task+1 and not s.partner.waiting and s.lever==.0,"paired switch %d/%d"%[site,task])
 
 func posts(site:int)->void:
 	var s:=field(site)
-	s.ally.pos=s._pool[0].at
+	var next:Dictionary=s._pool[0]
+	s.ally.pos=next.at
 	var count:=s.foes.size()
+	var waiting:=s.pending
 	s._until=60.
+	if site==20:
+		s._feed(DT)
+		check(s.pending==waiting and s.battle.hold_posts(),"no early releases during a sighting")
+		s.battle._warning_now(s)
 	s._feed(DT)
-	check(s.foes.size()==count+1 and s._extreme<=s.ally.pos.z,"P2 alone wakes patrol")
+	check(s.foes.size()==count and s.pending<waiting and s._extreme<=s.ally.pos.z,"P2 alone wakes an existing patrol")
 	var tickets:={}
-	for f in s.foes:tickets[f.ticket]=true
+	for f in s.foes:
+		check(not tickets.has(f.ticket),"unique patrol ticket")
+		tickets[f.ticket]=f.pos
+	if site==16:
+		# A restored open market has the same patrol post coordinates.
+		s.setup(site,1,{"patrol":{"task":2}},Routes.plan(site),915)
+		s.partner.take_control(s,true)
 	s.ally.pos=s.layout.exit
 	for i in s.total:
 		if s._pool.is_empty():break
 		s.player.pos=s._pool[0].at
-		var before:=s.foes.size()
+		var before:=s.pending
 		s._feed(DT)
-		if s.foes.size()<=before:break
-		var f:Dictionary=s.foes.back()
-		check(f.pos.distance_to(s.player.pos)>=12. and f.pos.distance_to(s.ally.pos)>=12. and s.space.clear(f.pos),"safe arrival at %d"%site)
-		check(not tickets.has(f.ticket),"unique patrol ticket")
-		tickets[f.ticket]=true
+		check(s.pending<before and s.foes.size()==count,"release without placing a new actor on either player")
+	for f in s.foes:
+		check(tickets[f.ticket]==f.pos and s.space.clear(f.pos),"no relocation on activation %d"%site)
 	check(s.pending==0 and tickets.size()==s.total,"no lost patrol or camped last post")
 
 func _initialize()->void:
@@ -188,6 +243,7 @@ func _initialize()->void:
 	loss()
 	controller_loss()
 	last_guard()
+	ferry_rescue()
 	mark()
 	for site in range(Routes.FIRST,Routes.LAST+1):
 		stations(site)

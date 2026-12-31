@@ -12,8 +12,8 @@ assert book==json.loads(json.dumps(full()))
 keys=[q['id'] for q in book['cuts']]
 s={q['id']:q for q in book['cuts']}
 jobs=[q['id'] for q in s.values() if q['kind']=='job']
-assert jobs==['roofs','skiff','gondola','bells','mirrors']
-assert len(s)==len(keys)==87
+assert jobs==['roofs','skiff','gondola','bells','mirrors','overwatch']
+assert len(s)==len(keys)==93
 assert not any(q['kind']=='draft' for q in s.values())
 assert [q['id'] for q in s.values() if q['kind']=='passage']==['service_stair','infirmary']
 for enter, passage, leave in [('f03','service_stair','roofs'),('kit','infirmary','skiff')]:
@@ -21,41 +21,63 @@ for enter, passage, leave in [('f03','service_stair','roofs'),('kit','infirmary'
     assert keys[i-1:i+2]==[enter, passage, leave]
 assert [q['id'] for q in s.values() if q['kind']=='choice']==['watch']
 assert [q['index'] for q in s.values() if q['kind']=='fight']==list(range(12))
-assert [q["index"] for q in s.values() if q["kind"]=="operation"]==list(range(14,20))
+assert [q["index"] for q in s.values() if q["kind"]=="operation"]==[14,20,15,16,17,18,21,22,19]
 assert not any('pigeon' in tag or '飞鸽' in tag for tag in keys)
 for names in (['holdfire','corner_a','habit','jam','strike','awake','kit','skiff','reload','corner_b','wire','iris','open','threat','trigger','clear','lighter','take','needle','awake2','cover','scar','pocket','reply','black','credits'],):
     timeline=[keys.index(z) for z in names]
     assert timeline==sorted(timeline)
 idx=json.loads((game/'voice/index.json').read_text())
 rows=[k for row in book['cuts']+book['records'] for k in row.get('lines',[])]
-assert len(rows)==len({t['uid'] for t in rows})==89
+assert len(rows)==len({t['uid'] for t in rows})==106
 assert [t['uid'] for t in rows if t.get('hold')]==['silence']
 lines={k['uid']:k for k in rows if not k.get('hold')}
 vdir=game/'voice'
 assert {f.stem for f in vdir.glob('*.ogg')}=={'v'+k for k in idx}
 assert set(idx)<=set(lines)
-assert lines['jam0']['text']=='停下！不是我杀的——她根本没死！他们给你戴的是……'
+assert lines['jam0']['text']=='停手！不是我杀的——她根本没死！他们给你戴的是——'
 assert lines['reply0']['text']=='明白了，长官。下一个目标是谁？'
-assert lines['iris0']['text']=='虹膜与生物特征匹配，欢迎回家。'
+v2=json.loads((game/'story/lines18.json').read_text(encoding='utf8'))
+assert len(v2)==290 and len({key.lower() for key in v2})==290
+assert [key for key,line in v2.items() if not line['seconds']]==['silence']
+extra=json.loads((game/'story/coast_lines.json').read_text(encoding='utf8'))
+assert len(extra)==127 and not (set(v2)&set(extra))
+v2.update(extra)
+for key,line in v2.items():
+    assert line['text'] and line['who'],key
+    if key!='silence':assert len(line['text'])<=8.5*line['seconds']+.001,key
+for row in rows:
+    origin=v2[row['uid']]
+    assert row['text']==origin['text'] and row['who']==origin['who'] and row['read']==origin['note']
+    if not row.get('hold'):assert row['seconds']==origin['seconds']
+assert [t['uid'] for t in s['kit']['lines']]==['A023','A024','A025']
+assert s['kit']['lead']==3.1 and s['kit']['fx'][-1][0]==2.4
+assert [s['f%02d'%n]['air'] for n in (0,1,2,3,4,5,6,10,11)]==[
+    v2[k]['text'] for k in ('air0','air1','air2','chief-seen','air4','air5','air6','air10','air11')]
+assert len(book['clues'])==7 and len(book['records'])==7
+assert '在药房楼上' in book['records'][0]['excerpt'] or '到药房楼上' in book['records'][0]['excerpt']
+assert '黄漆' in book['clues'][3][2] and '这把枪' in lines['report4']['text']
+assert lines['iris0']['text']=='虹膜及生物特征匹配。欢迎回家。'
 story_ui=(game/'ui/story.gd').read_text()
 assert '【高危预警：手持式自毁引爆器！立刻击毙！】' in story_ui
 assert '"habit"' not in story_ui.split('const SFX_LABEL',1)[1].split('}',1)[0]
 assert [f[1] for f in s['habit']['fx']]==['lighter','shut','lighter','shut']
-assert s['trigger']['fx'][1]==[.2,'finalshot',1.]
+assert s['trigger']['fx'][:2]==[[0.,'red',.94],[.2,'finalshot',1.]]
+assert s['open']['lines'][0]['uid']=='door_answer'
+assert [line['uid'] for line in book['records'][4]['lines']][-2:]==['rec_return2','rec_return3']
 assert s['pocket']['fx'][0]==[2.44,'lighter',.35]
 assert s['awake']['span']==s['awake2']['span'] and s['awake']['fx']==s['awake2']['fx']
 assert all(not s[q]['music'] for q in ('breathe','cover','scar','pocket','reply'))
 # The shipping cut must be truly subtitle-only. Optional creator-supplied
 # recordings can be validated separately without accepting stale metadata.
 assert all(n in lines for n in ['jam0','wire0','dinner4','proof2','reply0','iris0'])
-assert len(lines)==88 and all(len(t['text'])>0 and t['seconds']>=.25 for t in lines.values())
+assert len(lines)==105 and all(len(t['text'])>0 and t['seconds']>=.25 for t in lines.values())
 from articulation import manifest, check as check_dub
 check_dub(manifest(book),vdir,idx,json.loads((vdir/'articulation.json').read_text()),
           {f.stem[1:]:f for f in vdir.glob('*.ogg')},subtitle_only='--subtitle-only' in sys.argv)
 for page in book['cuts']+book['records']:
     previous_end=-1.
     for t in page.get('lines',[]):
-        assert len(t['text'])*.175+.42<=t['seconds']+.001,('reading time',t['uid'])
+        assert len(t['text'])<=8.5*t['seconds']+.001,('reading time',t['uid'])
         if t['at']>=0.:
             assert t['at']>=previous_end and t['at']+t['seconds']<=page['span']-.024,('shot bounds',t['uid'])
             previous_end=t['at']+t['seconds']

@@ -103,7 +103,7 @@ func _kick(hit:Dictionary)->void:
 func press(action:String)->void:
 	if action=="shoulder":shoulder=-shoulder;return
 	if action=="switch":action="cycle"
-	if action in ["cycle","reverse","attack","reload","guard","heavy","dodge"] or action in Sim.WEAPONS:sim.press(action)
+	if action in ["cycle","reverse","attack","reload","guard","heavy","dodge","slot1","slot2","slot3","slot4"] or action in Sim.WEAPONS:sim.press(action)
 
 func operate(owner,dt:float,move:Vector2,look:Vector2,held:Dictionary)->void:
 	var camera:Camera3D=owner.camera
@@ -169,7 +169,10 @@ func present(owner,dt:float,incline:=.0)->void:
 		pose="carry" if p.hand!="knife" else "run" if v.length()>.07 else "idle"
 	var phase:float=owner.cycle if pose=="run" else fposmod(owner.clock*.417,1.) if pose in ["idle","carry"] else p.phase
 	actor.pose(pose,phase,p.amount,p.pitch+incline*.15)
-	if can:can.present(actor,true,_tier)
+	if not can and p.get("suppressed",false) and p.hand=="pistol":
+		can=Can.new()
+		actor.add_child(can)
+	if can:can.present(actor,p.get("suppressed",false),_tier)
 	effect.mark(p,sim.foes)
 	effect.tick(dt)
 	audio.tick(dt,sim.aiming)

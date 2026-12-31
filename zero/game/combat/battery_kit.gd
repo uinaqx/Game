@@ -47,6 +47,8 @@ func bake_part(key:String,q:int)->ArrayMesh:
 			box(Y*.061+Z*.5,Vector3(.026,.007,.88),DARK)
 		"bomb":_bomb()
 		"belt":_belt()
+		"bandolier":_bandolier()
+		"rig":_compact()
 		"rocket":_rocket()
 		"tube":_launcher()
 		"apron":_apron()
@@ -222,6 +224,55 @@ func _belt()->void:
 		box(Vector3(.0,-.016,-.08),Vector3(.094,.035,.013),CLAY,CLOTH)
 		pop()
 	_joint(1)
+
+# Spare pump rounds sit above the chest pouches, and repeat around
+# the back. The sling stays on the chest joint, clear of the left hand.
+func _bandolier()->void:
+	for side:float in SIDES:
+		orient(Vector3(.0,.345,.232 if side>0. else -.226),Basis(Z,-.32*side))
+		box(O,Vector3(.314,.089,.019),DARK,CLOTH,_bevel)
+		for i in 7:
+			var x:=(i-3)*.04
+			var base:=X*x+Z*.016*side
+			var ends:=.043+.005*float(i%2)
+			tube(base-Y*ends,base+Y*ends,.016,"883531",6,ENAMEL)
+			tube(base+Y*(ends-.012),base+Y*(ends+.002),.017,BRONZE,6,STEEL)
+			box(base+Z*.01*side,Vector3(.036,.039,.018),BLACK,RUBBER)
+			if tier>0:box(base+Z*.02*side,Vector3(.031,.007,.004),CLAY,CLOTH)
+		pop()
+	_joint(1)
+	for n in 2:
+		var at:=Vector3(SIDES[n]*.227,.447,.0)
+		box(at,Vector3(.194,.139,.208),"78463e",ENAMEL,.014)
+		box(at+Y*.047,Vector3(.199,.021,.211),DUNE,CLOTH,_bevel)
+		_joint(3+6*n)
+
+# A narrow harness, four stick magazines and a compact utility pack.
+# One mesh follows the same palette and joint table at all settings.
+func _compact()->void:
+	for side:float in SIDES:
+		var x:=side*.122
+		box(Vector3(x,.418,-.189),Vector3(.051,.21,.017),"465a57",CLOTH,_bevel)
+		box(Vector3(x,.452,-.201),Vector3(.048,.044,.017),BLACK,RUBBER,_bevel)
+		box(Vector3(x,.45,-.211),Vector3(.033,.013,.009),EDGE,STEEL)
+	box(Vector3(.0,.247,-.221),Vector3(.283,.146,.016),SOOT,CLOTH,_bevel)
+	for i in 4:
+		var at:=Vector3((i-1.5)*.065,.253,-.235)
+		box(at,Vector3(.053,.193,.036),BLACK,STEEL,_bevel)
+		box(at+Y*.085,Vector3(.059,.019,.039),"b9c8bc",CLOTH)
+		box(at-Y*.02-Z*.012,Vector3(.061,.127,.032),"446058",CLOTH,_bevel)
+		if tier>0:box(at-Y*.016-Z*.029,Vector3(.025,.079,.009),DARK,RUBBER)
+	box(Vector3(.0,.386,.229),Vector3(.206,.138,.079),"455655",CLOTH,.009)
+	box(Vector3(.0,.397,.276),Vector3(.176,.053,.019),BLACK,RUBBER,_bevel)
+	for x:float in SIDES:
+		box(Vector3(.042*x,.397,.288),Vector3(.062,.019,.008),"c1d3c8",CLOTH)
+	_joint(1)
+	for n in 2:
+		var at:=Vector3(SIDES[n]*.228,.448,.0)
+		box(at,Vector3(.194,.111,.206),"365052",CLOTH,.012)
+		for y:float in SIDES:
+			box(at+Y*y*.026,Vector3(.2,.019,.211),"aecabd",CLOTH,_bevel)
+		_joint(3+6*n)
 
 func _launcher()->void:
 	_grip()

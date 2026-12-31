@@ -1,18 +1,24 @@
 extends Node3D
 ## 零点二秒 · director of the playable cut. The route is data, not nested scenes.
 ## Only campaign can ever write a checkpoint. Training / screening are new runs.
+const Loadout=preload("res://combat/loadout.gd")
+const Lines=preload("res://story/script18.gd")
+var drops=preload("res://combat/drops.gd").new()
+var locker=preload("res://ui/locker.gd").new()
+var tutorial
+var _field_queue:Array[String]=[]
+var _field_sent:Dictionary={}
 const Coast=preload("res://front/routes.gd")
 const Radio=preload("res://front/radio.gd")
 var field_radio=Radio.new()
+var _adjacent_radio:Array[String]=[]
+var _departure_lines:Array[String]=[]
 var duo:=preload("res://front/split.gd").new()
 const Passage=preload("res://world/passage.gd")
 const Transfer=preload("res://story/transfer.gd")
-const INTERACT:=["推开侧门","走上步桥","穿过水闸","登上检修梯","去值勤室","按住队长","查看左手","启动吊台","接入门锁","接通电源","检查通讯器","扫描门禁"]
+const INTERACT:=["推开侧门","走上步桥","穿过水闸","登上检修梯","去值勤室","按住队长","查看左手","启动吊台","接入门锁","接通电源","检查通讯器","靠近防爆门"]
 const Link=preload("res://world/link_walk.gd")
 var passage
-var _link_next:=-1
-var _link_work:Thread
-var _link_age:=.0
 var transfer:=Transfer.new()
 var first_tip:=""
 var _needs_start:=false
@@ -32,6 +38,7 @@ const Sim=preload("res://combat/engagement.gd")
 const Display=preload("res://ui/screen.gd")
 const PrintFX=preload("res://ui/carbon.gdshader")
 const JOBS={
+	"overwatch":"res://crossing/overwatch.gd",
 	"roofs":"res://crossing/roofs.gd",
 	"skiff":"res://crossing/skiff.gd",
 	"gondola":"res://crossing/gondola.gd",
@@ -39,10 +46,10 @@ const JOBS={
 	"mirrors":"res://jobs/mirrors.gd",
 	"pigeon":"res://jobs/pigeon.gd"
 }
-const JOB_ORDER=["roofs","skiff","gondola","bells","mirrors","pigeon"]
-const ICONS={"roofs":"roof","skiff":"boat","gondola":"crane","bells":"signal","mirrors":"mirror","pigeon":"pigeon"}
+const JOB_ORDER=["roofs","skiff","gondola","bells","mirrors","overwatch","pigeon"]
+const ICONS={"overwatch":"eye","roofs":"roof","skiff":"boat","gondola":"crane","bells":"signal","mirrors":"mirror","pigeon":"pigeon"}
 const CLUE_IDS=["habit","holdfire","reload","corner_b","wire","iris","pocket"]
-const PORTALS=[["failure","港北检查站"],["inspection","潜行 · 查验场"],["f14","货运机场"],["f15","潮汐大桥"],["f16","旧城早市"],["f02","干船坞"],["service_stair","北楼楼梯"],["roofs","屋顶追击"],["f17","北楼车辆段"],["pin","守备队长"],["awake","移动指挥舱"],["infirmary","医务室"],["skiff","水路突入"],["splinter","左手"],["gondola","泵房"],["bells","气密门"],["mirrors","光路门锁"],["f18","海堤温室"],["f19","海岬雷达站"],["down","内环走廊"],["approach","最后一道门"],["recognise","防卫脉冲"],["cache","实验室记录"],["awake2","再一次"]]
+const PORTALS=[["failure","港北检查站"],["inspection","潜行 · 查验场"],["f14","货运机场"],["f20","引航楼 · 双狙"],["lift_down","隔壁那面墙"],["f15","潮汐大桥"],["f16","旧城早市"],["f02","干船坞"],["service_stair","北楼楼梯"],["roofs","屋顶追击"],["f17","北楼车辆段"],["pin","守备队长"],["awake","移动指挥舱"],["infirmary","医务室"],["skiff","水路突入"],["splinter","左手"],["gondola","泵房"],["bells","气密门"],["mirrors","光路门锁"],["f18","海堤温室"],["f21","岬湾公路 · 护送"],["overwatch","空中掩护"],["f22","白塔渡场 · 撤离"],["lift_up","破目镜"],["f19","海岬雷达站"],["down","内环走廊"],["approach","最后一道门"],["recognise","防卫脉冲"],["cache","实验室记录"],["awake2","再一次"]]
 const DIFF=["剧情","标准","强攻"]
 const TIERS=["省电","平衡","精细","最高"]
 const FRAME_LIMITS=[30,45,60]
@@ -72,8 +79,12 @@ var fight
 var overlay:Array=[]
 var training:=false
 var squad_last:=14
+var _case_returned:=false
 var _from_squad:=false
 var convoy:=false
+var rescue_story:=false
+var _convoy_hits:=0
+var _air_cover:=""
 var _trip_time:=.0
 var _trip_kills:=0
 var _trip_lifts:=0
@@ -99,6 +110,7 @@ var post_time:=.0
 var _insert:Dictionary={}
 var _tape_time:=.0
 var _chief_seen:=false
+var _chief_departed:=false
 var field_line:=""
 var line_span:=.0
 var line_left:=.0
@@ -129,6 +141,7 @@ func _ready()->void:
 	cuts=book.cuts
 	for i in cuts.size():lookup[cuts[i].id]=i
 	shelf.open(cuts)
+	drops.changed.connect(_loot_change)
 	run=Store.start(23)
 	cam=Camera3D.new()
 	add_child(cam)
@@ -175,7 +188,6 @@ func _window_mode()->void:
 	if win.mode!=wanted:win.mode=wanted
 
 func _exit_tree()->void:
-	_finish_link_work(false)
 	controls.stop_walk()
 	transfer.close()
 
@@ -186,7 +198,7 @@ func _first_frame()->void:
 func _frame_budget()->void:
 	if not desktop or capture:return
 	var cap:int=FRAME_LIMITS[shelf.prefs.frame_limit]
-	if mode in ["menu","pause","settings","guide","journal","library","channel","confirm","squad"]:
+	if mode in ["menu","pause","settings","guide","journal","library","channel","confirm","squad","locker"]:
 		cap=mini(cap,30)
 	# Windows uses a sleeping wait instead of spinning up to the deadline.
 	OS.low_processor_usage_mode=_background or cap==30 or shelf.prefs.quality==0
@@ -280,11 +292,13 @@ func reset_camera()->void:
 	cam.current=true
 func purge(keep_film:=false)->void:
 	duo.detach(self)
+	tutorial=null
+	drops.clear()
+	_field_queue.clear()
+	_field_sent.clear()
+	_chief_departed=false
 	_insert.clear()
 	_tape_time=.0;line_left=.0;_chief_seen=false;_aside_played=false
-	_finish_link_work(false)
-	_link_next=-1
-	_link_age=.0
 	controls.reset()
 	if is_instance_valid(passage):passage.free()
 	passage=null
@@ -357,8 +371,59 @@ func _cue(key:String,level:float=1.,pitch:float=1.)->void:
 	if key in ["hurt","parry","perfect"]:vibe(22)
 	elif key.begins_with("carbine"):vibe(8)
 	elif key.begins_with("sidearm"):vibe(13)
+# Capture while the old actor is still alive. Entering a new stage never
+# borrows its partner, scene-local contents or simulation timers.
+func _save_equipment()->void:
+	if tutorial!=null:
+		if not tutorial.finished:run.tutorial=tutorial.snapshot()
+		return
+	var live:bool=is_instance_valid(fight) and not fight.is_range
+	if live and fight.is_operation and fight.sim.index==20 and _case_returned:return
+	if live and fight.is_operation:
+		run.partner_kit=Loadout.snapshot(fight.sim,true)
+		if field_radio:run.radio_log=field_radio.archive_ids()
+	if not run.armed:return
+	if run.get("loadout",{}).is_empty():
+		run.loadout=Loadout.migrate({},run.weapon)
+	if live or is_instance_valid(passage):
+		var kit:=Loadout.snapshot(fight.sim if live else passage.arms.sim)
+		if not kit.is_empty():
+			run.loadout=kit
+			run.weapon=kit.hand
+	if drops.active():run.loot=drops.snapshot()
+
+func _load_equipment(sim)->void:
+	run.armed=true
+	run.loadout=Loadout.migrate(run.get("loadout",{}),str(run.weapon))
+	Loadout.restore(sim,run.loadout)
+	run.weapon=sim.player.hand
+
+func _loot_change()->void:
+	if fight and fight.is_operation and fight.sim.task>0 and not fight.sim.phone_active():
+		var recent:Dictionary=fight.sim.snapshot()
+		if not run.get("patrol",{}).is_empty() and run.patrol.task==recent.task:
+			# Store the updated roster without moving the checkpoint to
+			# the location of a pickup in a potentially exposed lane.
+			run.patrol.mask=recent.mask
+			run.patrol.seconds=recent.seconds
+	_save_equipment()
+	checkpoint()
+
+func accept_pair(pair:Array)->void:
+	if mode!="walk" or not fight or fight.sim.index!=0 or run.armed or not fight.close_enough():return
+	if pair.size()!=2 or pair[0]==pair[1] or pair[0] not in Loadout.PRIMARY or pair[1] not in Loadout.PRIMARY:return
+	fight.acquired=true
+	fight.sim.collect_arms()
+	run.loadout=Loadout.fresh(pair[0],pair[1])
+	_load_equipment(fight.sim)
+	fight.visual(.0)
+	_interact_cd=.30
+	_cue("pickup",.94)
+	checkpoint()
+
 func checkpoint()->void:
 	if training or screening:return
+	if not is_instance_valid(fight) or not fight.sim.lost:_save_equipment()
 	run.aided=helped if beat.kind=="job" else false
 	shelf.campaign(run)
 	saved_at=clock
@@ -366,10 +431,50 @@ func fresh()->void:
 	theatre=false
 	training=false;screening=false
 	run=Store.start(randi_range(5,2100000000))
-	enter(0)
+	_start_tutorial()
+
+func _start_tutorial()->void:
+	if not _load("虚拟训练",_tutorial_now):_tutorial_now()
+
+func _tutorial_now()->void:
+	purge()
+	overlay.clear()
+	sound.hold(false)
+	message_time=.0
+	beat={"id":"tutorial","kind":"fight","index":12,"place":"虚拟训练","chapter":0,"task":"完成八项基础训练","hint":"","exit":false}
+	set_mode("fight")
+	fight=Stage.new()
+	add_child(fight)
+	fight.setup(cam,12,shelf.prefs.difficulty,{"tutorial":run.get("tutorial",{})},run.seed_no,shelf.prefs.quality,shelf.prefs.reduced,_cue)
+	tutorial=fight.sim
+	sound.scene("fan")
+	run.tutorial=tutorial.snapshot()
+	checkpoint()
+
+func _tutorial_step()->void:
+	if tutorial.finished:
+		if training:
+			training_back()
+			return
+		run.tutorial={}
+		run.armed=false
+		run.loadout={}
+		run.weapon="rifle"
+		run.elapsed=.0
+		checkpoint()
+		enter(0)
+	elif tutorial.dirty:
+		run.tutorial=tutorial.snapshot()
+		tutorial.dirty=false
+		checkpoint()
+
 func menu()->void:
+	transfer.reset_forecast()
+	_departure_lines.clear()
+	_adjacent_radio.clear()
 	_from_squad=false
 	convoy=false
+	rescue_story=false
 	_trip_time=.0;_trip_kills=0;_trip_lifts=0
 	duo.device=-1
 	theatre=false
@@ -392,7 +497,9 @@ func resume()->void:
 	theatre=false
 	training=false;screening=false
 	run=shelf.slot.duplicate(true)
-	if run.get("link",-1)>=0:
+	if not run.get("tutorial",{}).is_empty():
+		_start_tutorial()
+	elif run.get("link",-1)>=0:
 		_transition(run.at,true)
 	else:enter(run.at)
 func _authorized(n:int)->bool:
@@ -438,6 +545,37 @@ func practice_fight(n:int,sequence:bool=false)->void:
 	training=true;screening=false
 	run=Store.start(randi_range(8,16999999))
 	enter(lookup["inspection" if n==13 else "f%02d"%n])
+# Play the four rescue chapters out of sequence, including both lift
+# scenes. The temporary run owns its checkpoint gear and the radio log.
+func practice_coast()->void:
+	_departure_lines.clear()
+	_adjacent_radio.clear()
+	_from_squad=true
+	convoy=false
+	rescue_story=true
+	_convoy_hits=0
+	_air_cover=""
+	training=true
+	screening=true
+	theatre=false
+	prev_page=0;prev_tab=2
+	squad_last=20
+	replay_until=lookup.lift_up
+	run=Store.start(randi_range(8,16999999))
+	run.armed=true;run.choice=1
+	run.loadout=Loadout.fresh()
+	run.weapon=run.loadout.hand
+	summary.clear()
+	enter(lookup.f20)
+
+func _debrief_rescue()->void:
+	transfer.reset_forecast()
+	summary={"coast":true,"intercept":_air_cover,"time":run.elapsed,"aided":false,"faults":_convoy_hits,
+		"score":run.rescue.get("doubles",0),"observer":run.rescue.get("observer",false)}
+	new_best=false
+	set_mode("result")
+	sound.scene("calm")
+
 func practice_range(from_title:=true)->void:
 	if _load("射击训练",_range_now.bind(from_title)):return
 	_range_now(from_title)
@@ -484,7 +622,14 @@ func animated()->bool:
 func _load(label:String,task:Callable,site:int=-1,script_path:String="")->bool:
 	if not animated():return false
 	if transfer.active:return true
-	if (task.get_method()=="_enter_linked" and passage is Link and passage.link!=13) or (task.get_method()=="_start_link" and mode in ["walk","fight"]):
+	var linked:bool=task.get_method()=="_enter_linked"
+	var adjacent:bool=task.get_method()=="_enter_now" and mode in ["walk","fight","work"] and (not training or screening or convoy) and transfer.forecast_room!=null and site>=0 and transfer.forecast_room.site==site
+	if mode=="fight" and site<0 and task.get_method()=="_enter_now" and script_path==JOBS.overwatch and transfer.forecast_room and transfer.forecast_room.job=="overwatch":
+		adjacent=true
+	if mode=="film" and beat.get("group","")=="relay" and (not training or screening):
+		adjacent=task.get_method()=="_enter_now" and site>=0 and transfer.forecast_room!=null and transfer.forecast_room.site==site
+	var stairs:bool=task.get_method()=="_enter_now" and mode=="walk" and beat.get("index",-1)==3 and site<0
+	if (linked and passage is Link and passage.link!=13) or (task.get_method()=="_start_link" and mode in ["walk","fight"]) or adjacent or stairs:
 		controls.bridge_walk()
 	controls.reset()
 	_frame_ms=-1
@@ -494,7 +639,9 @@ func _load(label:String,task:Callable,site:int=-1,script_path:String="")->bool:
 	if mode=="fight" and is_instance_valid(fight) and fight.is_operation and fight.sim.complete and task.get_method()=="_enter_now" and not (convoy and site in [17,18]):
 		local=true
 	transfer.begin(label,task,site,film.geography,script_path)
-	transfer.short_cut=local
+	transfer.short_cut=local or adjacent
+	if linked or adjacent or (task.get_method()=="_enter_now" and mode=="passage"):
+		transfer.match_target(self,site,script_path)
 	if passage is Link and task.get_method()=="_enter_linked" and not shelf.prefs.reduced:
 		if passage.link==13:transfer.aboard(self,13)
 		else:transfer.through(passage)
@@ -530,6 +677,7 @@ func _script_for(b:Dictionary)->String:
 	if b.kind=="job":return JOBS[b.id]
 	if b.kind=="shot":
 		if b.group in ["initial","shard","chief","heavy","echo"]:return "res://shots/field.gd"
+		if b.group=="relay":return "res://shots/relay.gd"
 		if b.group=="vault":return "res://shots/vault.gd"
 		if b.group=="inserts":return "res://shots/insert.gd"
 	return ""
@@ -537,6 +685,11 @@ func _script_for(b:Dictionary)->String:
 # Arrival walks share a checkpoint with their destination. Direct training
 # and an older checkpoint at a fight still enter the playable room itself.
 func _transition(n:int,restoring:bool=false)->void:
+	if rescue_story:
+		if n>replay_until:
+			_debrief_rescue()
+			return
+		if n==lookup.f15:n=lookup.f21
 	if n==lookup.watch:
 		if run.choice<0:run.choice=1
 		n=lookup.f05
@@ -553,7 +706,7 @@ func _transition(n:int,restoring:bool=false)->void:
 		return
 	var arrive:bool=not restoring and not shelf.prefs.reduced and mode=="work" and job and job.done and (
 		(source==12 and job_id=="skiff") or (source==14 and job_id=="gondola"))
-	transfer.stage_path(self,source,arrive)
+	transfer.request_pair(self,cuts[n].id,source,arrive)
 
 func _start_link(n:int,source:int)->void:
 	purge()
@@ -561,68 +714,52 @@ func _start_link(n:int,source:int)->void:
 	sound.hold(false)
 	message_time=.0
 	beat=cuts[n]
+	run.loot={};run.puzzle=-1
 	run.at=n;run.link=source;run.patrol={};run.cleared=false;run.erase("exit_at")
 	run.reader=-1;run.hides=[];run.bypassed=0;run.incidents=0
-	run.stage=0;run.deck=0;run.lap=.0;run.falls=0;run.page=0;run.heard=0;run.aided=false
+	run.erase("air_run");run.stage=0;run.deck=0;run.lap=.0;run.falls=0;run.page=0;run.heard=0;run.aided=false
 	helped=false
 	set_mode("passage")
-	passage=Link.new()
-	add_child(passage)
 	var lock:bool=source in [6,8,9,10,13,14] and run.get("hot_from",-1)>=6
-	passage.setup(cam,source,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_cue,run.weapon,lock,transfer.prepared)
+	passage=transfer.walk_in(self,source)
+	if not passage:
+		passage=Link.new()
+		add_child(passage)
+		passage.setup(cam,source,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_cue,run.weapon,lock,transfer.prepared)
+	_load_equipment(passage.arms.sim)
+	transfer.pose_walk(passage)
+	_resume_lines()
+	match source:
+		9:_utter("A036");_utter("A037")
+		11:_utter("A015");_utter("A016")
+		12:_utter("A031")
 	if passage.branch:
 		passage.branch.restore(passage,(int(run.get("plant",0))&(1<<(source-11)))!=0)
 	var room:String=Link.Spur.MIX[source] if passage.branch else Mixer.ROOM[source]
 	sound.scene("suspense" if lock else room)
-	_link_next=site_for(beat)
 	_interact_cd=.0
 	checkpoint()
 
-func _stream_link(dt:float)->void:
-	_link_age+=dt
+func _stream_link(_dt:float)->void:
 	if not _aside_played and passage.progress()>.169 and not (training and not screening):
 		_aside_played=true
 		# The conversation runs over the walk. Keep the cursor and movement.
-		var lines:Dictionary={
-			1:"刚才那一枪……他是故意往上抬的？",
-			2:"上面有人！脚步声，往泵站去了。",
-			3:"孟川，站住！你为什么要杀她？",
-			4:"我要听他亲口说。" if run.choice!=0 else "我跟孟川的手势……我想起来了。",
-			6:"先别催。我左手还在流血。",
-			8:"他们知道我在哪儿了。得先找个地方落脚。",
-			9:"等等。隔着这堵墙，我好像听见她了。",
-			10:"许棠？你再叫我一声。",
-			11:"绕过那条船，就是泵站。",
-			12:"艇就停这儿。你先撤，我自己上去。",
-			13:"下面的楼梯断了。我坐吊台过去。" if not passage.danger else "有人在封楼梯。吊台还在，走那边。",
-			14:"桥那头有人。小心上面。"
-		}
-		if passage.link in lines:_say_while_moving(lines[passage.link],3.1)
-	if _link_next<0 or OS.has_feature("web") or not animated():return
-	if _link_work:
-		if not _link_work.is_alive():_finish_link_work(true)
-		return
-	if _link_age<.32 or film.geography.get("id",-1)==_link_next:return
-	_link_work=Thread.new()
-	if _link_work.start(Transfer.survey_for.bind(_link_next,int(shelf.prefs.quality)))!=OK:
-		_link_work=null;_link_next=-1
-
-func _finish_link_work(keep:bool)->void:
-	if not _link_work:return
-	var result:Dictionary=_link_work.wait_to_finish()
-	_link_work=null;_link_next=-1
-	if keep and result.has("kit"):
-		Transfer.commit_for(film.geography,result)
+		var id:="link"+str(passage.link)
+		if passage.link==4:id+="a" if run.choice==0 else "b"
+		elif passage.link==13:id+="b" if passage.danger else "a"
+		if passage.link!=0:_utter(id)
 
 func _enter_linked(n:int)->void:
-	_finish_link_work(true)
+	var talk:Dictionary=_unspoken()
 	run.link=-1
 	_enter_now(n)
+	_continue_lines(talk)
 
 func _leave_link()->void:
+	_save_equipment()
 	var n:int=run.at
 	# Match the new room to the closed doors on the last landing.
-	if not _load(_entry_label(beat),_enter_linked.bind(n),-1 if _link_work else site_for(beat),_script_for(beat)):_enter_linked(n)
+	if not _load(_entry_label(beat),_enter_linked.bind(n),site_for(beat),_script_for(beat)):_enter_linked(n)
 
 func enter(n:int)->void:
 	# Old checkpoints at the recorder or the three cutaway beats keep
@@ -643,16 +780,22 @@ func enter(n:int)->void:
 	var prepare_walk:bool=dest.kind=="passage" and not transfer.active
 	var deliberate:=mode in ["menu","library","walk","passage","work","failed","choice","result","fight"]
 	if not theatre and (deliberate or dest.kind in ["job","passage"] or cold) and _load(_entry_label(dest),_enter_now.bind(n),site,_script_for(dest)):
-		if prepare_walk:transfer.stage_walk(dest.id=="infirmary",int(shelf.prefs.quality))
+		if prepare_walk and not transfer.early_walk(self,dest.id=="infirmary"):transfer.stage_walk(dest.id=="infirmary",int(shelf.prefs.quality))
 		return
+	if mode=="film" and dest.kind in ["fight","operation"] and n!=run.at:
+		transfer.handoff_after_cut(self,site)
 	_enter_now(n)
 
 func _enter_now(n:int)->void:
 	var preserve:bool=n==run.at
 	if not preserve:
 		run.reader=-1;run.hides=[];run.bypassed=0;run.incidents=0
-		run.stage=0;run.deck=0;run.aided=false;run.cleared=false;run.erase("exit_at");run.lap=0.;run.falls=0;run.page=0;run.heard=0
-	if not preserve:run.patrol={}
+		run.erase("air_run");run.stage=0;run.deck=0;run.aided=false;run.cleared=false;run.erase("exit_at");run.lap=0.;run.falls=0;run.page=0;run.heard=0
+	if tutorial!=null:run.tutorial={}
+	if not preserve:
+		run.patrol={}
+		run.puzzle=-1
+		run.loot={}
 	run.at=n;run.link=-1
 	beat=cuts[n]
 	overlay.clear()
@@ -675,10 +818,18 @@ func _enter_now(n:int)->void:
 			_start_fight()
 		"passage":
 			set_mode("passage")
-			passage=Passage.new()
-			add_child(passage)
 			var medical:bool=beat.id=="infirmary"
-			passage.setup(cam,medical,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_cue,run.get("pier",false),run.weapon,transfer.prepared)
+			passage=transfer.walk_in(self,Transfer.Foyer.PIER if medical else Transfer.Foyer.STAIRS)
+			if not passage:
+				passage=Passage.new()
+				add_child(passage)
+				passage.setup(cam,medical,int(shelf.prefs.quality),bool(shelf.prefs.reduced),_cue,run.get("pier",false),run.weapon,transfer.prepared)
+			_load_equipment(passage.arms.sim)
+			transfer.pose_walk(passage)
+			if medical and not run.pier:
+				_utter("A026")
+				_utter("A027")
+				_utter("A028")
 			sound.scene("departure" if medical and run.pier else "discharge" if medical else "roof")
 		"choice":
 			set_mode("choice")
@@ -695,27 +846,49 @@ func _enter_now(n:int)->void:
 	checkpoint()
 
 func _start_fight()->void:
+	_case_returned=false
 	set_mode("fight")
 	if beat.index<Coast.FIRST:sound.prime_room(beat.index)
-	fight=Stage.new()
-	add_child(fight)
-	fight.geography=film.geography
 	var op:bool=beat.kind=="operation"
-	var state:Dictionary={"weapon":run.weapon,"patrol":run.get("patrol",{})} if op else {}
-	fight.setup(cam,beat.index,shelf.prefs.difficulty,state,run.seed_no,shelf.prefs.quality,shelf.prefs.reduced,_cue)
+	fight=transfer.collect(self,beat.index)
+	if not fight:
+		fight=Stage.new()
+		add_child(fight)
+		fight.geography=film.geography
+		var state:Dictionary={"weapon":run.weapon,"patrol":run.get("patrol",{}),"rescue":run.get("rescue",{})} if op else {}
+		fight.setup(cam,beat.index,shelf.prefs.difficulty,state,run.seed_no,shelf.prefs.quality,shelf.prefs.reduced,_cue)
 	if op:
-		run.armed=true
+		if fight.sim.battle:
+			fight.sim.battle.set_history(run.get("rescue",{}))
+		if beat.index==20 and run.get("case_kit",{}).is_empty():
+			# The lookout provides a matched pair. The rifle in the case
+			# cannot be selected while on loan and returns on departure.
+			var own:Dictionary=Loadout.migrate(run.get("loadout",{}),run.weapon)
+			var friend:Dictionary=Loadout.migrate(run.get("partner_kit",{}),"rifle",true)
+			run.case_kit={"p1":own,"p2":friend}
+			run.loadout=fight.sim.battle.issue(own)
+			run.partner_kit=fight.sim.battle.issue(friend)
+		_load_equipment(fight.sim)
+		if beat.index==20 and fight.sim.battle.hold_posts() and fight.sim.battle.pair==0:
+			# Face the seam between the two red posts at the start. Leaving
+			# a previous map sideways must not put the sights on the floor.
+			# This is a fixed framing, with neither a lock nor aim tracking.
+			fight.yaw=.057
+			fight.pitch=.054
+			fight._camera(.0,true)
+		run.partner_kit=Loadout.migrate(run.get("partner_kit",{}),"rifle",true)
+		Loadout.restore(fight.sim,run.partner_kit,true)
 		field_radio=Radio.new()
 		var sim=fight.sim
 		sim.event.connect(_field_event)
 		sim.radio.connect(field_radio.chatter)
-		field_radio.arrive(self,sim)
-		if convoy and sim.task==0:
-			if sim.index==17:field_radio.bridge("周恪","我从天台追下来了。阿宁，你看见孟川了吗？")
-			if sim.index==18:field_radio.bridge("周恪","他们让我换了副眼镜，又把我送回来了。阿宁，听得见吗？")
-		sound.scene(Coast.SCORE[sim.index-14] if not sim.won else Coast.REST[sim.index-14])
+		field_radio.arrive(self,sim,_adjacent_radio)
+		_adjacent_radio.clear()
+		sound.scene(Coast.REST[sim.index-14] if sim.complete else "alarmyard" if sim.index==20 and sim.battle.alarm else Coast.SCORE[sim.index-14])
 		duo.join(self)
-		teach("command","搭档",6.)
+		drops.setup(fight,run.get("loot",{}))
+		fight.visual(.0)
+		if not sim.battle:teach("command","搭档",6.)
 		return
 	if fight.is_range:
 		fight.sim.record=shelf.range_best
@@ -724,9 +897,10 @@ func _start_fight()->void:
 		teach("range","",5.)
 		return
 	if beat.index>0:
-		run.armed=true
-		fight.sim.equip(run.weapon)
-		fight.visual(0.)
+		_resume_lines()
+		_load_equipment(fight.sim)
+		drops.setup(fight,run.get("loot",{}))
+		fight.visual(.0)
 	if fight.is_yard:
 		fight.sim.restore_reader(run.reader,run.incidents,run.bypassed,run.get("hides",[]))
 		if run.reader>=0:fight.sim.carried_time=run.lap
@@ -739,6 +913,9 @@ func _start_fight()->void:
 		var point:Vector3=Vector3.INF
 		if run.has("exit_at"):point=Vector3(run.exit_at[0],.0,run.exit_at[1])
 		fight.start_walk(true,run.armed,point)
+		if beat.index==0 and run.armed:
+			_load_equipment(fight.sim)
+			fight.visual(.0)
 		set_mode("walk")
 		sound.scene(Mixer.ROOM[int(beat.index)])
 		return
@@ -761,11 +938,19 @@ func _start_brief()->void:
 	set_mode("brief")
 	_needs_start=not training or screening
 	sound.scene(Mixer.job_scene(job_id,int(run.stage)))
-	if job_id in ["roofs","skiff","gondola"] or _needs_start:_create_game()
+	if job_id in ["roofs","skiff","gondola","overwatch"] or _needs_start:_create_game()
 
 func _create_game()->void:
 	controls.reset()
 	if job and is_instance_valid(job) and job is Node:job.free()
+	job=transfer.collect_job(self,job_id)
+	if job:
+		job.cue.connect(_cue)
+		if job_id=="skiff":
+			sound.prime_belt()
+			job.taught=shelf.taught
+		on_ready_job()
+		return
 	if job_id=="gondola" and transfer.board and transfer.board.route==13 and transfer.board.ready:
 		job=transfer.board.collect()
 		job.cue.connect(_cue)
@@ -781,7 +966,7 @@ func _create_game()->void:
 		reset_camera()
 		add_child(job)
 		job.streaming=transfer.active
-		if job_id in ["skiff","gondola"]:job.difficulty=shelf.prefs.difficulty
+		if job_id in ["skiff","gondola","overwatch"]:job.difficulty=shelf.prefs.difficulty
 		if job_id=="skiff":
 			sound.prime_belt()
 			job.taught=shelf.taught
@@ -790,12 +975,17 @@ func _create_game()->void:
 		if job.streaming:
 			_wait_job=true
 			return
-	else:job.setup(0,0,0)
+	else:
+		job.setup(0,0,0)
+		if job_id in ["bells","mirrors"] and run.get("puzzle",-1)>=0:job.resume_code(int(run.puzzle))
 	on_ready_job()
 
 func on_ready_job()->void:
 	if not job or not (_wait_job or not transfer.active or _needs_start):return
 	_wait_job=false
+	if job_id=="overwatch":
+		if not job.message.is_connected(_airborne):job.message.connect(_airborne)
+		if job.stage==1 and run.has("air_run"):job.resume_bridge(run.air_run)
 	if job_id=="roofs":
 		if training and not screening:job.time_trial(shelf.trial,shelf.show_pace)
 		elif run.deck>0 or run.lap>0.:job.resume_at(run.deck,run.lap,run.falls)
@@ -810,10 +1000,40 @@ func work()->void:
 	coach=false;demo_cd=0.
 	job_clock=run.lap
 	first_tip="";guide_timer=0.
-	if job_id!="skiff":teach("intro_"+job_id,beat.controls,5.9)
+	if job_id not in ["skiff","overwatch"]:teach("intro_"+job_id,beat.controls,5.9)
+	if not training or screening:
+		match job_id:
+			"overwatch":
+				# The new feed starts with the order to shoot. Never cover
+				# that order with a late direction from the bridge.
+				_adjacent_radio.clear()
+			"bells":_utter("A033")
+			"mirrors":_utter("A034");_utter("A035")
 	sound.scene(Mixer.job_scene(job_id,int(run.stage)))
 
+func _airborne(id:String)->void:
+	if job_id!="overwatch":return
+	if id=="eye_jammed":
+		_field_queue.erase("eye_static")
+	if id=="eye_done":_field_queue.erase("eye_hit")
+	_utter(id)
+
+func _puzzle_save()->void:
+	if training or job_id not in ["bells","mirrors"]:return
+	var code:int=job.save_code()
+	if code==run.get("puzzle",-1):return
+	run.puzzle=code
+	run.lap=job_clock
+	checkpoint()
+
 func _retry_job()->void:
+	if job_id=="overwatch":
+		_field_queue.clear()
+		_field_sent.clear()
+		line_left=.0
+	if job_id in ["bells","mirrors"]:
+		run.puzzle=-1
+		run.lap=.0
 	_needs_start=true
 	_job_closing=false
 	_create_game()
@@ -826,6 +1046,7 @@ func work_command(cmd:String)->void:
 	if mode!="work" or not job or job.done:return
 	manual()
 	job.input(cmd)
+	_puzzle_save()
 	if job_id=="skiff" and cmd=="swap":sound.set_belt_trigger(false)
 func _finish_job()->void:
 	var duration:float=job.elapsed if job_id=="roofs" else job_clock
@@ -833,7 +1054,9 @@ func _finish_job()->void:
 	var misses:int=job.mistakes
 	summary={"time":duration,"score":points,"faults":misses,"aided":helped}
 	new_best=false
-	if not helped:
+	if rescue_story:
+		_convoy_hits=misses
+	elif not helped:
 		if job_id=="roofs":
 			if job.race:
 				summary.lap=job.race.result()
@@ -848,6 +1071,7 @@ func _finish_job()->void:
 	run.jobs+=1
 	_next()
 func _next()->void:
+	_save_equipment()
 	if not _insert.is_empty():
 		var idx:int=lookup[beat.id]+1
 		if idx<=lookup.plan:
@@ -914,56 +1138,139 @@ func _say_while_moving(text:String,span:float)->void:
 	line_span=span
 	line_left=span
 
+# Queue exact subtitles on the live camera. Optional barks never replace a
+# story line mid-sentence. Each location owns its own one-shot flags.
+func _resume_lines()->void:
+	for id in _departure_lines:_utter(id)
+	_departure_lines.clear()
+
+# Resume an unfinished sentence at the same timestamp across an open
+# threshold, even if the player sprints through its whole approach.
+func _unspoken()->Dictionary:
+	return {"queue":_field_queue.duplicate(),"text":field_line,"span":line_span,"left":line_left}
+
+func _continue_lines(talk:Dictionary)->void:
+	if mode not in ["walk","fight","work","passage"] or (fight and fight.is_operation):return
+	if talk.left<=0. and talk.queue.is_empty():return
+	_field_queue.assign(talk.queue)
+	field_line=talk.text
+	line_span=talk.span
+	line_left=talk.left
+	_next_line()
+
+func _utter(id:String,repeat:=false)->void:
+	if not repeat and _field_sent.has(id):return
+	_field_sent[id]=true
+	if id=="A019" and not shelf.prefs.captions:return
+	_field_queue.append(id)
+	_next_line()
+
+func _next_line()->void:
+	if _field_queue.is_empty() or line_left>0.:return
+	var key:String=_field_queue.pop_front()
+	if key.begins_with("eye_"):
+		if key not in run.radio_log:run.radio_log.append(key)
+		if Lines.who(key) in ["七号车","十二号车","严峥","郑班长"]:_cue("radio",.21,1.04)
+	var prefix:="" if key=="A019" else Lines.who(key)+"　"
+	_say_while_moving(prefix+Lines.text(key),Lines.duration(key))
+
 func _by_tape()->bool:
 	return mode in ["walk","fight"] and is_instance_valid(fight) and fight.sim.index==4 and is_instance_valid(fight.people) and fight.people.near_recorder(fight.sim.player.pos)
 
 func _asides(dt:float)->void:
 	var sim=fight.sim
-	if sim.index==3 and not _chief_seen and fight.people.chief.is_finite() and sim.elapsed>=.69:
-		_chief_seen=true
-		_say_while_moving("孟川！就是他杀了许棠，别让他跑了！",4.45)
+	if not sim.lost and (not training or screening):
+		match int(sim.index):
+			0:
+				if mode=="walk":
+					if not run.armed and sim.player.pos.distance_to(fight.entry.crate)<4.:_utter("A005")
+				elif sim.elapsed>=.72:_utter("air0")
+			1:
+				if sim.elapsed>=.46:_utter("air1")
+			13:
+				if sim.elapsed>=.58 and run.reader<0:_utter("A006")
+			2:
+				if sim.elapsed>=1.4:_utter("air2")
+			3:
+				var point:Vector3=fight.people.chief
+				if not _chief_seen and sim.elapsed>=.69:
+					var seen:bool=point.is_finite() and cam.is_position_in_frustum(point)
+					if seen or sim.elapsed>=3.35 or mode=="walk":
+						_chief_seen=true
+						_utter("chief-seen" if seen else "chief-late")
+				if _chief_seen and not _chief_departed and (not point.is_finite() or sim.elapsed>4.5):
+					_chief_departed=true
+					_utter("A017")
+			4:
+				if sim.player.pos.z< -8.5 or mode=="walk":_utter("air4")
+			5:
+				if sim.elapsed>=.72:_utter("air5")
+			6:
+				if not sim.alert and sim.elapsed>=.44:_utter("air6")
+			10:
+				if (sim.boss>=0 and sim.foes[sim.boss].hp<=0.) or mode=="walk":_utter("air10")
+			11:
+				if mode=="walk":_utter("air11")
 	if _tape_time>.0:
 		var previous:=_tape_time
 		_tape_time=maxf(.0,_tape_time-dt)
 		if previous>4.62 and _tape_time<=4.62:
 			_cue("radio",.32,.84)
-			_say_while_moving("孟川　「"+str(book.records[6].lines[0].text)+"」",4.15)
+			_utter("tape0",true)
 		if _tape_time==.0:_cue("tick",.51,.74)
 	if sim.index!=7 or training and not screening or sim.lost or sim.player.hp<=0. or sim.escaped:return
 	if (int(run.clues)&(1<<CLUE_IDS.find("corner_b")))!=0:return
 	var pos:Vector3=sim.player.pos
 	# Right side sees the scrape first. The bypass along the left hand
 	# conveyor crosses the same sightline once the first stack is behind.
-	if (pos.distance_squared_to(Vector3(5.31,.0,-5.208))<24. or pos.z<=-4.82) and not sim.haul.active() and sim.knock<0:
+	if (pos.distance_squared_to(Vector3(5.31,.0,-5.208))<24. or pos.z<=-4.82) and not sim.haul.active() and sim.knock<0 and (sim.damage_age>.45 or sim.won):
 		_recognise_turn()
 
 func _field_event(event:String)->void:
 	var sim=fight.sim
-	if event in ["first","second","clear"]:
+	field_radio.trigger(self,sim,event)
+	if event in ["first","second","clear","market_crossed","market_latched","watch_checkpoint","rescue_checkpoint"]:
 		run.patrol=sim.snapshot()
 		run.weapon=sim.player.hand
 		checkpoint()
+	if event=="alarm" and sim.index==20:sound.scene("alarmyard")
 	if event=="clear":sound.scene(Coast.REST[sim.index-14])
-	field_radio.trigger(self,sim,event)
 
 func _field_depart()->void:
+	_save_equipment()
 	var sim=fight.sim
+	if (sim.index in [14,15,18,21] and (not training or screening or convoy)) or (convoy and sim.index in [20,22]):
+		_adjacent_radio=field_radio.handoff(self)
+	elif sim.index in [16,17,19] and (not training or screening):
+		_departure_lines=field_radio.handoff(self,4)
 	var cost:float=sim._stage_time
 	run.kills+=sim.kills;run.hits+=sim.stats.hits
 	run.perfects+=sim.perfects;run.best=maxi(int(run.best),sim.best)
 	run.weapon=sim.player.hand
-	new_best=shelf.record("battle%d_%d"%[sim.index,shelf.prefs.difficulty],cost,training)
+	if sim.index==22 and rescue_story:_air_cover=sim.battle.flight.route
+	if sim.index==21:
+		if run.rescue.is_empty():run.rescue={"doubles":-1,"alarm":false}
+		run.rescue.observer=sim.battle.aid.saved
+	if sim.index==20:
+		run.rescue={"doubles":sim.battle.doubles,"alarm":sim.battle.alarm}
+		if not run.get("case_kit",{}).is_empty():
+			run.loadout=sim.battle.stow(run.case_kit.p1,run.loadout)
+			run.partner_kit=sim.battle.stow(run.case_kit.p2,run.partner_kit)
+			run.weapon=run.loadout.hand
+			run.case_kit={}
+			_case_returned=true
+	new_best=false if rescue_story else shelf.record("battle%d_%d"%[sim.index,shelf.prefs.difficulty],cost,training)
 	if training and not screening:
 		var lifts:int=sim.stats.support_revives+sim.stats.hero_revives
 		if _from_squad:squad_last=sim.index
-		if convoy and sim.index<Coast.LAST:
+		if convoy and Coast.after(sim.index)>=0:
 			_trip_time+=cost;_trip_kills+=sim.kills;_trip_lifts+=lifts
 			_cue("release_lock",.61)
-			enter(lookup["f%d"%(sim.index+1)])
+			enter(lookup["f%d"%Coast.after(sim.index)])
 			return
 		summary={"time":_trip_time+cost,"score":_trip_kills+sim.kills,"faults":_trip_lifts+lifts,"aided":false,"paired":true,"convoy":convoy}
 		if convoy:
-			new_best=shelf.record("battleSet_%d"%shelf.prefs.difficulty,summary.time,true)
+			new_best=shelf.record(Coast.SET_KEY%shelf.prefs.difficulty,summary.time,true)
 			_trip_time=.0;_trip_kills=0;_trip_lifts=0
 		set_mode("result")
 		sound.scene("calm")
@@ -977,15 +1284,20 @@ func _process_stage(dt:float)->void:
 		var held:=controls.combat_input()
 		fight.approach(dt,controls.movement(),controls.view(dt),held.get("run",false),held)
 		if run.armed:run.weapon=sim.player.hand
+		drops.tick(dt)
 		_asides(dt)
 		return
-	if _pilot and (fight.is_operation or not sim.won) and not sim.lost:
+	if tutorial==null and _pilot and (fight.is_operation or not sim.won) and not sim.lost:
 		_pilot.step(sim,dt)
 		if not skip_view:fight.visual(dt)
 	else:
 		if duo.active:duo.before(self,dt)
 		fight.drive(dt,controls.movement(),controls.view(dt),controls.combat_input(),controls.pointer_aim())
 		if duo.active:duo.after(self)
+	if tutorial!=null:
+		_tutorial_step()
+		return
+	if drops.active():drops.tick(dt)
 	if fight.is_operation and not sim.lost:
 		field_radio.tick(self,sim,dt)
 		return
@@ -1066,10 +1378,10 @@ func prompt()->String:
 		if passage.medical:return "登艇" if passage.open else "开门"
 		return "进入天台"
 	if mode=="walk" and fight.close_enough():
-		if beat.index==0 and not run.armed:return "拿起枪械"
+		if beat.index==0 and not run.armed:return "选两把主武器"
 		return INTERACT[beat.index]
 	if mode=="work" and job.done and not (training and not screening):
-		return {"roofs":"下消防梯","skiff":"上岸","gondola":"离开吊台","mirrors":"进入","bells":"开门"}.get(job_id,"进入")
+		return {"roofs":"下消防梯","overwatch":"放下终端，下车","skiff":"上岸","gondola":"离开吊台","mirrors":"进入","bells":"开门"}.get(job_id,"进入")
 	return ""
 
 func interact()->void:
@@ -1101,6 +1413,7 @@ func interact()->void:
 		return
 	if mode=="passage":
 		run.weapon=passage.arms.sim.player.hand
+		_save_equipment()
 		if passage is Link:
 			if passage.at_panel():
 				if passage.branch.toggle(passage):
@@ -1108,13 +1421,7 @@ func interact()->void:
 					var before:int=run.get("plant",0)
 					run.plant=before|bit if passage.branch.changed else before&~bit
 					if passage.branch.changed:
-						var lines:={
-							11:"嘘……水泵停了。听，船底下有脚步声。",
-							12:"这灯照得我跟靶子似的。",
-							13:"原来是风扇。我还以为有人跟着我。",
-							14:"这下听清了。楼上有人换弹匣。"
-						}
-						_say_while_moving(lines[passage.link],3.16)
+						_utter("opt"+str(passage.link))
 					checkpoint()
 				return
 			if passage.handle():_leave_link()
@@ -1125,16 +1432,12 @@ func interact()->void:
 			checkpoint()
 			return
 	elif mode=="walk" and beat.index==0 and not run.armed:
-		run.armed=true;run.weapon="rifle"
-		fight.acquired=true
-		fight.sim.collect_arms()
-		_cue("pickup",.94)
-		checkpoint()
+		locker.open_first(self)
 		return
 	elif mode=="work":
 		if _job_closing:return
 		_job_closing=true
-		_cue("door",.84)
+		_cue("latch" if job_id=="overwatch" else "door",.84)
 		_finish_job()
 		return
 	if mode=="walk" and run.armed:run.weapon=fight.sim.player.hand
@@ -1148,7 +1451,7 @@ func _process_work(dt:float)->void:
 		if post_time>.5 and training and not screening:_finish_job()
 		return
 	job_clock+=dt
-	if job_id=="skiff":
+	if job_id in ["skiff","overwatch"]:
 		controls.ship_input(dt,coach)
 	elif job_id=="roofs":
 		if coach:job.demo_tick(dt)
@@ -1162,15 +1465,28 @@ func _process_work(dt:float)->void:
 			if not cmd.is_empty():job.input(cmd)
 			demo_cd=.117 if job_id in ["skiff","gondola","pigeon"] else .38
 	job.tick(dt)
-	if job_id=="skiff":sound.set_belt_trigger(job.gunning() and job.cannon.continuous)
+	if job_id=="skiff":
+		sound.set_belt_trigger(job.gunning() and job.cannon.continuous)
+		if job.stage==3 and (not training or screening):
+			if last_stage<3:_utter("A029")
+			if job.course>672.:_utter("A030")
+	if job_id=="roofs" and job.progress>.87 and (not training or screening):_utter("A020")
+	if job_id in ["bells","mirrors"]:_puzzle_save()
 	if job_id=="gondola":
 		if job.exposed and run.get("hot_from",-1)<0:
+			if not training or screening:_utter("A032")
 			run.hot_from=8
 			checkpoint()
 		if coach and job.docking:
 			coach=false
 			toast("到你了。把白线移进黄线，再下降。")
-	if job_id in ["skiff","gondola"] and job.failed:
+	if job_id=="overwatch" and job.stage!=last_stage and not job.done:
+		last_stage=job.stage
+		run.stage=job.stage
+		run.lap=job_clock
+		run.air_run=job.bridge_state()
+		checkpoint()
+	if job_id in ["skiff","gondola","overwatch"] and job.failed:
 		run.lost+=1
 		set_mode("failed")
 		sound.scene("fan")
@@ -1202,6 +1518,7 @@ func open_file(page_no:int)->void:
 	rec_row=-1;rec_time=.0;rec_total=.26
 	for row in entry().lines:rec_total+=float(row.seconds)+.35
 	rec_total+=.57
+	rec_total=archive.reading_time(entry(),rec_total)
 	archive.reset(entry(),rec_total)
 	_cue("tick",.49)
 	checkpoint()
@@ -1250,14 +1567,18 @@ func advance(dt:float)->void:
 		return
 	_interact_cd=maxf(.0,_interact_cd-dt)
 	clock+=dt;age+=dt
-	if mode in ["fight","walk","passage"]:line_left=maxf(.0,line_left-dt)
+	if mode in ["fight","walk","passage","work"]:
+		line_left=maxf(.0,line_left-dt)
+		_next_line()
 	message_time=maxf(0.,message_time-dt)
 	guide_timer=maxf(.0,guide_timer-dt)
 	_vibration_cd=maxf(.0,_vibration_cd-dt)
+	if tutorial==null:transfer.forecast(self)
+	locker.tick(self,dt)
 	controls.poll()
 	controls.sync_mouse()
 	if shelf.host:_cloud()
-	if not training and mode in ["film","work","fight","walk","logs","passage","choice","black"]:run.elapsed+=dt
+	if (not training or rescue_story) and tutorial==null and mode in ["film","work","fight","walk","logs","passage","choice","black"]:run.elapsed+=dt
 	match mode:
 		"menu":
 			if film.stage:film.stage.frame("title",age,fmod(age*.08,1.),"",0.)
@@ -1275,6 +1596,11 @@ func advance(dt:float)->void:
 			if passage is Link:
 				_stream_link(dt)
 				if passage.auto_exit() and passage.handle():_leave_link()
+			elif not passage.medical:
+				if passage.pos.z<=-10.:_utter("A018")
+				if passage.pos.z<=-20. and not _field_sent.has("A019"):
+					_cue("static",.55)
+					_utter("A019")
 		"work":_process_work(dt)
 		"logs":_process_logs(dt)
 		"credits":
@@ -1308,7 +1634,9 @@ func back()->void:
 		sound.hold(false)
 		hud.reset()
 		return
-	if mode in ["fight","walk","work","film","logs","passage","choice","brief","failed"]:push("pause")
+	if mode in ["fight","walk","work","film","logs","passage","choice","brief","failed"]:
+		if tutorial!=null:checkpoint()
+		push("pause")
 	elif mode=="credits" and age>=1.:set_mode("complete")
 	elif mode in ["result","complete"]:replay_back()
 func _resample()->void:
@@ -1316,6 +1644,7 @@ func _resample()->void:
 	var id:String=film.group
 	film.purge()
 	film.prepare(id)
+	if id=="relay":film.configure_lift()
 	if id=="title":film.stage.frame("title",clock,fmod(clock*.08,1.),"",0.)
 	elif not overlay.is_empty() and overlay[0].mode=="logs":archive.sample(rec_time,true)
 	else:film.sample(film.elapsed,false)
@@ -1395,7 +1724,10 @@ func action(id:String)->void:
 			if desktop and mode=="pause":duo.toggle(self)
 			return
 		"channel":
-			if mode=="pause" and fight and fight.is_operation:
+			if mode=="pause" and ((fight and fight.is_operation) or not run.get("radio_log",[]).is_empty()):
+				if not (fight and fight.is_operation):
+					field_radio=Radio.new()
+					field_radio.restore(run.radio_log)
 				push("channel")
 				page=maxi(0,ceili(field_radio.transcript().size()/float(6 if hud.tall else 8))-1)
 			return
@@ -1441,7 +1773,11 @@ func action(id:String)->void:
 			if mode=="fight" and fight and fight.is_operation:fight.sim.toss_screen(0,cam)
 			return
 		"command":
-			if mode=="fight" and fight and fight.is_operation:fight.sim.command()
+			if mode=="fight" and fight and fight.is_operation:
+				var unit=fight.sim
+				if unit.battle and unit.index>=21 and not unit._eye.is_finite() and not skip_view:
+					unit.command(cam.global_position,-cam.global_basis.z)
+				else:unit.command()
 			return
 		"breach":interact();return
 		"drag":
@@ -1456,13 +1792,24 @@ func action(id:String)->void:
 			if sneaking():fight.sim.toss(-cam.global_basis.z)
 			return
 		"retry":
+			if mode=="result" and rescue_story:
+				practice_coast()
+				return
 			if mode=="pause":resume_game()
 			if mode in ["fight","failed","result"] and fight:
+				if tutorial!=null:
+					tutorial.retry()
+					fight.follow=tutorial.player.pos
+					fight.yaw=.0
+					fight.pitch=.0
+					fight._redraw(.0,true)
+					return
 				if fight.is_range:
 					practice_range(range_home)
 					return
 				if fight.is_operation and mode=="result":
 					run.patrol={}
+					run.loot={}
 					if convoy:
 						run=Store.start(randi_range(8,16999999))
 						enter(lookup.f14)
@@ -1474,7 +1821,7 @@ func action(id:String)->void:
 				enter(id_old)
 			elif mode in ["result","work","failed"] and job:
 				if mode=="result" or (job_id=="roofs" and training and not screening):
-					run.lap=0.;run.deck=0;run.stage=0;run.falls=0;helped=false
+					run.erase("air_run");run.lap=0.;run.deck=0;run.stage=0;run.falls=0;helped=false
 				if not _load(beat.title,_retry_job):_retry_job()
 			return
 		"page_next":
@@ -1501,10 +1848,16 @@ func action(id:String)->void:
 			if shelf.prefs.sound:_cue("ui",.68)
 		elif id in ["restore","backup"]:shelf.backup(id=="restore")
 	elif mode=="squad":
-		if id=="chain":practice_fight(Coast.FIRST,true)
+		if id=="medevac":practice_coast()
+		elif id=="chain":practice_fight(Coast.FIRST,true)
 		elif id.begins_with("op_"):practice_fight(int(id.trim_prefix("op_")))
 	elif mode=="library":
-		if id=="range":practice_range(false)
+		if id=="tutorial":
+			prev_page=page;prev_tab=tab
+			training=true;screening=false;theatre=false
+			run=Store.start(23)
+			_start_tutorial()
+		elif id=="range":practice_range(false)
 		elif id.begins_with("tab"):
 			tab=int(id.right(1));page=0;hud.reset()
 		elif id.begins_with("train_"):practice(id.trim_prefix("train_"))
@@ -1549,7 +1902,7 @@ func action(id:String)->void:
 			if coach:manual()
 			else:ask("coach")
 		elif id=="hint":work_command("hint");first_tip="hint";guide_timer=6.
-		elif job_id=="skiff" and id in ["attack","aim","swap"]:work_command(id)
+		elif job_id in ["skiff","overwatch"] and id in ["attack","aim","swap"]:work_command(id)
 		elif id in ["jump","run","center"] and job_id=="roofs":work_command(id)
 		elif id=="sprint":
 			controls.run_latch=not controls.run_latch

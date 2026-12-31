@@ -23,7 +23,7 @@ func run()->void:
 			duration=clip.lead
 			for row in clip.lines:
 				if row.at>=.0:duration=row.at
-				duration+=maxf(row.seconds,row.text.length()*.175+.42)+.263
+				duration+=maxf(row.seconds,row.text.length()/8.5)+.263
 			duration+=clip.tail-.263
 		spans[clip.id]=duration
 	var args:=OS.get_cmdline_user_args()

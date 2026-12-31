@@ -65,8 +65,8 @@ func sniper(d:float,level:int)->void:
 	var s:=field([],level)
 	var f:=s.add("marksman",Vector3.FORWARD*d)
 	s.step(24)
-	check(f.warning=="red" and f.reach>=d and AI.danger(s,f),"scope reaches %d m"%d)
-	check(f.anticipation>1.4 and f.pos==f.post,"visible warning before release")
+	check(f.warning=="gun" and f.reach>=d and AI.danger(s,f),"scope reaches %d m"%d)
+	check(f.anticipation>1.4 and f.pos==f.post,"silent aim before release")
 	for _i in 150:
 		if f.locked:break
 		s.step()
@@ -86,7 +86,7 @@ func obstruction()->void:
 	s=field()
 	f=s.add("marksman",Vector3.FORWARD*91.)
 	s.step(100)
-	check(f.locked and f.warning=="red","aim locked before stepping away")
+	check(f.locked and f.warning=="gun","aim locked before stepping away")
 	var place:Vector3=f.aim
 	s.player.pos.x+=1.2
 	s.step(36)
@@ -113,7 +113,7 @@ func teammate()->void:
 	s.ally.down=false
 	var f:=s.add("marksman",Vector3.FORWARD*86.)
 	s.step(60)
-	check(f.aim_ally and f.warning=="red" and not AI.danger(s,f),"partner attack cannot trigger player dodge")
+	check(f.aim_ally and f.warning=="gun" and not AI.danger(s,f),"partner attack cannot trigger player dodge")
 	s.step(80)
 	check(s.ally.hp<s.ally.max_hp and s.hit_from==f.pos and s.stats.injury==.0,"partner under actual fire")
 	s.ally.down=true
@@ -165,7 +165,7 @@ func maneuver()->void:
 	var right:=s.add("sentry",Vector3(5.,.0,-25.))
 	s.step(60)
 	check(left.pos.x<left.post.x-1. and left.bound_time>.0,"rifleman moves around flank")
-	check(right.pos==right.post and right.warning=="gold","second rifle covers the movement")
+	check(right.pos==right.post and right.attacks==1 and right.volley>=1 and not s.rounds.is_empty(),"second rifle covers the movement")
 	var wall:={"rect":Rect2(-5.,-24.,10.,3.),"h":3.,"type":"wall"}
 	s=field([wall])
 	s.equip("knife")

@@ -1,4 +1,4 @@
-## Complete both routes with scripted keyboard and mouse input in five jobs, no in-game
+## Complete both routes with scripted keyboard and mouse input in six jobs, no in-game
 ## demonstration. Emit normal keyboard button edges, including the two timing panels.
 ## The combat input agent follows the actual tactile warnings in each arena.
 extends SceneTree
@@ -65,6 +65,7 @@ func mainline(branch:int,hz:int)->void:
 	var lowered:=false
 	var groups:=[]
 	var inspection:Infiltration
+	var aerial
 	var fights:=0
 	var operation:Operation
 	var cleared:=[]
@@ -78,9 +79,14 @@ func mainline(branch:int,hz:int)->void:
 	var lap:=0.
 	var jumped:=0
 	var prior:=0
+	var page:=-1
+	var opened:=0
 	g.menu();g.shelf.slot={};g.shelf.seen=-1;g.shelf.watched=false
 	g.fresh()
-	for i in hz*1720:
+	if not preload("tutorial_driver18.gd").walk(g):
+		check(false,"must pass all 8 training exercises")
+		return
+	for i in hz*2150:
 		n+=1
 		active=g.beat.id
 		if not driver.memory_ok():
@@ -121,6 +127,7 @@ func mainline(branch:int,hz:int)->void:
 				groups.append(active)
 				delay=0.
 				if active=="roofs":finger=Line.new(g.controls,g.job,branch==1)
+				if active=="overwatch":aerial=preload("air_driver19.gd").new(g,false)
 		match g.mode:
 			"choice":
 				check(false,"unexpected modal choice")
@@ -136,6 +143,7 @@ func mainline(branch:int,hz:int)->void:
 							check(g.shelf.slot.deck==g.job.checkpoint,"physical deck saved")
 							prior=g.job.checkpoint
 					elif active=="skiff":boat()
+					elif active=="overwatch":aerial.step(dt)
 					else:
 						delay-=dt
 						if delay<=.0001:
@@ -155,6 +163,9 @@ func mainline(branch:int,hz:int)->void:
 					if active=="roofs":
 						check(g.job.player.jumps==(22 if branch else 24),"two valid routes")
 						actions[active]=finger.presses
+					elif active=="overwatch":
+						check(g.job.score==12 and aerial.taps>=5,"all marked vehicles")
+						actions[active]=aerial.taps
 					elif active=="skiff":
 						check(g.job.cannon.shots>0 and g.job.cannon.fired_rockets>0,"both turret weapons")
 					elif active=="gondola":
@@ -169,6 +180,12 @@ func mainline(branch:int,hz:int)->void:
 				elif g._interact_cd<=0.:
 					if g.prompt()=="":driver.walk(dt)
 					else:press(KEY_F)
+			"locker":
+				check(g.locker.first and active=="f00","only the first rifle rack has all five models")
+				press(KEY_1)
+				press(KEY_2)
+				press(KEY_ENTER)
+				check(g.run.armed and g.mode=="walk","choose and confirm two")
 			"complete":break
 			"failed":
 				check(false,"combat agent lost");break
@@ -191,7 +208,18 @@ func mainline(branch:int,hz:int)->void:
 			"film","black","logs","credits":pass
 			_:
 				check(false,"unexpected "+g.mode);break
-		if n-int(starts[g.cuts[at].id])>hz*128:
+		# The optional file changes the total reading time. Enforce the
+		# actual programmed deadline on each page, with two frames for
+		# sampling. A missing handoff cannot hide behind a longer timeout.
+		if g.mode=="logs":
+			if page!=g.rec_page:
+				check(g.rec_page==page+1,"files advanced in order")
+				page=g.rec_page
+				opened=n
+			if n-opened>ceili(g.rec_total*hz)+2:
+				check(false,"record did not advance "+g.entry().id)
+				break
+		elif n-int(starts[g.cuts[at].id])>hz*128:
 			if g.mode in ["fight","walk"]:
 				var s=g.fight.sim
 				print("STUCK ",s.player.pos," target ",s.target," ",s.aim_zone," blocked ",s.aim_blocked," hand ",s.player.hand," seed ",g.run.seed_no)
@@ -203,18 +231,19 @@ func mainline(branch:int,hz:int)->void:
 		if g.run.at!=at:continue
 		g.advance(dt)
 		if failures>10:break
-	check(g.mode=="complete" and g.run.jobs==5,"reached completion")
-	check(seen.size()==83 and fights==12 and g.cuts.size()==87,"all persistent beats and conventional encounters")
+	check(g.mode=="complete" and g.run.jobs==6,"reached completion")
+	check(page==(6 if branch==0 else 5),"all unlocked recordings")
+	check(seen.size()==89 and fights==12 and g.cuts.size()==93,"all persistent beats and conventional encounters")
 	check(cleared==Operation.SITES and distant>0,"all operation exits and long shots")
 	check(links==Driver.LINKS,"thirteen traversed links")
 	check(driver.resumed and driver.memory==Driver.INSERTS and not seen.has("watch"),"all three inserts without an extra room")
 	check(tape==(branch==0),"physical tape choice")
 	check(inspection!=null and inspection.escape_time>0. and g.run.silent,"quiet infiltration")
 	check(g.run.choice==branch and not g.run.has("perks"),"branch saved")
-	check(groups==["roofs","skiff","gondola","bells","mirrors"],"five distinct games")
-	check(g.run.records.keys().size()==5,"all unassisted job records registered")
+	check(groups==["roofs","skiff","gondola","bells","mirrors","overwatch"],"six distinct games")
+	check(g.run.records.keys().size()==6,"all unassisted job records registered")
 	for task in groups:check(actions.get(task,0)>0,"pressed keys "+task)
-	check(g.run.clues==127 and g.shelf.watched and g.run.kills==101+Operation.DEFENDERS and not g.has_run(),"all clues, credits")
+	check(g.run.clues==127 and g.shelf.watched and g.run.kills>=214 and g.run.kills<=101+Operation.DEFENDERS and g.run.rescue.get("doubles")==2 and not g.has_run(),"all clues, credits")
 	check(g.shelf.trial.is_empty() and g.shelf.rooftop_plus==0.,"campaign did not submit a time trial")
 	print("Scripted keyboard input ",branch," ",hz," Hz, ",n," frames, jumps ",jumped," race time ",snappedf(lap,.01)," jobs ",groups," commands ",actions)
 	actions.clear()

@@ -7,6 +7,7 @@ const MATERIALS:={"skip":"glance","water":"splash","wet":"splash","concrete":"cl
 	"metal":"rail","glass":"breakglass","soft":"softplate"}
 var _send:Callable
 var _listener:Dictionary
+var _emitter:WeakRef
 var _view:Camera3D
 var _inside:=false
 var _own:=false
@@ -24,12 +25,14 @@ var _time:=.0
 
 func bind(sim:Sim,sparks,view:Camera3D,audio:Callable)->void:
 	_listener=sim.player
+	_emitter=weakref(sim)
 	_send=audio
 	_view=view
 	_inside=sparks._world.interior
 	sim.fx.connect(_fx)
 	sim.shot.connect(_report)
 	sim.cue.connect(_cue)
+	sim.bolt_resume.connect(_resume_bolt)
 	sparks.casing.connect(casing)
 	sparks.surface_struck.connect(surface)
 
@@ -38,6 +41,12 @@ func _sound(key:String,gain:float=1.,speed:float=1.)->void:
 
 func _later(delay:float,key:String,gain:float,speed:float)->void:
 	if _mail.size()<24:_mail.append([_time+delay,key,gain,speed])
+
+# A re-selected rifle resumes at its stored action phase. Sounds
+# before the interruption must not play a second time.
+func _resume_bolt(phase:float)->void:
+	_stroke=_listener.hand if phase<(.635 if _listener.hand=="sniper" else .24) else ""
+	_next=int(phase>=.209)
 
 func _cue(key:String,gain:float,speed:float)->void:
 	if key=="reload" or key in Sim.MAG_SIZE:return
@@ -59,7 +68,23 @@ func _fx(key:String,a:Vector3,b:Vector3,tint:Color)->void:
 	var bearing:="c" if absf(offset)<.24 else ("l" if offset<.0 else "r")
 	var dist:=ear.distance_to(a)
 	var gain:=clampf(1.18-dist*.026,.48,1.02)
-	_sound("inbound_"+bearing,gain,.963 if _inside else 1.034)
+	var speed:=.963 if _inside else 1.034
+	var owner=_emitter.get_ref() if _emitter else null
+	if owner and not owner.round_source.is_empty():
+		var f:Dictionary=owner.round_source
+		match f.kind:
+			"marksman":
+				speed*=.78
+				gain*=1.23
+			"shotgun":
+				speed*=.88
+				gain*=1.18
+			"smg":
+				speed*=1.12
+				gain*=.91
+			"gunner":speed*=.89
+		speed*=1.+.012*(int(f.get("volley",1))%3-1)
+	_sound("inbound_"+bearing,gain,speed)
 	# The audible whip follows the actual path, including near misses and
 	# interception by cover. A direct hit already has its own hurt sound.
 	var flyby:=Geometry3D.get_closest_point_to_segment(ear,a,b)-ear

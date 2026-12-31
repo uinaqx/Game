@@ -168,7 +168,7 @@ func tick(g,dt:float)->void:
 		var p:Vector3=unit.pos
 		var tilt:=.0
 		if unit.kind==1:
-			tilt=.054*sin(_time*2.31+unit.id)
+			tilt=DeckFX.roll(g.clock,unit.id)
 			var dist:=p.distance_squared_to(_cam.position)
 			if unit.hp>.0 and dist<nearest:
 				nearest=dist

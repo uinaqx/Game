@@ -1,4 +1,4 @@
-## Run the unmodified six-stage sequence, with a combat pilot for P1 and
+## Run the unmodified nine-stage sequence, with a combat pilot for P1 and
 ## pad events for P2. Neither player teleports or gets extra health.
 ## Run with -- 24, -- 30 or -- 60 to vary the input sampling cadence.
 extends SceneTree
@@ -75,7 +75,7 @@ func _go():
 	g.action("operations");g.action("chain")
 	tap(JOY_BUTTON_BACK)
 	var err:=""
-	for n in range(14,20):
+	for n in Pilot.SITES:
 		if g.mode!="fight" or g.fight.sim.index!=n or not g.duo.active:
 			err="duo not preserved at entry "+str(n);break
 		var s=g.fight.sim
@@ -93,7 +93,7 @@ func _go():
 				err=hero.problem;break
 			if s.complete and s._reach() and s.player.hand=="rifle" and g._interact_cd<=.0:
 				print("paired ",n," clears ",s.kills," / ",s.total," tasks ",s.task," P2 walked ",snappedf(p2path,.01)," shots ",s.stats.partner_shots," switches ",s.stats.partner_switches," time ",snappedf(s._stage_time,.01),"s")
-				if s.kills!=s.total or s.task!=2 or p2path<90. or s.stats.partner_shots<=0 or s.stats.partner_switches!=3:
+				if (not s.battle and s.kills!=s.total) or (s.battle and not s.battle.objective_met(s)) or s.task!=2 or p2path<90. or s.stats.partner_shots<=0 or s.stats.partner_switches!=3:
 					err="incomplete exercise";break
 				seen+=s.kills
 				keys.tap(KEY_F)
@@ -109,7 +109,7 @@ func _go():
 			print("AT ",n,"  ",s.task,"  ",s.kills," p1 ",s.player.pos,"  p2 ",s.ally.pos," hp ",s.player.hp," / ",s.ally.hp,"  down ",s.ally.down," waiting ",s.partner.waiting," confirmed ",s.confirmed," ready ",s.ready," goal ",s.point())
 			break
 		if g.shelf.slot!=saved:err="main checkpoint changed";break
-	if err.is_empty() and (g.mode!="result" or not g.summary.convoy or g.summary.score!=109 or seen!=109 or entered!=6 or presses<12):
+	if err.is_empty() and (g.mode!="result" or not g.summary.convoy or g.summary.score!=seen or seen<113 or seen>177 or entered!=9 or presses<17):
 		err="result missing"
 	if err.is_empty():
 		g.action("retry")

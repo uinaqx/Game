@@ -96,7 +96,7 @@ static func plan()->Dictionary:
 					[Vector3(-3.,0.,-71.55),Vector3(-9.,0.,-71.55)]],
 		"handles":[[Vector3(5.661,1.365,-34.483),Vector3(8.911,1.365,-34.483)],
 					[Vector3(-2.747,1.424,-72.783),Vector3(-8.747,1.424,-72.783)]],
-		"ground":"4d545b","sky":"273957","horizon":"ffb893","sun":"ffe0ad",
+		"ground":"4d545b","sky":"223144","horizon":"98766c","sun":"f3d5b9",
 		"sun_dir":Vector3(.43,.245,-.87),"fog":.0057,"wet":true,"weather":"clear"
 	}
 

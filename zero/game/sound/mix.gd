@@ -2,6 +2,8 @@ extends Node
 ## One exclusive voice channel, bounded and prioritized Foley pool and
 ## short crossfades. Beds are decoded lazily after the first gesture.
 const CUES := {
+	"knuckle":[.72,166,.0,5],"tankshot":[.68,262,.0,5],
+	"siren07":[.7,800,.0,5],"overflight":[.7,4900,.0,4],
 	"rotorpass": [.663,3400,.0,5],
 	"smokecan": [.613,103,.015,3], "pintab": [.487,96,.017,3],
 	"sniper": [.795,144,.013,5], "shotgun": [.652,125,.024,5],
@@ -150,6 +152,12 @@ const SKIRMISH:=[ "breach","cargo","cranes","turbines","sightline","duel",
 const ROOM:=[ "rain","shed","quay","shaft","gallery","chief",
 	"underdock","echo","shaft","locks","heartbeat","vault" ]
 const SCENES:={
+ "overwatch":{"score_seaglass":.364,"vent":.095,"deep":.105},
+ "sweep":{"score_sweep":.363,"night":.132},
+ "advance":{"score_advance":.371,"tracks19":.104,"night":.083},
+ "last_boat":{"score_last_boat":.388,"tracks19":.081,"night":.121},
+ "wake_water":{"score_wake_water":.33,"vent":.149},
+ "cage":{"vent":.174,"night":.106},
  "apron":{"score_overture":.38,"night":.144},
  "causeway":{"score_suspension":.374,"night":.131},
  "arcade":{"score_awning":.379,"night":.127},
@@ -194,7 +202,7 @@ static func film_scene(shot:Dictionary)->String:
 	return shot.music
 static func job_scene(id:String,stage:int)->String:
 	if id=="skiff":return ["departure","channel","channel","gunboat","bore"][clampi(stage,0,4)]
-	return {"roofs":"roof","gondola":"rider","bells":"sequence","mirrors":"optical","pigeon":"calm"}.get(id,"calm")
+	return {"overwatch":"overwatch","roofs":"roof","gondola":"rider","bells":"sequence","mirrors":"optical","pigeon":"calm"}.get(id,"calm")
 func yard_scene(sim,sector:int=13)->void:
 	if sector>=6 and sector<=11:
 		var quiet:String=ROOM[sector]
@@ -347,7 +355,7 @@ func _update_levels() -> void:
 
 
 func _mix_bed(line: Channel) -> void:
-	var gain := _effects if line.kind in ["night","vent"] else _music * _duck
+	var gain := _effects if line.kind in ["night","vent","tracks19"] else _music * _duck
 	line.volume_linear = 0.0 if (_quiet or stopped) else line.level * gain
 
 
@@ -494,7 +502,7 @@ func _process(delta: float) -> void:
 		var line: Channel = _beds[key]
 		var old := line.level
 		var rate:=.57 if line.target<.0 else .43
-		if line.kind in ["night","vent"]:rate=.33
+		if line.kind in ["night","vent","tracks19"]:rate=.33
 		elif _mode in SKIRMISH or _mode in ["alarmyard","gunboat"]:rate=.92
 		elif _mode in ["memory","vault","records","loss","fan"]:rate=.31
 		line.level = move_toward(old, maxf(0.0, line.target), dt * rate)

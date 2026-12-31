@@ -9,31 +9,32 @@ const Opposing=preload("res://front/opposition.gd")
 const Targets=preload("res://combat/sim_targets.gd")
 const RESCUE_SPAN:=12.
 const PING_SPAN:=5.
-const SAFE_GAP:=12.
 const ACTIVITIES:=[
- ["给除冰道送电","查看行车记录仪","前往潮汐大桥"],
+ ["给除冰道送电","查看行车记录仪","去引航楼"],
  ["松开救援绞盘","恢复车道信号","进入旧城"],
  ["拨通药房的电话","合力拉开卷帘门","沿船台去码头"],
  ["分离车厢","调出值班名单","进入北楼连廊"],
- ["关闭喷淋","给疏散车送电","上山去雷达站"],
- ["切断主天线","接通升降机","乘升降机下井"]]
-const PREP:=[
- ["我接右边的电，你来送闸。","副驾门卡死了。我从那边拽。"],
- ["当心钢缆！我给你松一点。","你拨到手动，我按复位。"],
- ["先别拨。我给座机接根线。","我抬另一头。小心手！"],
- ["先别拔销，我去放气。","我这儿要刷卡，等一下。"],
- ["这边阀门紧，等我一下。","我插好了你再送电。"],
- ["两路电得一起断。","我去闭合安全回路。"]]
+ ["关闭喷淋","给疏散车送电","跟车队去岬湾公路"],
+ ["切断主天线","接通升降机","乘升降机下井"],
+ ["掩护七号车","升起道闸","下到桥头"],
+ ["拖开事故车","放下桥板","接过侦察机终端"],
+ ["放下阻拦网","解开船缆","进入山坡货梯"]]
+# One role per physical post, in sector order. Checkpoint bits are
+# indexed by these stable slots, never by the order they begin firing.
 const KINDS:=[
- ["sentry","sentry","blade","grenadier","shield","gunner","sentry","blade","sentry","grenadier","gunner","shield"],
- ["sentry","gunner","sentry","shield","grenadier","blade","sentry","gunner","blade","shield","grenadier","sentry"],
- ["blade","sentry","grenadier","blade","shield","sentry","sentry","gunner","blade","shield","blade","sentry"],
- ["sentry","blade","shield","sentry","gunner","grenadier","sentry","blade","shield","sentry","grenadier","blade"],
- ["grenadier","sentry","shield","sentry","blade","sentry","gunner","blade","sentry","shield","grenadier","sentry"],
- ["sentry","gunner","grenadier","sentry","shield","blade","grenadier","sentry","gunner","shield","sentry","blade"]]
-signal radio(speaker:String,words:String)
+ ["sentry","sentry","smg","grenadier","shield","gunner","sentry","blade","marksman","grenadier","gunner","shield","sentry","sentry","marksman","grenadier","shield","gunner","sentry"],
+ ["sentry","gunner","sentry","shield","grenadier","blade","sentry","gunner","blade","marksman","grenadier","sentry","sentry","gunner","marksman"],
+ ["blade","sentry","grenadier","smg","shield","sentry","sentry","gunner","shotgun","shield","blade","sentry","smg","sentry","marksman","blade","shield","sentry","sentry"],
+ ["sentry","blade","shield","sentry","gunner","grenadier","sentry","blade","marksman","sentry","grenadier","shotgun","marksman","blade","shield","sentry","gunner","grenadier"],
+ ["grenadier","sentry","shield","sentry","blade","sentry","gunner","smg","sentry","shield","grenadier","marksman","grenadier","sentry","shield","marksman","blade","sentry","gunner"],
+ ["sentry","gunner","grenadier","sentry","shield","blade","grenadier","sentry","gunner","marksman","marksman","sentry","sentry","gunner","grenadier","sentry","shield","blade","warden"],
+ ["marksman","marksman","sentry","smg","smg","sentry","marksman","marksman","sentry","shotgun","grenadier","smg","shield","sentry"],
+ ["sentry","sentry","smg","sentry","grenadier","sentry","shield","smg","shotgun","gunner","sentry","smg","marksman","sentry","grenadier","sentry","shield","smg","marksman","gunner","grenadier","sentry","smg","grenadier","sentry","sentry"],
+ ["smg","sentry","grenadier","sentry","sentry","shield","sentry","smg","sentry","gunner","marksman","sentry","sentry","grenadier","shotgun","sentry","shield","marksman","smg","gunner","sentry","shotgun","marksman","sentry","smg","sentry","grenadier","sentry"]]
+signal radio(speaker:String,line_id:String)
 signal event(key:String)
 var sortie
+var battle
 var smoke:=preload("res://front/smokes.gd").new()
 var ally:Dictionary={}
 var partner:=Partner.new()
@@ -67,6 +68,123 @@ var _late:=.0
 var _extreme:=.0
 var _checkpoint:Dictionary={}
 
+# The shutter is the sole passage between two disconnected graphs.
+# Both graphs are ready on arrival. Only the simulation clock can release
+# the physical interlock, including when reduced motion or split view is on.
+const Routes18=preload("res://front/routes.gd")
+const LIFT_TIME:=1.58
+var heard_pharmacy:=false
+var crossed:=0
+var raising:=false
+var lift:=.0
+var chain_pull:=.0
+var _open_plan:Dictionary={}
+var _open_space:Space
+var _early_gate:=false
+var _wait_prompt:=false
+var _wait_for_mate:=.0
+
+func _prepare_market(survey:Dictionary)->Dictionary:
+	heard_pharmacy=task>=1
+	crossed=(int(_checkpoint.get("crossed",0)) & 3) if task==2 else 0
+	raising=false
+	lift=1. if task==2 else .0
+	_early_gate=false
+	_wait_prompt=false
+	_wait_for_mate=.0
+	# Hands and pull bars move together. Keep their offsets local to this
+	# attempt so a quality rebuild or a second game never inherits tension.
+	survey=survey.duplicate()
+	survey.handles=survey.handles.duplicate(true)
+	chain_pull=.0
+	_open_plan=Routes18.opened_market(survey)
+	_open_space=Space.new(_open_plan) if task<2 else null
+	return survey if task<2 else _open_plan
+
+func _sealed(f:Dictionary)->bool:
+	return index==16 and task<2 and f.get("sector_id",-1)==3
+
+func _live(i:int)->bool:
+	return super._live(i) and not _sealed(foes[i])
+
+func _lock()->void:
+	super._lock()
+	if target>=0 and _sealed(foes[target]):target=-1
+
+func _at_chain(at:Vector3)->bool:
+	for position:Vector3 in layout.stations[1]:
+		if at.distance_squared_to(position)<4. and space.can_run(at,position):return true
+	return false
+
+func phone_active()->bool:
+	return index==16 and task==1 and not heard_pharmacy
+
+func _can_skip_call()->bool:
+	if not phone_active():return false
+	var phone:Vector3=layout.stations[0][0]
+	return (player.pos.distance_squared_to(phone)<3.39 and space.can_run(player.pos,phone)) or _at_chain(player.pos)
+
+func confirm_pharmacy()->void:
+	if not phone_active():return
+	heard_pharmacy=true
+	cue.emit("release_lock",.81,.95)
+	event.emit("first")
+
+func _skip_phone()->void:
+	event.emit("pharmacy_skip")
+	# A headless simulation can run without a radio director.
+	confirm_pharmacy()
+
+func _can_depart()->bool:
+	if not complete:return false
+	if index!=16:return true
+	return (crossed&1)!=0 and (not partner.local or (crossed==3 and partner.is_up(self)))
+
+func _market_step()->void:
+	if task==0:
+		if not _early_gate and (_at_chain(player.pos) or (partner.local and _at_chain(ally.pos))):
+			_early_gate=true
+			cue.emit("latch",.69,.81)
+			event.emit("A012")
+		return
+	if phone_active():
+		# The radio normally closes this state after the pharmacist's key
+		# phrase. Leave a fail-safe for interrupted or missing playback.
+		if _since_mark>=30.:_skip_phone()
+		return
+	if task==2:
+		var before:=crossed
+		if player.pos.z< -80.28:crossed|=1
+		if ally.pos.z< -80.28:crossed|=2
+		if before!=crossed and rescue_time<=.0:event.emit("market_crossed")
+		return
+	if not raising:
+		_wait_for_mate=_wait_for_mate+DT if confirmed and not ready else .0
+		if not _wait_prompt and _wait_for_mate>=4.:
+			_wait_prompt=true
+			event.emit("A013")
+		return
+	# The counterweight finishes the rise even if both operators move away.
+	var prev:=lift
+	lift=minf(1.,lift+DT/LIFT_TIME)
+	if prev<.78 and lift>=.78:cue.emit("brake",.55,1.13)
+	if lift<1.:return
+	if wall.active() and wall.block==layout.blocks.size()-1:wall.release(self)
+	layout=_open_plan
+	space=_open_space
+	_open_space=null
+	raising=false
+	ally.nav_left=.0
+	player.nav_left=.0
+	for f in foes:f.nav_left=.0
+	# All four are standing at their authored posts before the gate moves.
+	for i in range(_pool.size()-1,-1,-1):
+		if _pool[i].sector==3:_wake(i)
+	cue.emit("latchback",.92,.92)
+	event.emit("A014")
+	_finish_station()
+
+
 func blast_reaches(shell:Dictionary)->bool:
 	if not partner.local or not partner.is_up(self):return false
 	var center:Vector3=shell.target
@@ -80,6 +198,7 @@ func splash(shell:Dictionary)->void:
 
 func setup(step:int,level:int,options:Dictionary,survey:Dictionary,seed_no:int=23)->void:
 	_level=step
+	battle=null
 	roster.clear()
 	_pool.clear()
 	called=false;ready=false;confirmed=false;complete=false
@@ -89,6 +208,7 @@ func setup(step:int,level:int,options:Dictionary,survey:Dictionary,seed_no:int=2
 	_clear_ping()
 	_checkpoint=options.get("patrol",{})
 	task=clampi(int(_checkpoint.get("task",0)),0,2)
+	if step==16:survey=_prepare_market(survey)
 	# The common controller initializes the rig, kit and movement first.
 	super.setup(1,level,{},survey,seed_no+step*113)
 	index=step
@@ -100,13 +220,16 @@ func setup(step:int,level:int,options:Dictionary,survey:Dictionary,seed_no:int=2
 	assist_range=118. if difficulty==0 else 7.6
 	_stage_time=float(_checkpoint.get("seconds",.0))
 	equip(str(options.get("weapon","rifle")))
+	if index>=20:
+		battle=load("res://front/coast.gd").new()
+		battle.setup(self,_checkpoint,options.get("rescue",{}))
 	_sights()
 
 func _spawn()->void:
 	index=_level
 	var spec:Array=KINDS[index-14]
 	var groups:Array=layout.groups
-	_max_active=5+difficulty
+	_max_active=(8 if index>=21 else 5)+difficulty
 	for sector in groups.size():
 		var points:Array=groups[sector]
 		for mark in points:
@@ -118,31 +241,48 @@ func _spawn()->void:
 	total=roster.size()
 	lost_mask=int(_checkpoint.get("mask",0))&((1<<total)-1)
 	prior_kills=0
-	if task>0:
-		var pos:Vector3=layout.stations[task-1][0]
+	if task>0 or (index==20 and _checkpoint.get("pair",0)==1):
+		var pos:Vector3=layout.stations[maxi(0,task-1)][0]
 		var restore:Vector3=Vector3(float(_checkpoint.get("x",pos.x)),.0,float(_checkpoint.get("z",pos.z)))
+		if index==20 and task==1:
+			# Checkpoints on the lookout use a safe occupied firing slit.
+			pos=layout.relay[0] if _checkpoint.get("pair",0)>=2 else layout.stations[0][0]
+			if restore.z< -30. and _checkpoint.get("pair",0)>=2 and restore.x>.0:pos=layout.relay[1]
+		if index==16 and task==1:
+			# A pre-fix save may have travelled through the grille. Only
+			# the front side of the left chain is a valid late checkpoint.
+			var chain:Vector3=layout.stations[1][0]
+			if restore.z<-79. or restore.distance_to(chain)<2.3:
+				pos=chain
+				if restore.z<-79.:restore=chain
 		player.pos=restore if space.clear(restore) and restore.distance_to(pos)<2.3 else pos
 		player.invulnerable=1.8
 		for i in total:
 			if lost_mask&(1<<i):prior_kills+=1
 	else:lost_mask=0
 	kills=prior_kills
+	# Draw every post from the first visible frame. The director releases
+	# movement and fire, not new bodies at an arbitrary distance.
+	var ready_now:=3
 	for row in roster:
 		if lost_mask&(1<<int(row.slot)):continue
-		if row.kind=="marksman":
-			_place(row)
-		else:_pool.append(row)
+		_place(row)
+		var f:Dictionary=foes.back()
+		row.actor=foes.size()-1
+		var sealed:bool=index==16 and task<2 and row.sector==3
+		var sniper:bool=row.kind=="marksman"
+		f.standby=sealed or (not sniper and (ready_now<=0 or row.sector>task+1))
+		if f.standby:
+			_pool.append(row)
+			f.action="aim" if f.fixed else "guard"
+			f.phase=.72
+			if f.boss:boss=-1
+		elif not sniper:ready_now-=1
 	pending=_pool.size()
 	if kills==total:
 		clear_floor=true;_ending=true;won=true
 		complete=task>=2
-	else:
-		for i in 3:
-			if _pool.is_empty():break
-			if _pool[0].sector>task+1:break
-			_place(_pool.pop_front())
-		pending=_pool.size()
-		_until=1.25
+	_until=1.25
 	_extreme=player.pos.z
 
 func _place(row:Dictionary,at:Vector3=Vector3.INF)->void:
@@ -156,9 +296,12 @@ func _place(row:Dictionary,at:Vector3=Vector3.INF)->void:
 
 func _enemy_tick(dt:float)->void:
 	for foe in foes:
+		if _sealed(foe):continue
 		if not _ending and not foe.munitions.is_empty():Tactics.Special.flight(self,foe,dt)
 		if foe.hp<=0.:_fallen(foe,dt)
-		elif not _ending:defence.tick(self,foe,dt)
+		elif not _ending:
+			if battle and battle.take_guard(self,foe,dt):continue
+			defence.tick(self,foe,dt)
 
 func _team_gap(at:Vector3)->float:
 	var gap:=at.distance_to(player.pos)
@@ -167,83 +310,81 @@ func _team_gap(at:Vector3)->float:
 func _hidden(at:Vector3)->bool:
 	return not space.can_shoot(player.pos,at) and (not partner.local or not space.can_shoot(ally.pos,at))
 
-func _vacant(at:Vector3)->bool:
-	for f in foes:
-		if f.hp>.0 and at.distance_squared_to(f.pos)<3.24:return false
-	return true
-
-# Both players can outpace an unopened sector. Keep its ticket and the
-# authored position whenever possible. Otherwise choose a clear offset,
-# preferably behind cover. Never wait for a camper to vacate the last post.
-func _reserve_post(origin:Vector3)->Vector3:
-	if _team_gap(origin)>=SAFE_GAP and _vacant(origin):return origin
-	var best:=Vector3.INF
-	var weight:=-INF
-	for radius:float in [6.,12.5,16.,23.,34.]:
-		for i in 16:
-			var at:=origin+Vector3.FORWARD.rotated(Vector3.UP,i*TAU/16.)*radius
-			if not space.clear(at) or _team_gap(at)<SAFE_GAP or not _vacant(at):continue
-			var score:float=-radius+(_team_gap(at)*.19)+(10. if _hidden(at) else .0)
-			if score>weight:
-				best=at
-				weight=score
-		if best.is_finite() and radius>=16.:break
-	if best.is_finite():return best
-	for row in roster:
-		if _team_gap(row.at)>=SAFE_GAP and _vacant(row.at):return row.at
-	return Vector3.INF
+# A ticket is consumed once, either by leaving the post or by being
+# neutralised at it. No position change and no new rig in line of sight.
+func _wake(ticket:int)->void:
+	var row:Dictionary=_pool.pop_at(ticket)
+	var f:Dictionary=foes[row.actor]
+	f.standby=false
+	if f.boss and f.hp>.0:boss=row.actor
+	f.wait=clampf(f.wait,.26,.46+.09*(f.uid%4))
+	f.nav_left=.0
+	pending=_pool.size()
 
 func _feed(dt:float)->void:
-	if _pool.is_empty() or _ending:return
+	if battle and battle.hold_posts():return
+	if _pool.is_empty():return
+	for i in range(_pool.size()-1,-1,-1):
+		if foes[_pool[i].actor].hp<=.0:_wake(i)
+	if _ending or _pool.is_empty():return
 	_until=maxf(.0,_until-dt)
-	var alive:=total-kills-_pool.size()
+	var alive:=total-kills-pending
 	var free:=_max_active-alive
 	_extreme=minf(_extreme,player.pos.z)
 	if partner.local:_extreme=minf(_extreme,ally.pos.z)
-	var nearest:float=INF
+	var nearest:=INF
 	var near_body:=0
 	for f in foes:
-		if f.hp>.0 and f.kind!="marksman":
+		if f.hp>.0 and f.kind!="marksman" and not f.get("standby",false):
 			nearest=minf(nearest,_team_gap(f.pos))
 			near_body+=1
-	# Far teams already on their way should never arrive behind the player
-	# at extraction. Release on distance and pressure, not a wave counter.
 	var pick:=-1
 	var weight:=-INF
 	var depth:float=(_extreme-4.)/(layout.exit.z-4.)
 	for j in _pool.size():
 		var row:Dictionary=_pool[j]
-		var from:Vector3=row.at
-		var gap:=_team_gap(from)
-		var to_post:=_extreme-from.z
-		var close:=to_post<21. and gap<40.
-		var urgent:bool=depth>.70 or to_post<14. or task>=2 or (partner.local and gap<23.)
-		if not urgent and ((free<=0 and nearest<37.) or (_until>.0 and near_body>0)):continue
-		if not urgent and not close and near_body>0 and to_post>46.+difficulty*4. and row.sector>task:continue
-		if not urgent and near_body>0 and to_post>64. and row.sector>task:continue
-		if not urgent and near_body<1 and to_post>67. and row.sector>task+1:continue
-		if row.kind=="warden" and task<2 and depth<.53:continue
-		var value:float=-(float(row.sector)*25.+gap*.4)
-		if gap>14. and _hidden(from):value+=8.
-		if partner.local and gap<23.:value+=55.
-		if close:value+=20.
+		if index==16 and task<2 and row.sector==3:continue
+		if battle and battle.keep_back(self,row):continue
+		var f:Dictionary=foes[row.actor]
+		var gap:=_team_gap(f.pos)
+		var to_post:float=_extreme-f.pos.z
+		var under_fire:bool=f.hp<f.max_hp or f.armor<f.max_armor
+		var heard:bool=shot_age<.55 and gap<28. and not last_shot.get("suppressed",false)
+		var near:bool=gap<17. or to_post<11. and gap<28.
+		var finish:bool=task>=2 or depth>.70 or task==1 and called and _team_gap(point())<6.
+		# A defender at the next corner can react to a nearby shot. A
+		# distant fixed post does not empty its sector at the first report.
+		if not under_fire and not near and not finish:
+			if free<=0 and nearest<37.:continue
+			if _until>.0 and near_body>0 and not heard:continue
+			if near_body>0 and to_post>44.+difficulty*3. and row.sector>task:continue
+			if near_body>0 and to_post>63.:continue
+			if near_body<1 and to_post>67. and row.sector>task+1:continue
+			if row.kind=="warden" and depth<.53:continue
+		var value:float=-(float(row.sector)*22.+gap*.4)
+		if under_fire:value+=150.
+		if near:value+=72.
+		if heard:value+=15.
+		if row.kind=="warden" and finish:value+=43.
 		if value>weight:
 			weight=value
 			pick=j
 	if pick<0:return
-	var chosen:Dictionary=_pool[pick]
-	var at:Vector3=_reserve_post(chosen.at) if partner.local else chosen.at
-	if not at.is_finite():return
-	_pool.remove_at(pick)
-	_place(chosen,at)
-	pending=_pool.size()
+	_wake(pick)
 	_until=rng.randf_range(.72,1.71) if near_body>=1 else .2
 
 func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})->void:
+	if _sealed(f):return
 	var live:bool=f.hp>.0
 	super.harm(f,power,plate,how,contact)
 	if live and f.hp<=.0 and f.has("ticket"):
 		lost_mask|=1<<int(f.ticket)
+		if battle:battle.fallen(self,f,how,contact)
+		if f.get("standby",false):
+			# A shot can strike the last guard before its sector wakes.
+			# The free-floor path no longer runs _feed, so retire it now.
+			var ticket:=_pool.find(roster[f.ticket])
+			if ticket>=0:_wake(ticket)
 		if f.kind=="warden":event.emit("heavy_down")
 		if rescue_time>.0 and kills==total:
 			# Last guard down while the first operator is still a casualty.
@@ -251,6 +392,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 			_ending=false
 
 func point()->Vector3:
+	if battle and battle.lookout():return battle.window(self,0)
 	return layout.stations[task][0] if task<2 else layout.exit
 
 func _reach()->bool:
@@ -258,22 +400,45 @@ func _reach()->bool:
 	return player.pos.distance_squared_to(dest)<(3.39 if task<2 else 5.51) and space.can_run(player.pos,dest)
 
 func action_name()->String:
+	if battle and battle.lookout():return battle.label(self)
+	if index==16:
+		if phone_active():return "药房通话中"
+		if raising:return "卷帘门正在升起"
+		if complete and partner.local and crossed!=3:return "两人穿过卷帘门"
 	return ACTIVITIES[index-14][task]
 
 func prompt()->String:
 	if lost or player.hp<=.0 or rescue_time>.0:return ""
 	var aid:=partner.prompt(self)
 	if not aid.is_empty():return aid
+	if battle and battle.aid:
+		var answer:String=battle.aid.prompt(self)
+		if answer!="":return answer
+	if battle and (battle.lookout() or battle.blocked(self)):return ""
+	if phone_active():return "略过通话" if _can_skip_call() else ""
+	if raising:return ""
 	if not _reach():return ""
-	if task==2:return action_name() if complete else ""
+	if task==2:return action_name() if _can_depart() else ""
+	if index==16 and task==1 and confirmed:return "取消就位"
 	if confirmed:return ""
 	return action_name()
 
 func use()->bool:
 	if player.hp<=.0 or lost or rescue_time>.0:return false
-	if partner.assist(self):return false
-	if not _reach():return false
-	if task==2:return complete
+	if partner.assist(self):
+		if carrying():battle.aid.haul.release(self,true)
+		return false
+	if battle and battle.aid and battle.aid.use(self):return false
+	if battle and (battle.lookout() or battle.blocked(self)):return false
+	if _can_skip_call():
+		_skip_phone()
+		return false
+	if phone_active() or raising or not _reach():return false
+	if task==2:return _can_depart()
+	if index==16 and task==1 and confirmed:
+		confirmed=false
+		lever=.0
+		return false
 	if not confirmed:
 		confirmed=true
 		_mating=.0
@@ -343,23 +508,24 @@ func _update_ping()->void:
 	elif _ping_foe>=0 and smoke.blocks(player.pos,foes[_ping_foe].pos) and smoke.blocks(ally.pos,foes[_ping_foe].pos):_ping_foe=-1
 	elif _ping_foe>=0:ping=foes[_ping_foe].pos+CHEST
 
-func command()->void:
+func command(eye:Vector3=Vector3.INF,ray:Vector3=Vector3.FORWARD)->void:
 	if player.hp<=.0 or rescue_time>.0 or lost:return
+	if battle and battle.command(self,0,eye if eye.is_finite() else _eye,ray if eye.is_finite() else _ray):return
 	if partner.local:
 		_mark_view()
 		return
-	if task<2 and player.pos.distance_to(point())<4.6:
+	if task<2 and player.pos.distance_to(point())<4.6 and (not battle or not (battle.lookout() or battle.blocked(self))):
 		_call()
 		return
 	partner.command(self)
 
 func _call()->void:
-	if called:return
+	if called or raising or phone_active():return
 	called=true
 	partner.to_station(self,layout.stations[task][1])
 	if not _first_call:
 		_first_call=true
-		radio.emit("邵宁",PREP[index-14][task])
+		event.emit("prep%d"%(task+1))
 
 func _release()->void:
 	lever=.0;ready=false;called=false;confirmed=false
@@ -367,6 +533,7 @@ func _release()->void:
 
 func _try_rescue()->bool:
 	if not partner.local or rescue_used or not partner.is_up(self):return false
+	if carrying():battle.aid.haul.release(self,true)
 	rescue_used=true
 	rescue_time=RESCUE_SPAN
 	player.down=true
@@ -381,7 +548,7 @@ func _try_rescue()->bool:
 	reset_input()
 	_release()
 	_clear_ping()
-	radio.emit("周恪","阿宁，拉我一把！")
+	radio.emit("周恪","fXX_aid_01")
 	return true
 
 func restore_hero()->void:
@@ -397,10 +564,13 @@ func restore_hero()->void:
 	stats.hero_revives+=1
 	reset_input()
 	if kills==total:
-		_ending=true
-		_finish_wait=.18
+		# Breathing again does not silence a tank or finish a sailing.
+		# The coast director retains authority until the convoy clears.
+		_ending=battle==null or complete
+		clear_floor=_ending
+		_finish_wait=.18 if _ending else .0
 	cue.emit("cloth",.73,1.04)
-	radio.emit("邵宁","抓紧了，起来！")
+	radio.emit("邵宁","fXX_order_01")
 
 func _rescue_step()->void:
 	rescue_time=maxf(.0,rescue_time-DT)
@@ -414,13 +584,32 @@ func _rescue_step()->void:
 
 # Keep the usual enemy, projectile, animation and match clocks running
 # while the first operator waits for help. Freeze only his own controls.
+func carrying()->bool:
+	return battle!=null and battle.aid!=null and battle.aid.haul.active()
+
+func brace()->void:
+	if carrying():battle.aid.haul.release(self,true)
+	super.brace()
+
 func press(action:String)->void:
-	if rescue_time<=.0:super.press(action)
+	if rescue_time>.0:return
+	if carrying() and action not in ["target","recenter"]:
+		battle.aid.haul.release(self,true)
+	super.press(action)
 
 func _controls(dt:float)->void:
+	if carrying():
+		if aiming or _held.get("attack",false) or _held.get("guard",false) or _state!="" or player.hp<=.0:
+			battle.aid.haul.release(self,true)
+		else:
+			_buffer.clear()
+			return
 	if rescue_time<=.0:super._controls(dt)
 
 func _drive(dt:float)->void:
+	if carrying() and rescue_time<=.0:
+		battle.aid.haul.advance(self,dt)
+		return
 	if rescue_time<=.0:
 		# F is a commitment to the device, not a camera cut. Only align
 		# an idle body. Aim and movement remain on the player's own axes.
@@ -449,7 +638,7 @@ func _space_out(a:Dictionary,b:Dictionary)->void:
 	super._space_out(a,b)
 
 func toss_screen(seat:int,cam:Camera3D)->bool:
-	if seat==0 and confirmed or seat==1 and partner.waiting:return false
+	if seat==0 and (confirmed or carrying()) or seat==1 and partner.waiting:return false
 	if not smoke.throw_at(self,seat,cam.global_position,-cam.global_basis.z):return false
 	cue.emit("pintab",.88,1.04 if seat==0 else .95)
 	return true
@@ -462,6 +651,7 @@ func _step()->void:
 			can.played=true
 			var gain:=lerpf(.94,.56,smoothstep(4.,21.,_team_gap(can.pos)))
 			cue.emit("smokecan",gain,.99 if can.owner==0 else 1.033)
+	if carrying() and (player.hp<=.0 or rescue_time>.0 or lost):battle.aid.haul.release(self,true)
 	if rescue_time>.0:
 		reset_input()
 		damage_age=.0
@@ -471,17 +661,31 @@ func _step()->void:
 	_update_ping()
 	# Either partner may arrive first. Arming the local interaction point
 	# never takes over that controller or moves it across the field.
-	if partner.local and task<2 and rescue_time<=.0:partner.to_station(self,layout.stations[task][1])
+	var can_operate:bool=not battle or not (battle.lookout() or battle.blocked(self) or carrying())
+	if can_operate and partner.local and task<2 and rescue_time<=.0 and not raising and not phone_active():
+		partner.to_station(self,layout.stations[task][1])
 	partner.tick(self,DT)
+	if index==16:_market_step()
 	if partner.local and _live(ally.aim_id) and smoke.blocks(ally.pos,foes[ally.aim_id].pos):
 		ally.aim_zone="miss";ally.aim_id=-1;ally.aim_contact=Vector3.INF
 	if rescue_time>.0:
 		_rescue_step()
 		return
-	if task<2:_station_step()
+	if can_operate and task<2 and not raising and not phone_active():_station_step()
+	if index==16 and task==1:
+		chain_pull=sin(PI*lever)
+		var grips:Array=layout.handles[1]
+		for j in 2:grips[j].y=1.178-.108*chain_pull
+		if ally.handle.is_finite():ally.handle=grips[1]
 	_since_mark+=DT
-	if task>=2 and not complete and won:
+	if battle:
+		battle.tick(self,DT)
+		# A live impact in the same tick as the evacuation timer must
+		# still allow the defeat hold or local rescue to run to completion.
+		if player.hp<=.0 or lost or rescue_time>.0:return
+	if task>=2 and not complete and (battle.objective_met(self) if battle else won):
 		complete=true
+		if battle:battle.cover_exit(self)
 		partner.resume(self)
 		event.emit("clear")
 	if task>=2 and not complete and _since_mark>6.:_late+=DT
@@ -491,35 +695,56 @@ func _station_step()->void:
 	var latched:=partner.local and partner.waiting
 	if not called and (distance<4.42 or latched):_call()
 	if called and distance>8.6 and not latched:_release()
-	if confirmed and not _reach():confirmed=false
+	var chains:=index==16 and task==1
+	if confirmed and (not _reach() or (chains and (movement.z>.23 or _state=="dodge"))):
+		confirmed=false
 	ready=called and partner.on_station(self)
 	if not ready or not confirmed or not _reach():
 		_mating=.0
-		lever=maxf(.0,lever-DT*4.)
+		lever=.0 if chains else maxf(.0,lever-DT*4.)
 		return
 	# Reach first, then press. A live guard can nudge either operator,
 	# so keep the same tolerance as the cabinet instead of locking input.
 	var within:bool=not _step_in.is_finite() or player.pos.distance_to(_step_in)<.32
 	var engaged:=_state!="" or aiming or movement.length_squared()>.02
+	if chains and (not within or engaged or guarding or _held.get("attack",false)):
+		lever=.0
+		return
 	# A guard pushing against the cabinet can hold the last half-step.
 	# Keep a finite fallback if the other handle stays latched.
 	_mating+=DT
 	lever=minf(1. if within or engaged or _mating>.78 else .55,lever+DT/.54)
 	if lever<1.:return
+	if chains:
+		raising=true
+		_release()
+		cue.emit("gate_rise",.92,.82)
+		event.emit("market_latched")
+		return
+	_finish_station()
+
+func _finish_station()->void:
 	var step:=task
 	task+=1
 	smoke.refill(self)
 	_release()
 	_first_call=false
 	_since_mark=.0
-	cue.emit(["release_lock","scan_ok","door","brake","detent","gate_rise"][index-14] if step==0 else "scan_ok",.96,.94+step*.08)
+	if index==16:
+		if step==0:
+			cue.emit("door",.51,.96)
+			event.emit("pharmacy")
+		else:event.emit("second")
+		return
+	if battle:battle.step_done(self,step)
+	cue.emit(["release_lock","scan_ok","door","brake","detent","gate_rise","release_lock","winch","brake"][index-14] if step==0 else "scan_ok",.96,.94+step*.08)
 	event.emit("first" if step==0 else "second")
 
 func nearest_hostile()->Vector3:
 	var pos:=Vector3.INF
 	var best:=INF
 	for f in foes:
-		if f.hp<=0.:continue
+		if f.hp<=0. or _sealed(f):continue
 		var distance:float=f.pos.distance_squared_to(player.pos)
 		if distance<best:
 			best=distance
@@ -527,5 +752,21 @@ func nearest_hostile()->Vector3:
 	return pos
 
 func snapshot()->Dictionary:
+	if phone_active():return {}
 	var p:Vector3=player.pos
-	return {"task":task,"mask":lost_mask,"x":p.x,"z":p.z,"seconds":_stage_time}
+	var state:={"task":task,"mask":lost_mask,"x":p.x,"z":p.z,"seconds":_stage_time}
+	if battle:battle.save(self,state)
+	if index==16:
+		state.crossed=crossed
+		if task==2 and p.distance_to(layout.stations[1][0])>2.24:
+			state.x=layout.stations[1][0].x
+			state.z=layout.stations[1][0].z
+		if task==1 and p.distance_to(layout.stations[0][0])>2.24:
+			# Late phone subtitles should not persist a position that clips
+			# through the closed separator or drops the team deep in a fight.
+			state.x=layout.stations[0][0].x
+			state.z=layout.stations[0][0].z
+		if task==1 and raising:
+			state.x=layout.stations[1][0].x
+			state.z=layout.stations[1][0].z
+	return state

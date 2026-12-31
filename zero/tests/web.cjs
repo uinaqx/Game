@@ -50,19 +50,21 @@ const data=(where,routeChoice=0)=>{
   assert.ok(at>=0);
   const choice=at>idx('watch')?routeChoice:-1;
   const step=route.slice(0,at);
-  return {at,choice,seed_no:7351,version:5,reader:-1,bypassed:0,incidents:0,silent:false,weapon:"rifle",armed:at>idx("f00"),cleared:false,pier:at>=idx('skiff'),
+  return {at,choice,seed_no:7351,version:6,reader:-1,bypassed:0,incidents:0,silent:false,weapon:"rifle",armed:at>idx("f00"),cleared:false,pier:at>=idx('skiff'),
     stage:0,deck:0,falls:0,jobs:step.filter(t=>t.kind==='job').length,
     elapsed:120.3,lap:0,lost:0,hits:20,kills:4,perfects:3,best:9,heard:0,page:0,clues:0,records:{},aided:false};
 };
 const queries={
-  desktop:['',false],roof:['roofs',true],gates:['bells',true],mirror:['mirrors',false],
+  induction:['',false],desktop:['failure',false],roof:['roofs',true],gates:['bells',true],mirror:['mirrors',false],
   boat:['skiff',true],crane:['gondola',true],voice:['down',false],vault:['iris',true],
-  ending:['breathe',false],memory:['cache',false],single:['',false],reload:['f06',true],pigeon:['',true],cloud:['roofs',true]
+  ending:['breathe',false],memory:['cache',false],single:['failure',false],reload:['f06',true],pigeon:['',true],cloud:['roofs',true]
 };
 // Optional long tests. Keyboard events are sent to the shipping browser;
 // only the controller state is simulated. No game variables are changed.
 if(args.includes('stairs')||args.includes('--full'))queries.stairs=['service_stair',false];
 if(args.includes('ward')||args.includes('--full'))queries.ward=['infirmary',false];
+const coast={pilotage:'f20',foreshore:'f21',overwatch:'overwatch',whitecap:'f22'};
+for(const [name,site] of Object.entries(coast))if(args.includes(name)||args.includes('--full'))queries[name]=[site,false];
 if(args.includes('sight')||args.includes('--full'))queries.sight=['f14',false];
 if(args.includes('runway')||args.includes('--full'))queries.runway=['f14',false];
 if(args.includes('fieldtouch')||args.includes('--full'))queries.fieldtouch=['',true];
@@ -82,7 +84,7 @@ if(tracks)for(const [name,r] of Object.entries(routes.variants))queries[name]=[r
 const chosen=Object.keys(queries).filter(k=>args.includes(k));
 const states=chosen.length?chosen:tracks?Object.keys(routes.variants):Object.keys(queries);
 if(opt('--profile')){queries.timeTrial=['',true];states.push('timeTrial')}
-const dims={stairs:[568,320],ward:[568,320],sight:[576,324],runway:[672,378],crane:[300,538],desktop:[896,504],single:[792,445],gates:[360,670],cloud:[390,780],ending:[768,432],vault:[324,624]};
+const dims={pilotage:[688,387],foreshore:[576,324],whitecap:[576,324],overwatch:[672,378],stairs:[568,320],ward:[568,320],sight:[576,324],runway:[672,378],crane:[300,538],desktop:[896,504],single:[792,445],gates:[360,670],cloud:[390,780],ending:[768,432],vault:[324,624]};
 if(tracks)for(const [name,r] of Object.entries(routes.variants))dims[name]=r.touch?[336,684]:[480,270];
 async function exercise(browser,url,k){
   const [where,touch]=queries[k], [w,h]=dims[k]|| (touch?[336,684]:[752,423]);
@@ -90,10 +92,11 @@ async function exercise(browser,url,k){
   const c=await browser.newContext({viewport:{width:w,height:h},locale:'zh-CN',hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
   const errors=[],all=[];
   const initial=data(where);
+  if(k==='foreshore'||k==='overwatch'||k==='whitecap')Object.assign(initial,{rescue:{doubles:2,alarm:false,observer:k!=='foreshore'}});
   if(k==='sight')Object.assign(initial,{weapon:'sniper',patrol:{task:2,seconds:62.5,x:0,z:-84,mask:(1<<19)-1}});
   if(k==='blackout')Object.assign(initial,{hot_from:7,link:-1});
   if(k==='threshold')Object.assign(initial,{hot_from:6,link:6});
-  const seed={story:"0.2",revision:5,taught:{},run:initial,seen:initial.at??-1,options:{auto:true,difficulty:0,quality:0},watched:false,badges:0,best:{}};
+  const seed={story:"0.2",revision:6,taught:{},run:initial,seen:initial.at??-1,options:{auto:true,difficulty:0,quality:0},watched:false,badges:0,best:{}};
   if(k==='screening')Object.assign(seed,{watched:true,seen:route.length-1,options:{...seed.options,auto:false}});
   if(k==='timeTrial')Object.assign(seed, JSON.parse(readFileSync(opt('--profile'),'utf8')));
   await c.route('**/*',r=>{
@@ -159,7 +162,7 @@ async function exercise(browser,url,k){
       }
       return start.apply(this,args);
     };
-    if(['range','crane','runway','fieldtouch','sight','mirror','gates','stairs','ward'].includes(k)){
+    if(['pilotage','foreshore','whitecap','overwatch','range','crane','runway','fieldtouch','sight','mirror','gates','stairs','ward'].includes(k)){
       const start=performance.now();
       Object.defineProperty(performance,'now',{configurable:true,value:()=>start+window.frames*100});
     }
@@ -236,7 +239,41 @@ async function exercise(browser,url,k){
     await boot();
     console.log('Ready',k,JSON.stringify(await frame()),Math.round((Date.now()-start)*.001)+'s');
     if(['desktop','single','cloud','pigeon'].includes(k))await save('home');
-    if(['runway','fieldtouch','sight'].includes(k)){
+    if(k in coast){
+      const st=coast[k];
+      await press('Enter');await pos(st);await bands(10);
+      await save('arrival');
+      let r=await read();
+      assert.equal(r.at,idx(st));
+      assert.equal(r.version,6);
+      if(k==='pilotage'){
+        assert.equal(r.loadout.hand,'sniper');
+        assert.equal(r.loadout.slots.length,4);
+        assert.ok(r.case_kit.p1 && r.case_kit.p2);
+        await p.mouse.down({button:'right'});await bands(7);
+        await save('scope');
+        await p.mouse.down();await bands(2);await p.mouse.up();
+        await p.mouse.up({button:'right'});await bands(12);
+      }else if(k==='overwatch'){
+        await press('e');await bands(3);
+        await p.keyboard.down('Shift');await bands(8);
+        await save('optical');
+        await p.keyboard.up('Shift');
+        assert.equal(r.rescue.observer,true);
+      }else{
+        assert.equal(r.rescue.doubles,2);
+        await p.keyboard.down('w');await bands(9);await p.keyboard.up('w');
+        await press('h');await bands(13);
+        await save('ground');
+      }
+      const list=await p.evaluate(()=>window.clips);
+      const duration=({pilotage:43.574,foreshore:51.67,whitecap:42.73,overwatch:44.444})[k];
+      console.log('Coast audio',k,JSON.stringify(list.filter(r=>r[1]).slice(-5)));
+      assert.ok(list.some(row=>row[1] && Math.abs(row[0]-duration)<.03),'location score');
+      if(k==='pilotage')assert.ok(list.some(row=>Math.abs(row[0]-2.327)<.007),'sniper report');
+      await press('p');await bands(3);await save('pause');
+      assert.equal((await read()).at,idx(st));
+    }else if(['runway','fieldtouch','sight'].includes(k)){
       const samples=()=>p.evaluate(()=>window.clips.map(item=>[item[0],item[1]]));
       const heard=(list,dur,bed=false)=>list.some(item=>item[1]===bed&&Math.abs(item[0]-dur)<.006);
       const before=await read();
@@ -417,7 +454,17 @@ async function exercise(browser,url,k){
     }else{
       await press('Enter');
       await pos(where||'failure');
-      if(k==='ward'||k==='stairs'){
+      if(k==='induction'){
+        await bands(12);await save('intro');
+        assert.equal((await read()).tutorial.step,0);
+        await p.keyboard.down('Shift');await p.keyboard.down('w');
+        try {await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()).run.tutorial.step>=1,null,{timeout:100000});}
+        finally {await p.keyboard.up('w');await p.keyboard.up('Shift')}
+        await press('p');await save('after-sprint');
+        const lesson=await read();
+        assert.equal(lesson.tutorial.step,1);
+        assert.equal(lesson.armed,false);
+      }else if(k==='ward'||k==='stairs'){
         // The web build must prepare the passage incrementally and accept
         // real controls again after the curtain leaves. The pier is a
         // checkpoint within the same scene, before boarding the RHIB.

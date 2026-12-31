@@ -26,6 +26,11 @@ static func clear_area(bounds:Rect2,panels:Array[Rect2])->bool:
 		if bounds.intersects(r):return false
 	return true
 
+## Both cameras read the same filter. Test the attack, never the uniform:
+## a shield carrier can either fire a sidearm or commit to a charge.
+static func has_tell(f:Dictionary,partner:bool=false)->bool:
+	return f.get("warning","") in ["gold","red"] and f.get("pattern","") in ["charge","slash","smash","grenade"] and f.get("aim_ally",false)==partner and f.get("munitions",[]).is_empty()
+
 static func low_ammo(p:Dictionary)->bool:
 	return p.capacity>0 and p.ammo<=ceili(p.capacity*.2)
 
@@ -225,6 +230,9 @@ func _bore(ui:Hud,sim,v:Vector2,unit:float,panels:Array[Rect2])->void:
 	var blocked:bool=sim.aim_blocked and not confirmed
 	var reloading:bool=p.reload>0.
 	var empty:bool=p.ammo<=0
+	if blocked and p.get("braced",false) and not reloading and not empty:
+		_mark(ui,v-Vector2.RIGHT*7.*unit,v+Vector2.RIGHT*7.*unit,VERMILION,2.4*unit)
+		return
 	var flash:=0. if ui.g.shelf.prefs.reduced else 1.-smoothstep(.005,.145 if p.hand=="rifle" else .213,sim.shot_age)
 	var recoil:float=sim.last_shot.get("recoil",0.)
 	var gap_size:=gap(span,cam.fov,sim.spread,scope)+flash*recoil*(4.-scope*.8)

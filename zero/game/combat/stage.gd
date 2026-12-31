@@ -46,9 +46,11 @@ var shoulder:=1.
 var is_operation:=false
 var mist
 var escort
+var theatre_fx
 var _interact_pose
 var _split:=false
 var is_range:=false
+var is_tutorial:=false
 var is_yard:=false
 var infiltrating:=false
 var surveillance:Surveillance
@@ -66,6 +68,7 @@ var follow:=Vector3.ZERO
 var direction:=Vector3.FORWARD
 var focus:=Vector3.ZERO
 var _obstacles:Array[AABB]=[]
+var _gate_obstacle:=-1
 var _landing:=false
 var _cam_dist:=5.8
 var _sway:=0.
@@ -84,6 +87,7 @@ var _bank:=.0
 var _last_damage:=-1.
 var _move_speed:=0.
 var _pivot_height:=1.31
+var _pair_weight:=.0
 var _is_dragging:=false
 var _quiet_lock:=false
 var _last_armor:Dictionary={}
@@ -91,71 +95,145 @@ var _last_hand:Dictionary={}
 var _at_rest:Dictionary={}
 var _secs:=0.
 
+# A freshly opened room and the director's isolated preview use the same
+# construction order. No simulation clock, sound or HUD runs during staging.
+var _assembly:=0
+var _cast_cursor:=-1
+var _district_phase:=0
+
 func setup(cam:Camera3D,idx:int,difficulty:int,perks:Dictionary,seed_no:int,quality:int,steady:bool,audio:Callable)->void:
+	begin_setup(cam,idx,quality,steady,perks)
+	while not setup_step(idx,difficulty,perks,seed_no,audio):pass
+
+func begin_setup(cam:Camera3D,idx:int,quality:int,steady:bool,perks:Dictionary)->void:
 	camera=cam
 	tier=quality
 	reduced=steady
-	is_operation=idx>=14 and idx<=19
+	is_operation=idx>=14 and idx<=preload("res://front/routes.gd").LAST
 	is_range=idx==12
+	is_tutorial=is_range and perks.has("tutorial")
 	is_yard=idx==13
 	infiltrating=is_yard or (idx>=6 and idx<=11)
 	if is_operation:
 		data=geography.plan if geography.get("id",-1)==idx else preload("res://front/routes.gd").plan(idx)
 		scene=load("res://front/field_scene.gd").new()
 	else:
-		data=RangeSim.map() if is_range else Map.map(idx)
-		scene=RangeScene.new() if is_range else Scene.new()
+		data=load("res://combat/tutorial.gd").map() if is_tutorial else RangeSim.map() if is_range else Map.map(idx)
+		scene=load("res://combat/tutorial_scene.gd").new() if is_tutorial else RangeScene.new() if is_range else Scene.new()
 	add_child(scene)
 	scene.reduced=reduced
 	if not is_range:scene.geography=geography
-	scene.setup(idx,tier)
-	if scene.has_method("combat_key"):scene.combat_key()
+
+func setup_step(idx:int,difficulty:int,perks:Dictionary,seed_no:int,audio:Callable)->bool:
+	match _assembly:
+		0:
+			if is_range:
+				scene.setup(idx,tier)
+			else:
+				match _district_phase:
+					0:scene.prepare_lights(idx,tier)
+					1:scene.mount_deck()
+					2:scene.mount_air()
+					3:scene.finish_deck()
+				_district_phase+=1
+				if _district_phase<4:return false
+			if scene.has_method("combat_key"):scene.combat_key()
+			camera.environment=scene.environment()
+			if data.get("shutter",false):
+				_obstacles.append(data.fenders[0].grow(.19))
+			for b in data.blocks:
+				if b.get("movable",false):_gate_obstacle=_obstacles.size()
+				var r:Rect2=b.rect
+				_obstacles.append(AABB(Vector3(r.position.x,-.1,r.position.y),Vector3(r.size.x,b.h+.1,r.size.y)).grow(.19))
+		1:
+			sparks=Sparks.new()
+			add_child(sparks)
+			sparks.setup(tier,reduced)
+		2:
+			sparks.survey(data,scene)
+		3:
+			sim=load("res://front/operation.gd").new() if is_operation else load("res://combat/tutorial.gd").new() if is_tutorial else RangeSim.new() if is_range else Yard.new() if infiltrating else Sim.new()
+			sim.fx.connect(_fx)
+			sim.shot.connect(sparks.shot)
+			sim.shot.connect(_recoil)
+			sim.setup(idx,difficulty,perks,data,seed_no)
+		4:
+			if theatre_fx:
+				if theatre_fx.build(self):_assembly+=1
+				return false
+			if is_operation:
+				_interact_pose=load("res://front/joint_action.gd").new()
+				mist=load("res://front/smoke_view.gd").new()
+				add_child(mist)
+				mist.setup(self)
+				if sim.sortie:
+					escort=load("res://front/escort.gd").new()
+					add_child(escort)
+					escort.setup(self)
+			sparks.bind_survey(sim.space)
+			if is_operation and sim.battle:
+				theatre_fx=load("res://front/coast_view.gd").new()
+				add_child(theatre_fx)
+				return false
+			if infiltrating:
+				# The side jamb protrudes a little beyond the stage boundary.
+				for port in sim._ports:
+					var mid:=Vector3(signf(port.x)*(data.bounds.end.x+.492),1.65,port.z)
+					var span:=Vector3(1.4,3.35,3.08)
+					_obstacles.append(AABB(mid-span*.5,span).grow(.13))
+		5:
+			if not is_range and not is_operation:
+				if not entry:
+					entry=Access.new()
+					add_child(entry)
+				if not entry.setup_step(scene,sim):return false
+				people=People.new()
+				add_child(people)
+				people.setup(self)
+				sim.bystanders=people.civilians
+				sim.hit_bystander=people.hit
+		6:
+			if infiltrating:
+				surveillance=Surveillance.new()
+				add_child(surveillance)
+				surveillance.setup(self)
+		7:
+			if not preload("res://combat/drops.gd").prepare(self):return false
+			field_audio.bind(sim,sparks,camera,audio)
+			direction=Vector3.FORWARD
+			follow=sim.player.pos
+		8:
+			# Bind reserve uniforms too. Their first visible frame will be an
+			# actual step through a door, not the construction of a mesh.
+			if _cast_cursor<0:
+				_cast_cursor=0
+				_pose(sim.player,.0)
+				return false
+			if not is_range and _cast_cursor<sim.foes.size()+sim.staged.size():
+				var reserve:bool=_cast_cursor>=sim.foes.size()
+				var actor:Dictionary=sim.staged[_cast_cursor-sim.foes.size()] if reserve else sim.foes[_cast_cursor]
+				_pose(actor,.0)
+				battery_view.warm(self,actor)
+				if reserve:actors[actor.uid].visible=false
+				_cast_cursor+=1
+				return false
+		9:
+			_redraw(.0,true,true)
+			_assembly+=1
+			return true
+		_:return true
+	_assembly+=1
+	return false
+
+# The preview viewport has a private World3D and its own camera. Reflectors
+# and positional audio must follow the live one after the root changes.
+func take_camera(live:Camera3D,send:Callable)->void:
+	camera=live
+	field_audio._view=live
+	field_audio._send=send
 	camera.environment=scene.environment()
-	for b in data.blocks:
-		var r:Rect2=b.rect
-		_obstacles.append(AABB(Vector3(r.position.x,-.1,r.position.y),Vector3(r.size.x,b.h+.1,r.size.y)).grow(.19))
-	sparks=Sparks.new()
-	add_child(sparks)
-	sparks.setup(quality,reduced)
-	sparks.survey(data,scene)
-	sim=load("res://front/operation.gd").new() if is_operation else RangeSim.new() if is_range else Yard.new() if infiltrating else Sim.new()
-	sim.fx.connect(_fx)
-	sim.shot.connect(sparks.shot)
-	sim.shot.connect(_recoil)
-	sim.setup(idx,difficulty,perks,data,seed_no)
-	if is_operation:
-		_interact_pose=load("res://front/joint_action.gd").new()
-		mist=load("res://front/smoke_view.gd").new()
-		add_child(mist)
-		mist.setup(self)
-		if sim.sortie:
-			escort=load("res://front/escort.gd").new()
-			add_child(escort)
-			escort.setup(self)
-	sparks.bind_survey(sim.space)
-	if infiltrating:
-		# The side jamb protrudes a little beyond the stage boundary.
-		for port in sim._ports:
-			var mid:=Vector3(signf(port.x)*(data.bounds.end.x+.492),1.65,port.z)
-			var span:=Vector3(1.4,3.35,3.08)
-			_obstacles.append(AABB(mid-span*.5,span).grow(.13))
-	if not is_range and not is_operation:
-		entry=Access.new()
-		add_child(entry)
-		entry.setup(scene,sim)
-		people=People.new()
-		add_child(people)
-		people.setup(self)
-		sim.bystanders=people.civilians
-		sim.hit_bystander=people.hit
-	if infiltrating:
-		surveillance=Surveillance.new()
-		add_child(surveillance)
-		surveillance.setup(self)
-	field_audio.bind(sim,sparks,camera,audio)
-	direction=Vector3.FORWARD
-	follow=sim.player.pos
-	_redraw(0.,true)
+	_camera(.0,true)
+	scene.tick(.0)
 
 func _fx(k:String,a:Vector3,b:Vector3,tint:Color)->void:
 	if k=="blast":battery_view.blast(a,b,tint);return
@@ -164,7 +242,9 @@ func _fx(k:String,a:Vector3,b:Vector3,tint:Color)->void:
 		sparks.shot({"origin":a,"weapon":"lmg","airborne":true})
 		battery_view.blast(b,b+Vector3.UP*.88,tint)
 		return
-	sparks.fx(k,a,b,tint)
+	if k=="shot" and not sim.round_source.is_empty():
+		sparks.incoming(a,b,tint,sim.round_source)
+	else:sparks.fx(k,a,b,tint)
 	if k=="metal" and a.y<.24 and b.distance_to(sim.player.pos)>2.6:near_miss=.58
 	if reduced:return
 	match k:
@@ -248,18 +328,22 @@ func _pose(row:Dictionary,dt:float)->void:
 		unit.magazine(row.ammo==0,row.reload_saved)
 		unit.cover_depth=row.cover_weight
 		unit.corner_weight=row.lean
+		unit.brace_normal=sim.wall.normal.rotated(Y,-row.yaw) if row.braced else Vector3.ZERO
+		unit.brace_fold=not row.exposed
 		unit.shoulder(row.mount)
 		if infiltrating:unit.shell_cast=(1.-sim.casting/.46 if sim.casting>0. and sim._state=="" and sim.knock<0 else -1.)
 	else:unit.combat_pose=row
 	unit.locomotion(row.stride,row.walk)
 	if dt>0. and unit.has_method("blend_step"):unit.blend_step(dt)
 	if _interact_pose and uid==0:_interact_pose.pose(unit,sim,0,dt)
+	if is_tutorial and uid==0:scene.induction_pose(unit,sim)
 	unit.pose(row.action,row.phase,row.amount,row.pitch)
-	if uid==0 and infiltrating:
+	if uid==0 and (infiltrating or row.get("suppressed",false)):
 		if not jacket:
 			jacket=Jacket.new()
 			unit.add_child(jacket)
 		jacket.present(unit,sim.player.suppressed,tier)
+		if _split and jacket.visible and jacket._jacket:jacket._jacket.layers=4096
 	if still and unit.settled():_at_rest[uid]=row.action
 
 func _face(angle:float)->Vector3:
@@ -341,11 +425,12 @@ func _slide_eye(origin:Vector3,requested:Vector3,limit:float)->Vector3:
 
 func _limit_eye(origin:Vector3,request:Vector3,angle:float=yaw,zoom:float=scope)->Vector3:
 	var r:Rect2=data.bounds
-	var x_limit:=float(r.end.x)+(.92 if is_range else .15)
+	var x_limit:=float(r.end.x)+(-.36 if is_tutorial else .92 if is_range else .15)
 	request.x=clampf(request.x,-x_limit,x_limit)
 	var cap:=float(data.get("cam_y",7.04))
 	request.y=clampf(request.y,.51,cap)
-	request.z=clampf(request.z,r.position.y+(.19 if infiltrating else -.50) if not is_range else -26.57,14.43 if is_range else r.end.y-.22)
+	if is_tutorial:request.z=clampf(request.z,r.position.y+.2,r.end.y-.2)
+	else:request.z=clampf(request.z,r.position.y+(.19 if infiltrating else -.50) if not is_range else -26.57,14.43 if is_range else r.end.y-.22)
 	var ray:=request-origin
 	var d:=ray.length()
 	if d<.01:return origin
@@ -402,8 +487,9 @@ func _camera(dt:float,snap:bool)->void:
 	var mix0:=1. if snap else 1.-exp(-10.*dt)
 	var action:String=sim.player.action
 	var pair:bool=action in ["drag","restrain"]
+	_pair_weight=move_toward(_pair_weight,1. if action=="drag" and is_operation else .0,1. if snap else dt*3.4)
 	var engagement:bool=pair or action in ["dodge","slide","slash","heavy","parry","finisher","death"]
-	var ads:bool=gun and sim.player.hand!="knife" and sim.aiming and not engagement and not action in ["reload","guard"]
+	var ads:bool=gun and sim.player.hand!="knife" and sim.aiming and sim.wall.sights_open() and not engagement and not action in ["reload","guard"]
 	var hand:String=sim.player.hand
 	scope=float(ads) if snap else Optic.shoulder(scope,ads,hand,dt)
 	var was_scoped:=magnify>.0
@@ -454,6 +540,8 @@ func _camera(dt:float,snap:bool)->void:
 	var height:=lerpf(normal_height+.27*narrow,stock.y,scope)
 	height-=.32*sim.player.cover_weight*(1.-scope)
 	height+=across*(.17+.321*scope)+absf(_injury)*.021
+	back+=_pair_weight*(1.06+.34*narrow)
+	height+=_pair_weight*.18
 	var pivot:=p+Y*_pivot_height
 	var target:=pivot+face*_aim_range+Y*tan(pitch)*_aim_range
 	var high:=height-_pivot_height
@@ -484,6 +572,10 @@ func _camera(dt:float,snap:bool)->void:
 	if not reduced:
 		target+=(right*sin(_sway*71.)+Y*cos(_sway*89.))*swing_abs
 	target+=behind*(.36-.27*scope)*(1.-glass)
+	if _pair_weight>.0:
+		# Let both hands and the rescued operator remain in the lower
+		# third, then glide back to the original line on release.
+		target-=Y*(_pair_weight*(.179*_aim_range))
 	focus=target
 	var view:Vector3=eye.direction_to(target)
 	if view.length_squared()<.0001:view=face
@@ -492,29 +584,42 @@ func _camera(dt:float,snap:bool)->void:
 	if local_right.length_squared()<.01:local_right=right
 	optic=optic.rotated(local_right,_impact_axis.y)
 	var ordinary:=clampf(lerpf(52.5,stock.w,scope)
-			+narrow*23.3+compressed*6.5+_move_speed*(1.-scope)*2.2+pull*3.,36.,89.)
+			+narrow*23.3+compressed*6.5+_move_speed*(1.-scope)*(.0 if is_tutorial else 2.2)+pull*3.,36.,89.)
 	camera.fov=Optic.fov(ordinary,narrow,magnify)
 	camera.look_at_from_position(eye,eye+optic,Y)
 	if not reduced:
 		camera.rotate_object_local(Vector3.BACK,_bank+.007*_injury-.0085*_strafe*(1.-scope))
 	turn_free=move_toward(turn_free,0.,dt)
 
-func _redraw(dt:float,snap:bool=false)->void:
+func _redraw(dt:float,snap:bool=false,built:bool=false)->void:
 	field_audio.tick(dt,sim.aiming)
-	_pose(sim.player,dt)
+	if _gate_obstacle>=0:
+		if sim.raising or sim.task>=2:
+			sparks._scars.discard_panel(_obstacles[_gate_obstacle].grow(-.15))
+		if sim.task>=2:
+			# One transition, before either camera sweeps or any new effects.
+			_obstacles.remove_at(_gate_obstacle)
+			_gate_obstacle=-1
+			data=sim.layout
+			sparks.survey(data,scene)
+			sparks.bind_survey(sim.space)
+	if not built:_pose(sim.player,dt)
 	_camera(dt,snap)
 	if is_range:scene.present(sim)
 	else:
 		_lens=camera.global_transform
 		_side_tan=tan(deg_to_rad(camera.fov)*.5)*camera.get_viewport().get_visible_rect().size.aspect()
 		_side_pad=2.06*sqrt(1.+_side_tan*_side_tan)
-		for row in sim.foes:_pose(row,dt)
+		if not built:
+			for row in sim.foes:_pose(row,dt)
 		battery_view.present(self,dt)
 	if is_operation:
 		sim.partner.present(self,dt)
 		mist.present(self,dt)
 		if escort:escort.present(self,sim.sortie.clock,sim.sortie.target)
 		scene.react(sim.task,sim.complete)
+		if theatre_fx:theatre_fx.sync(self,dt)
+		if sim.index==16:scene._map.drive_gate(sim.heard_pharmacy,sim.lift,sim.chain_pull)
 	scene.tick(dt)
 	if entry:entry.update(sim,acquired)
 	if people:people.present(self,dt)
@@ -690,10 +795,9 @@ func drive(dt:float,move:Vector2,look:Vector2,held:Dictionary,pointer:Vector2)->
 		var horizontal:Vector3=-camera.global_basis.z
 		if horizontal.length_squared()-horizontal.y*horizontal.y>.06:
 			travel_yaw=_angle(horizontal)
-	var corner:float=sim.wall.side if sim.wall.active() else .0
-	var mount:float=corner if corner!=.0 else shoulder
-	_shoulder_weight=lerpf(_shoulder_weight,mount,1.-exp((-21. if corner!=.0 else -14.)*dt))
-	if absf(_shoulder_weight-mount)<.002:_shoulder_weight=mount
+	# A corner changes the foot and lean, never the selected camera shoulder.
+	_shoulder_weight=lerpf(_shoulder_weight,shoulder,1.-exp(-14.*dt))
+	if absf(_shoulder_weight-shoulder)<.002:_shoulder_weight=shoulder
 	sim.player.mount=_shoulder_weight
 	var world:=move.rotated(-travel_yaw)
 	var keys:=held.duplicate()

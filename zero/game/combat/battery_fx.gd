@@ -42,16 +42,13 @@ func charge(f:Dictionary,hand:Vector3)->void:
 	var i:int=f.get("volley",0)
 	if i>=order.size():return
 	var shell:Dictionary=order[i]
+	# Rockets stay unmarked until the projectile actually leaves the tube.
+	if shell.kind!="grenade":return
 	var warm:float=(1.-f.phase)*(f.release if i==0 else Flight.GAP)
 	_threat(shell.target,shell.radius,shell.left+warm)
 	if shell.kind=="grenade" and f.phase<=.136:return
 	var size:=clampf(.34+.016*_camera.distance_to(hand),.34,1.16)
 	var spot:=hand.move_toward(_camera,.081)
-	if shell.kind=="rocket":
-		_laser(hand,shell.target,.049,Color(ORANGE,.7))
-		size*=1.57
-		spot=hand.move_toward(_camera,.16)
-		_sprite(spot,size*1.35,size*.13,Batch.GLINT,Color(ORANGE,.56))
 	_sprite(spot,size,size,Batch.GLOW,Color(ORANGE,.97))
 	_sprite(spot,size*.21,size*.21,Batch.CORE,HEAT)
 

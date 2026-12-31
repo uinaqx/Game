@@ -2,13 +2,16 @@
 ## fixed-step clock, the survey and the actual path of a round already fired.
 extends RefCounted
 
-const RIFLES:=["sentry","marksman","grenadier"]
+const RIFLES:=["sentry","marksman","grenadier","smg","shotgun"]
 const UP:=Vector3.UP
 # Leave room for the crouching rifle, which extends a metre from the root.
 const LIP_GAP:=1.18
 
 static func prepare(sim,f:Dictionary)->void:
-	if f.has("pressure"):return
+	# A tank blast or a retreat order can pin a reserve before its first
+	# tick. Use a private timer as the guard. merge() preserves any
+	# suppression the actor has already received.
+	if f.has("respond_cd"):return
 	f.merge({
 		"pressure":0.,"respond_in":0.,"respond_cd":0.,"sidestep":0.,"flinch":0.,
 		"shot_seen":0 if sim.elapsed<.5 else sim.stats.shot,"last_hp":f.max_hp,"last_plate":f.max_armor,"sight":0.,
@@ -49,7 +52,7 @@ static func observe(sim,f:Dictionary,dt:float,visible:bool)->void:
 	f.seek_time=maxf(0.,f.seek_time-dt)
 	if visible:
 		f.sight+=dt
-		f.memory=sim.player.pos
+		f.memory=sim.ally.pos if f.get("aim_ally",false) else sim.player.pos
 		f.memory_time=.52
 	else:
 		f.sight=0.
@@ -121,7 +124,7 @@ static func _shelter(sim,f:Dictionary,limit:float)->Vector3:
 static func _use_cover(sim,f:Dictionary,dt:float,d:float,pressured:bool)->bool:
 	var enemy:Vector3=sim.player.pos
 	var sheltered:bool=d>2.75 and sim.space.shield_from(enemy,f.pos).is_finite()
-	var may_hide:bool=f.rise_cd<=0. and f.reserves<2 and f.flank<.85
+	var may_hide:bool=(f.kind!="shotgun" or pressured) and f.rise_cd<=0. and f.reserves<2 and f.flank<.85
 	var arrived:bool=f.seek_time>0. and f.pos.distance_squared_to(f.shelter)<.011
 	if not sheltered:f.duck=0.
 	if f.depth<=0. and sheltered and may_hide and (pressured or arrived):
@@ -279,7 +282,8 @@ static func move(sim,f:Dictionary,dt:float,d:float,dir:Vector3,mode:String,pursu
 		var ratio:=.39 if melee else (.42 if f.kind=="marksman" else .62)
 		if f.kind=="chief":ratio=.76
 		desired=side*speed*ratio
-		if d>9. and f.kind!="marksman":desired+=dir*.79
+		if f.kind=="shotgun" and d>4.3:desired+=dir*2.2
+		elif d>9. and f.kind!="marksman":desired+=dir*.79
 		if f.wary and f.wait>.46:desired*=.61
 	if sim.index<6 and melee and d>3.3 and not f.boss:
 		# The second attacker screens a side while the first occupies

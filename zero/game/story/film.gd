@@ -3,7 +3,7 @@ extends RefCounted
 ## visible instant at the door and the two identical wakes have fixed lengths.
 const Cabin=preload("res://shots/cabin.gd")
 const Cast=preload("res://cast/operator.gd")
-const ROLES={"hero":"he","civil":"he","bare":"he","home":"she","doctor":"she","commander":"lin","chief":"du"}
+const ROLES={"hero":"he","civil":"he","bare":"he","home":"she","doctor":"she","commander":"lin","chief":"du","shao":"shao"}
 var _speakers:Dictionary={}
 const LineMotion=preload("res://story/line_motion.gd")
 var _performance:=LineMotion.new()
@@ -40,12 +40,13 @@ func prepare(where:String)->void:
 	group=where
 	match group:
 		"title","home","repeat","wake":stage=Cabin.new()
+		"relay":stage=load("res://shots/relay.gd").new()
 		"inserts":stage=load("res://shots/insert.gd").new()
 		"vault":stage=load("res://shots/vault.gd").new()
 		_:
 			stage=load("res://shots/field.gd").new()
 			stage.geography=geography
-	if group in ["title","home","repeat","wake","vault"]:geography.clear()
+	if group in ["title","home","repeat","wake","vault","relay"]:geography.clear()
 	g.add_child(stage)
 	stage.setup(g.cam,int(g.shelf.prefs.quality),bool(g.shelf.prefs.reduced),group)
 	if group=="echo" and g.get("_insert") is Dictionary and not g._insert.is_empty():
@@ -101,7 +102,27 @@ func begin(data:Dictionary)->void:
 	next_sound=0
 	time=0.
 	_schedule()
+	if group=="relay":configure_lift()
+	if shot.id=="kit" or group in ["initial","echo","shard","heavy"]:
+		# These inserts need an over-the-shoulder grip. If the player had
+		# a sidearm out, draw the primary from the sling without changing
+		# the player's hand selection or ammunition in the checkpoint.
+		var slots:Array=g.run.get("loadout",{}).get("slots",[])
+		var held:String=g.run.get("weapon","rifle")
+		if slots.size()==4 and held not in [slots[2],slots[3]]:held=slots[2]
+		var model:=held if Cast.Motion.Sight.is_long(held) else "rifle"
+		if shot.id=="kit":stage.equip_for_shot(model,marks)
+		else:stage.issued=model
 	sample(0.,true)
+
+func configure_lift()->void:
+	var slots:Array=g.run.get("loadout",{}).get("slots",[])
+	var held:String=g.run.get("weapon","rifle")
+	if slots.size()==4 and held not in [slots[2],slots[3]]:held=slots[2]
+	stage.configure(shot.id,held if Cast.Motion.Sight.is_long(held) else "rifle",marks,length)
+	# Only the active edit moves with future recordings. Keep route data immutable.
+	shot=shot.duplicate(true)
+	for i in 3:shot.fx[-3+i][0]=snappedf(length-[1.4,1.06,.44][i],.001)
 
 func _schedule()->void:
 	marks.clear()
@@ -115,7 +136,7 @@ func _schedule()->void:
 		if not rec.is_empty():
 			sec=maxf(sec,float(rec[2])+(.012 if shot.id=="jam" else .04))
 		if not fixed:
-			sec=maxf(sec,row.text.length()*.175+.42)
+			sec=maxf(sec,row.text.length()/8.5)
 		if fixed:sec=minf(sec,shot.span-start-.025)
 		marks.append(Vector2(start,start+sec))
 		start+=sec+.263
@@ -172,7 +193,7 @@ func update(dt:float)->bool:
 	return elapsed>=length-.00001 and not waiting
 
 func advance()->bool:
-	if fixed:
+	if fixed or (shot.id=="kit" and elapsed<shot.lead):
 		# Protect rapid physical beats against stray taps. The pause menu
 		# offers explicit scene skipping even for the final continuous cut.
 		return false

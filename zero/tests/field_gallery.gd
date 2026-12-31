@@ -43,6 +43,7 @@ func _verify()->void:
 		var domain:Vector4=data.light.domain
 		var atlas:Image=data.light.image
 		for item in data.plan.blocks:
+			if item.get("movable",false):continue # Dynamic shadow only.
 			var p:Vector2=item.rect.get_center()
 			var x:=floori((p.x-domain.x)*domain.z*atlas.get_width())
 			var z:=floori((p.y-domain.y)*domain.w*atlas.get_height())

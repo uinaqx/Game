@@ -50,18 +50,16 @@ static func paint(g,ui,area:Rect2)->void:
 				var pt:Vector3=u.aim+Vector3.UP*(u.ext.y+.71)
 				if g._cam.is_position_behind(pt):continue
 				var e:Vector2=ui.to_local_ui(g._cam.unproject_position(pt))
-				var inside:=e.x>31. and e.x<w-31. and e.y>22. and e.y<h-96.
-				if not inside and u.warning<=.0:continue
-				if not inside:
-					e=Vector2(31. if e.x<w*.5 else w-31.,clampf(e.y,94.,h-106.))
-				if u.warning<=.0 and (u.s-g.course>62. or u.hurt<=.0 and u.age<.01):continue
-				var col:=RED if u.warning>0. else Color("dbafa77a")
-				var r:=10. if u.kind==2 else 6.
-				for j:float in [-1.,1.]:
-					ui.draw_line(e+Vector2(j*r,-r*.56),e,INK,4.)
-					ui.draw_line(e+Vector2(j*r,-r*.56),e,col,2.)
-				if u.warning>0.:ui.arc(e.x,e.y-2.,r+4.,1.-u.warning,RED,2.)
-				if u.hp<u.max:ui.progress(e+Vector2(-13.,6.),26.,u.hp/u.max,BONE,2.7)
+				# Only damage to a visible target earns a short health readout.
+				# Attack timing and enemies outside the camera stay unmarked.
+				if u.hp>=u.max or u.s-g.course>62. or u.damage_age>=.92:continue
+				if e.x<31. or e.x>w-31. or e.y<22. or e.y>h-96.:continue
+				if not c.clear_channel(c.camera_origin,u.aim):continue
+				var amount:=1.-smoothstep(.61,.92,float(u.damage_age))
+				var at:=e-Vector2(17.,.0)
+				ui.draw_rect(Rect2(at-Vector2.ONE,Vector2(36.,5.)),Color(INK,.72*amount))
+				ui.progress(at,34.,u.trail,Color("efac68",amount),3.)
+				ui.progress(at,34.,u.hp/u.max,Color(BONE,amount),3.)
 		if touch:
 			ui._round("attack",w-93.,h-113.,112.,BONE,1.,"开火","fire")
 			ui._round("swap",w-190.,h-64.,82.,PINE,1.,"切换","switch")

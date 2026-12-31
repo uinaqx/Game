@@ -87,27 +87,19 @@ func _sprite(at:Vector3,width:float,height:float,tile:int,color:Color) -> void:
 	var u := _up * height * .5
 	_quad(at-r+u,at+r+u,at-r-u,at+r-u,color,tile)
 
-func _laser(a:Vector3,b:Vector3,width:float,color:Color) -> void:
-	var axis := b-a
-	var near := (_camera-a).cross(axis).normalized()
-	if near.length_squared()<.0001:return
-	var side := near * width * .5
-	_quad(a-side,a+side,b-side,b+side,color,Batch.LASER)
-
-func _lane(feet:Vector3,dir:Vector3,reach:float,radius:float,wind:float,level:float,hue:Color,shot:bool) -> void:
+func _lane(feet:Vector3,dir:Vector3,reach:float,radius:float,wind:float,level:float,hue:Color) -> void:
 	var to := feet + dir * reach
 	var offset := dir.cross(UP) * radius
 	var start := feet + dir*.13
 	_quad(start-offset,start+offset,to-offset,to+offset,Color(hue,.068+.078*wind))
-	var stripe := .051 if shot else .065
+	var stripe := .065
 	for edge in [offset,-offset]:
 		_bar(start+edge,to+edge,stripe*1.65,Color(SHADOW,.52))
 		_bar(start+edge,to+edge,stripe,Color(hue,.51+.23*level))
 		_bar(start+edge,feet.lerp(to,wind)+edge,stripe*.67,Color(HEAT,.68))
 	_bar(to-offset,to+offset,stripe,Color(hue,.69))
-	# Thin sight lanes terminate in a line. Broad rushing lanes get forward
-	# chevrons with a wave of light pointing in the direction of impact.
-	if shot or reach<.49:
+	# A shield rush keeps its approach lane and advancing chevrons.
+	if reach<.49:
 		_bar(start,to,.038,Color(hue,.28+.14*level))
 	else:
 		var travel := .0 if _reduced else fposmod(wind*2.,1.)
@@ -150,29 +142,11 @@ func _arc(at:Vector3,dir:Vector3,r:float,start:float,total:float,hue:Color,wind:
 		for axis in [Vector3.RIGHT,Vector3.FORWARD]:
 			_bar(at-axis*.16,at+axis*.16,.048,Color(hue,.83))
 
-# Show the two limits of the traverse before the first round. During
-# fire, the narrower existing stripe tracks each individual bullet.
-func _sweep_sector(foe:Dictionary,at:Vector3,dir:Vector3,point:Vector3,hue:Color)->void:
-	var span:=minf(.215,atan2(2.41,at.distance_to(point)))
-	var axis:=dir
-	if foe.get("sweep",false):
-		axis=foe.get("axis",dir)
-		span=foe.get("span",span)
-	var d:=minf(at.distance_to(point)+2.2,foe.get("reach",32.))
-	if d<1.:return
-	var left:=axis.rotated(UP,span)
-	var right:=axis.rotated(UP,-span)
-	_quad(at+left*.43,at+right*.43,at+left*d,at+right*d,Color(hue,.036),Batch.SOLID,.145)
-	for ray:Vector3 in [left,right]:
-		for i in 6:
-			var p:=at+ray*d*(.172+.141*i)
-			_bar(p,p+ray*d*.083,.047,Color(hue,.77))
-
-func _warning(foe:Dictionary,actors:Dictionary,player:Dictionary) -> void:
-	var pattern:String = foe.get("pattern","shot")
-	if pattern in ["grenade","rocket"]:return
-	var marksman:bool=pattern=="shot" and foe.get("kind","")=="marksman"
-	var on_ally:bool=pattern=="shot" and foe.get("aim_ally",false)
+# Only physical melee attacks may show an intent before contact.
+# Live explosives supply their own positions via battery_fx.
+func _warning(foe:Dictionary,actors:Dictionary) -> void:
+	var pattern:String = foe.get("pattern","")
+	if pattern not in ["charge","slash","smash"] or foe.warning not in ["red","gold"]:return
 	var danger:bool = foe.warning=="red"
 	var hue := CRIMSON if danger else GOLD
 	var at:Vector3 = foe.pos
@@ -185,8 +159,7 @@ func _warning(foe:Dictionary,actors:Dictionary,player:Dictionary) -> void:
 	if deck>.05:dir=dir.slide(UP).normalized()
 	if dir.is_zero_approx():dir=Vector3.FORWARD.rotated(UP,foe.get("yaw",.0))
 	var wind := clampf(foe.get("wind",0.),0.,1.)
-	var reach := clampf(foe.get("reach",at.distance_to(point)),.16,155. if pattern=="shot" else 42.)
-	if on_ally:reach=minf(reach,at.distance_to(point))
+	var reach := clampf(foe.get("reach",at.distance_to(point)),.16,42.)
 	var radius := clampf(foe.get("radius",.48),.18,8.)
 	var lock:bool = foe.get("locked",false)
 	var level := .3+.7*wind
@@ -195,36 +168,17 @@ func _warning(foe:Dictionary,actors:Dictionary,player:Dictionary) -> void:
 	var mouth := at+UP*(1.22+deck) + dir*.5
 	var actor = actors.get(foe.uid)
 	if is_instance_valid(actor) and actor.has_method("point"):
-		var p:Vector3 = actor.point("muzzle" if pattern=="shot" else "chest")
+		var p:Vector3 = actor.point("chest")
 		if p.is_finite() and p.distance_squared_to(mouth)<5.5:mouth=p
-	if pattern=="shot" and foe.get("kind","")=="gunner":_sweep_sector(foe,at,dir,point,hue)
 	if pattern=="smash":
 		_arc(point,dir,radius,0.,TAU,hue,wind,level,true)
 	elif pattern=="slash":
 		_arc(at,dir,reach,-.97,1.94,hue,wind,level,false)
 	else:
-		_lane(at,dir,reach,radius,wind,level,hue,pattern=="shot")
-	if pattern=="shot":
-		var end := at+dir*reach+UP*1.29
-		if deck>.05:end=point+UP*1.276
-		# Keep the projected footprint at the simulated extent. The optical
-		# sight beam itself stops on the first operator inside that footprint.
-		if on_ally:end=Vector3(foe.aim)+UP*1.25
-		elif deck<=.05 and not player.is_empty() and player.get("hp",0.)>0.:
-			var body:Vector3=player.pos-at
-			body.y=.0
-			var depth:=body.dot(dir)
-			if depth>.0 and depth<=reach and (body-dir*depth).length()<radius:
-				end=at+dir*depth+UP*1.25
-		_laser(mouth,end,.065 if lock else .041,Color(hue,.41+level*.44))
-		_laser(mouth,end,.016,Color(HEAT,.42 if lock else .15))
-	# The glow lives on the gun, not in screen space. Occlusion still works.
-	if marksman and is_instance_valid(actor) and actor.has_method("point"):
-		var glass:Vector3=actor.point("optic")
-		if glass.distance_squared_to(mouth)<.8:mouth=glass
-	var focal := mouth.move_toward(_camera,.124 if pattern=="shot" else .27)
+		_lane(at,dir,reach,radius,wind,level,hue)
+	var focal := mouth.move_toward(_camera,.27)
 	var amount := (.54+.22*level)*pulse
-	var dist_scale := clampf(_camera.distance_to(focal)*.123,.86,4. if marksman else 2.)
+	var dist_scale := clampf(_camera.distance_to(focal)*.123,.86,2.)
 	var size := amount*dist_scale
 	_sprite(focal,size,size,Batch.GLOW,Color(hue,.84))
 	_sprite(focal,size*.37,size*.37,Batch.CORE,Color(hue,.92))
@@ -311,7 +265,7 @@ func refresh(dt:float, camera:Camera3D, player:Dictionary, foes:Array, actors:Di
 	if not player.is_empty():_sample(player,actors.get(player.uid))
 	for foe in foes:
 		if foe.get("hp",.0)<=0.:continue
-		if foe.get("warning","")!="":_warning(foe,actors,player)
+		if foe.get("warning","")!="":_warning(foe,actors)
 		_sample(foe,actors.get(foe.uid))
 	for uid in _strokes.keys():
 		var trail:Stroke=_strokes[uid]

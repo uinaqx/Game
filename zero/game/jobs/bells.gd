@@ -484,3 +484,16 @@ func paint(ui,b:Rect2)->void:
 	_replay(ui)
 	for i in 4:_pad(ui,i)
 	_deadbolt(ui)
+
+# Only accepted notes survive. On a partial prefix the full reference
+# plays again, then input resumes at the first missing note.
+func save_code()->int:return _progress
+func resume_code(prefix:int)->void:
+	_progress=clampi(prefix,0,_notes.size())
+	if _progress==_notes.size():
+		_mode=Mode.COMPLETE
+		done=true
+		_release=1.
+	elif _progress>0:
+		_cursor=_notes[_progress]
+		_playback(.36)

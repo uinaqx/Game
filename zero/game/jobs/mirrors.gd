@@ -669,3 +669,13 @@ func paint(ui,b:Rect2)->void:
 	for emitter in _lamps:_source(ui,emitter)
 	for i in _sinks.size():_receiver(ui,_at(_sinks[i]),i)
 	for i in _mirrors.size():_glass(ui,_at(_mirrors[i]),i,hovered[i]>0)
+
+func save_code()->int:return _mask
+func resume_code(code:int)->void:
+	if code<0 or code>=1<<_mirrors.size():return
+	_mask=code
+	for i in _mirrors.size():
+		_angles[i]=PI*.25 if _mask&(1<<i) else -PI*.25
+		_from[i]=_angles[i]
+	_refresh()
+	done=_received==_goal

@@ -138,6 +138,10 @@ func navigate(dir:Vector2) -> void:
 		var stray:=absf(dir.cross(delta))
 		var side_gap:=maxf(0.,stray-.5*(item.size+r.size).dot(across))
 		var inside:=forward<maxf(item.size.dot(dir.abs()),r.size.dot(dir.abs()))*.50-1.
+		# Footer shortcuts sit under the photo grid. A horizontal press
+		# inside the grid stays on that row, even on a very wide monitor.
+		if dir.x!=0. and focused.begins_with("op_") and not str(z[0]).begins_with("op_") and stray>.5:
+			inside=true
 		var cost:=forward+stray*.255+side_gap*2.25+side_gap*side_gap/forward+(4200. if inside else 0.)
 		if cost<best-.0625:
 			best=cost

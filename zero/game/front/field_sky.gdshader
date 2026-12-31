@@ -11,6 +11,7 @@ uniform float drift;
 uniform float cloud_cover;
 uniform float flash;
 uniform bool high;
+uniform bool floodlit;
 
 void sky(){
 	vec3 d=EYEDIR;
@@ -46,7 +47,7 @@ void sky(){
 		air=mix(air,cloud,density)+scatter*(1.-.78*density);
 		air+=sun_color*(.083*edge+rim*.27*bank)*(.29+.43*key+.66*haze);
 		// A solar disc and a thin aureole, progressively veiled by cloud.
-		float disc=smoothstep(.99979,.99993,towards);
+		float disc=floodlit ? 0. : smoothstep(.99979,.99993,towards);
 		float veil=(1.-smoothstep(.26,.98,density))*(1.-.72*cloud_cover);
 		air+=(disc*vec3(1.25,1.14,.94)+.31*pow(towards,875.)*sun_color)*veil;
 		air+=flash*vec3(.245,.273,.326)*(.42+.79*density);

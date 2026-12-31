@@ -27,7 +27,10 @@ func _check(ok:bool,note:String)->void:
 
 func _place(id:int)->void:
 	sim=Mission.new()
-	sim.setup(id,1,{},Routes.plan(id),191)
+	# The first sight in the lookout is a paired shot, not a handle.
+	# Load its real post-shot checkpoint and the two cleared gun lanes.
+	var data:={"task":1,"pair":2,"doubles":2,"mask":195} if id==20 else {"armor":3} if id>=21 else {}
+	sim.setup(id,1,{"patrol":data},Routes.plan(id),191)
 	sim.partner.take_control(sim,true)
 	for seat in 2:
 		var a:Dictionary=sim.player if seat==0 else sim.ally
@@ -77,7 +80,7 @@ func _contacts()->void:
 	var rig:Actor=ops[0]
 	for id in range(Routes.FIRST,Routes.LAST+1):
 		_place(id)
-		for task in 2:
+		for task in range(1 if id==20 else 0,2):
 			_panel(task)
 			var at:Vector3=sim.player.pos
 			var target:Vector3=sim.layout.handles[task][0]
@@ -122,7 +125,10 @@ func _approach()->void:
 		_place(id)
 		sim.player.invulnerable=120.
 		sim.ally.invulnerable=120.
-		for task in 2:
+		for task in range(1 if id==20 else 0,2):
+			if id==16 and task==1:
+				_check(sim.phone_active(),"pharmacist speaking")
+				sim.confirm_pharmacy()
 			var pair:Array=sim.layout.stations[task]
 			sim.ally.pos=pair[1]
 			sim.partner.control(sim,{"interact":true})
@@ -132,7 +138,7 @@ func _approach()->void:
 			sim.player.yaw=PI
 			sim.use()
 			var count:=0
-			for i in 48:
+			for i in (166 if id==16 and task==1 else 48):
 				sim.at_ease=sim.confirmed
 				sim.tick(DT,Vector2.ZERO,Vector3.INF,{})
 				_sample(0)

@@ -80,7 +80,7 @@ func _path(space:Space,start:Vector3,target:Vector3)->PackedVector3Array:
 
 func throw_at(sim,slot:int,eye:Vector3,ray:Vector3)->bool:
 	if slot<0 or slot>1 or charges[slot]<=0 or clouds.size()>=6:return false
-	if sim.index<14 or sim.index>19 or sim.lost:return false
+	if sim.index<14 or sim.index>22 or sim.lost:return false
 	if slot==1 and not sim.partner.local:return false
 	var actor:Dictionary=sim.player if slot==0 else sim.ally
 	if actor.is_empty() or actor.hp<=.0 or actor.get("down",false):return false

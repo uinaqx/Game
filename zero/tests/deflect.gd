@@ -67,7 +67,7 @@ func action(ranged:bool)->void:
 	sim.parry_left=.155
 	check(Tactics._telegraph(sim,target,"shot" if ranged else "slash",target.pos.length()),"ordinary enemy attack")
 	target.warning_left=.001
-	check(target.warning=="gold","parryable")
+	check(target.warning==("gun" if ranged else "gold"),"unmarked bullet or gold blade may be parried")
 	Tactics._watch(sim,target,1./60.)
 	fx.tick(.0)
 

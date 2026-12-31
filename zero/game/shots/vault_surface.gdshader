@@ -11,7 +11,7 @@ uniform float injection = 0.;
 uniform sampler2D occlusion : filter_linear_mipmap, repeat_disable;
 uniform vec4 contact;
 uniform float pressing;
-uniform vec3 carbine = vec3(0.);
+uniform vec3 sidearm = vec3(0.);
 varying vec3 wp;
 varying vec3 local;
 
@@ -110,11 +110,11 @@ void fragment() {
 		ao*=.27+.73*smoothstep(.0,.26,abs(wp.z-.864)+max(2.21-abs(wp.x),.0));
 		ao*=1.-.81*(1.-signal_lights.z)*(1.-smoothstep(.74,1.76,abs(abs(wp.x)-2.22)))*step(wp.z,-1.);
 		ao*=1.-.28*exp(-abs(wp.z+1.39)*1.62);
-		if(carbine.z>.001) {
+		if(sidearm.z>.001) {
 			vec2 run=vec2(-.542,-.841);
-			vec2 delta=wp.xz-carbine.xy-run*.18;
-			vec2 axes=vec2(dot(delta,run)/.545,dot(delta,vec2(-run.y,run.x))/.163);
-			ao*=1.-.714*exp(-dot(axes,axes)*1.5)*carbine.z;
+			vec2 delta=wp.xz-sidearm.xy-run*.101;
+			vec2 axes=vec2(dot(delta,run)/.245,dot(delta,vec2(-run.y,run.x))/.098);
+			ao*=1.-.714*exp(-dot(axes,axes)*1.5)*sidearm.z;
 		}
 		if(wp.z<-.84 && signal_lights.z>.001){
 			vec2 uv=vec2(wp.x,wp.z+6.)/11.+.5;

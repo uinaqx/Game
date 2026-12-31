@@ -15,6 +15,14 @@ var high:Array[Rect2]=[]
 var low:Array[Rect2]=[]
 var _low_heights:=PackedFloat32Array()
 var _boxes:Array[AABB]=[]
+# Hull and turret are sampled on the simulation clock. They live outside
+# the navigation survey and must not occlude a cast *to* the turret.
+var rolling:Array[AABB]=[]
+var airborne:=false
+var flight_frame:=Transform3D.IDENTITY
+const CABIN:=[AABB(Vector3(-1.18,.9,-3.4),Vector3(2.36,2.33,5.89)),
+	AABB(Vector3(-.76,1.11,2.45),Vector3(1.52,1.63,1.37)),
+	AABB(Vector3(-2.58,1.,-1.91),Vector3(5.16,.71,2.23))]
 var _surface:Array[String]=[]
 var _holes:Array[Rect2]=[]
 var _water:=-INF
@@ -24,7 +32,7 @@ var _to_end:=PackedFloat32Array()
 
 func _init(layout:Dictionary,allow_baked:bool=true) -> void:
 	bounds=layout.bounds
-	floor_area=bounds.grow(-R-SKIN)
+	floor_area=layout.get("walk_bounds",bounds).grow(-R-SKIN)
 	_holes.assign(layout.get("holes",[]))
 	_water=layout.get("water_level",-INF)
 	if is_finite(_water):
@@ -92,6 +100,7 @@ func footprint()->PackedFloat32Array:
 		out.append(r.end.x);out.append(r.end.y)
 	return out
 static func table_path(layout:Dictionary)->String:
+	if layout.get("shutter",false):return "res://front/routes_16_closed.res"
 	if layout.get("operation",false):return "res://front/routes_%02d.res"%int(layout.site)
 	if layout.get("stealth",false):return GRAPH_FILE
 	if not layout.has("deck") or not layout.has("second"):return ""
@@ -206,6 +215,32 @@ func cast(a:Vector3,b:Vector3)->Dictionary:
 		material=_surface[i]
 		zone="cover"
 	return {"point":point,"normal":normal,"zone":zone,"material":material}
+
+func trace_machines(origin:Vector3,nearest:Dictionary)->void:
+	var dir:Vector3=nearest.point-origin
+	for i in rolling.size():
+		var box:=rolling[i]
+		var contact=box.intersects_segment(origin,nearest.point)
+		if contact==null:continue
+		nearest.point=contact
+		nearest.normal=box_normal(box,contact,dir)
+		nearest.zone="cover"
+		nearest.material="steel"
+		nearest.machine=i/2
+		nearest.turret=i%2==1
+	if not airborne:return
+	var local:=flight_frame.inverse()
+	var start:=local*origin
+	for box in CABIN:
+		var p=box.intersects_segment(start,local*nearest.point)
+		if p==null:continue
+		nearest.point=flight_frame*p
+		nearest.normal=flight_frame.basis*box_normal(box,p,local.basis*dir)
+		nearest.zone="cover"
+		nearest.material="steel"
+		nearest.erase("machine")
+		nearest.erase("turret")
+		nearest.airframe=true
 
 static func flat(at:Vector3) -> Vector2:
 	return Vector2(at.x,at.z)

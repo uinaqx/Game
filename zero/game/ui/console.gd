@@ -315,5 +315,6 @@ func _menu()->void:
 		txt("建议佩戴耳机",w*.5+17.,h-46.,20,TEXT,0)
 func _checkpoint_name()->String:
 	if g.shelf.slot.is_empty():return ""
+	if not g.shelf.slot.get("tutorial",{}).is_empty():return "基础训练  %d / 8"%mini(8,int(g.shelf.slot.tutorial.step)+1)
 	var b:Dictionary=g.cuts[int(g.shelf.slot.at)]
 	return b.get("place",b.get("title",b.get("tag","") if b.get("tag","")!="" else (["港北","移动指挥舱","地下堡垒","密室","指挥舱"][int(b.chapter)])))

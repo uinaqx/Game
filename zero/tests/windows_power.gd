@@ -62,7 +62,7 @@ func smoke()->void:
 	assert(s.wall.active() and s.wall.side==1. and g.fight.jacket.visible)
 	g.action("attack")
 	for i in 7:g.advance(1./30.)
-	assert(s.stats.masked==1 and s.stats.peeks==1 and s.player.exposed)
+	assert(s.stats.masked==1 and s.stats.peeks==1 and s.player.in_cover and not s.player.exposed)
 	for k in ["muffled","net_up","net_reply","presswall","haul_grip","haul_slide","haul_lay"]:
 		assert(ResourceLoader.exists("res://sound/"+k+".ogg"))
 	print("Passed packed bunker patrols, pistol, real shoulder and cover input")

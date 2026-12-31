@@ -116,9 +116,14 @@ func refresh_detail(q:int)->void:
 
 func build_step()->bool:
 	if not streaming:return true
-	if not room.build_step():return false
+	if not works:
+		if not room.build_step():return false
+		works=Track.new()
+		add_child(works)
+		return false
+	if not works.build_step(self):return false
 	streaming=false
-	_mount_cage()
+	_mount_lookouts()
 	return true
 
 
@@ -126,6 +131,9 @@ func _mount_cage()->void:
 	works=Track.new()
 	add_child(works)
 	works.setup(self)
+	_mount_lookouts()
+
+func _mount_lookouts()->void:
 	fire=Ambush.new()
 	add_child(fire)
 	fire.setup(self)

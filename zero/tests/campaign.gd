@@ -34,7 +34,7 @@ func begin()->void:
 	print("End-to-end checks ",checks," failures ",errors)
 	quit(0 if errors==0 else 1)
 
-# Both full runs clear all 210 defenders. Also start a fresh lift without
+# Both full runs complete all extraction objectives. Also start a fresh lift without
 # an inherited alert to check that the first sighting is recorded at f08.
 func first_contact()->void:
 	g.menu()
@@ -63,13 +63,25 @@ func reload_checkpoint()->void:
 	var spot:Dictionary=g.shelf.slot.duplicate(true)
 	var mode:String=g.mode
 	g.menu();g.action("start")
-	test(g.shelf.slot==spot and g.mode==mode and g.run.at==spot.at,"continue")
+	# Loading an A/B checkpoint unlocks its dedicated recap. No prior line
+	# may disappear, and neither a kill nor a weapon may change on reload.
+	var after:Dictionary=g.shelf.slot.duplicate(true)
+	if not spot.patrol.is_empty() and after.radio_log!=spot.radio_log:
+		var original:Array=spot.radio_log
+		var extras:Array=after.radio_log.filter(func(id):return id not in original)
+		test(original.all(func(id):return id in after.radio_log),"transcript carried")
+		var rest:="f%d_rest%d_"%[int(g.beat.index),int(spot.patrol.task)]
+		test(extras.all(func(id):return id.begins_with(rest) or id.begins_with("f%d_leave_"%int(g.beat.index))),"only actual recap dialogue is new")
+		after.radio_log=original
+	for key in spot:
+		if after[key]!=spot[key]:print("CHECKPOINT DIFF ",key," ",spot[key]," -> ",after[key])
+	test(after==spot and g.mode==mode and g.run.at==spot.at,"continue")
 
 func check_station(controller:Operation)->void:
 	var s=g.fight.sim
 	var state:Dictionary=s.snapshot()
 	var saved:Dictionary=g.shelf.slot.get("patrol",{})
-	test(g.run.version==5 and g.run.get("patrol")==saved,"patrol checkpoint")
+	test(g.run.version==6 and g.run.get("patrol")==saved,"patrol checkpoint")
 	test(saved.has_all(["task","mask","seconds","x","z"]),"patrol fields")
 	if not saved.has_all(["task","mask","seconds","x","z"]):return
 	# The event is emitted on a fixed tick. Another tick in the same
@@ -90,7 +102,7 @@ func check_station(controller:Operation)->void:
 	test(resumed.kills==kills and resumed.lost_mask==mask and resumed.player.hand==hand,"defenders and weapon restored")
 	test(is_equal_approx(resumed.snapshot().seconds,saved.seconds),"clock restored")
 	test(resumed.player.pos.distance_to(Vector3(saved.x,.0,saved.z))<.01,"position restored")
-	test(resumed.player.pos.distance_to(resumed.layout.stations[state.task-1][0])<2.3,"resumed at station")
+	test(resumed.player.pos.distance_to(resumed.layout.relay[0] if s.index==20 and state.task==1 else resumed.layout.stations[state.task-1][0])<2.3,"resumed at station")
 	g._pilot=controller
 
 func run(route:int)->void:
@@ -102,6 +114,11 @@ func run(route:int)->void:
 	g.shelf.watched=false
 	seed(9268174+route)
 	g.action("new")
+	test(g.mode=="fight" and g.tutorial!=null and not g.run.armed,"training first")
+	if not preload("tutorial_driver18.gd").walk(g):
+		test(false,"training did not reach exit")
+		return
+	test(g.tutorial==null and g.beat.id=="failure" and g.run.tutorial.is_empty(),"training to first call")
 	test(g.lookup.f17==g.lookup.roofs+1 and g.lookup.f04==g.lookup.f17+1,"freight yard follows roofs")
 	test(g.lookup.f18==g.lookup.mirrors+1 and g.lookup.f10==g.lookup.f19+1,"garden and radar precede f10")
 	var env:={}
@@ -129,7 +146,7 @@ func run(route:int)->void:
 	var lower:=false
 	var tape:=false
 	var previous_clip:=""
-	for tick in 55000:
+	for tick in 68000:
 		var mode:String=g.mode
 		var id:String=g.beat.id
 		if not input.memory_ok():
@@ -261,8 +278,13 @@ func run(route:int)->void:
 							test(g.run.at==last_at and g.mode==mode and g.run.armed==pickup and g.run.pier==pier,"F ignored from afar")
 						input.walk(DT)
 					elif id=="f00" and not pickup:
-						test(g.prompt()=="拿起枪械","pickup prompt")
+						test(g.prompt()=="选两把主武器","pickup prompt")
 						input.tap(KEY_F)
+						test(g.mode=="locker" and not g.run.armed,"mandatory choice")
+						input.tap(KEY_1)
+						input.tap(KEY_2)
+						input.tap(KEY_ENTER)
+						test(g.run.loadout.slots==["knife","pistol","rifle","sniper"],"two chosen primaries")
 						pickup=true
 						test(g.mode=="walk" and g.run.armed and g.fight.acquired and g.shelf.slot.armed,"picked rifle")
 						check_save()
@@ -286,19 +308,19 @@ func run(route:int)->void:
 				test(false,"defeat")
 				break
 			"credits":
-				test(last_at==86 and g.cuts.size()==87,"all 87 beats")
+				test(last_at==92 and g.cuts.size()==93,"all 93 beats")
 				test(fights==12 and exits.size()==12 and foe_count==101,"all fights and gates")
-				test(fields==Operation.SITES and field_kills==Operation.DEFENDERS and distant>0,"six outdoor extractions and long shots")
+				test(fields==Operation.SITES and field_kills>=113 and field_kills<=Operation.DEFENDERS and g.run.rescue.get("doubles")==2 and distant>0,"nine outdoor extractions and long shots")
 				test(links==Keys.LINKS,"thirteen traversed links")
 				test(input.resumed and input.memory==Keys.INSERTS,"three cuts in the same f07")
 				test(tape==(route==0) and not env.has("choice"),"recorder belongs to f04")
 				test(inspection!=null and inspection.escape_time>0. and reader_checked and g.run.silent,"quiet inspection")
 				test(passages==["service_stair","infirmary"] and pickup and pier and far.size()>=10,"walking gates")
 				test(far.has_all(["crate","f00","service_stair","infirmary","pier"]),"pickup and door distance checks")
-				test(activities.keys()==["roofs","skiff","gondola","bells","mirrors"] and boat_stage==4,"jobs")
+				test(activities.keys()==["roofs","skiff","gondola","bells","mirrors","overwatch"] and boat_stage==4,"jobs")
 				test(g.run.choice==route and not g.run.has("perks"),"choice without perks")
 				test(g.run.clues==127,"all evidence")
-				test(g.run.jobs==5,"operation count")
+				test(g.run.jobs==6,"operation count")
 				test(g.shelf.watched and not g.has_run(),"complete save")
 				test(g.run.kills==foe_count+field_kills,"stats %d/%d"%[g.run.kills,foe_count+field_kills])
 				test(g.run.lost==0,"pilot")
@@ -327,7 +349,7 @@ func run(route:int)->void:
 				return
 			"fight":
 				if g.beat.kind=="operation":
-					if station!=g.fight.sim.task:
+					if station!=g.fight.sim.task and not g.fight.sim.phone_active():
 						test(g.fight.sim.task==station+1,"station order")
 						station=g.fight.sim.task
 						check_station(field)

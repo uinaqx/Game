@@ -71,7 +71,7 @@ def guide(timeline=None):
                 for row in page.get('lines',[]):
                     timeline.append((None,None,k,row['uid'],row['who'],row['text']))
     assert list(dict.fromkeys(x[2] for x in timeline if x[2] in shot_ids))==shot_ids
-    assert sum(1 for x in timeline if x[4])==len(script)==89
+    assert sum(1 for x in timeline if x[4])==len(script)
     assert [k for k,t in script.items() if t.get('hold')]==['silence']
     assert 'silence' not in takes and not any(x[2]=='habit' and x[5] for x in timeline)
     assert {x[3] for x in timeline if x[4]}==set(script)
@@ -80,11 +80,28 @@ def guide(timeline=None):
     for a,b,scene,key,actor,text in timeline:times.setdefault(scene,a)
     def short(frame):return stamp(frame)[3:11].replace(',','.')
     def at(scene):return short(times[scene]) if timed else '`'+scene+'`'
-    text=['# 剧情核对 · 含结局','',
-          '下表按剧情连播的顺序列出镜头和七份记录。主线中，走近北楼的录音机可以保留一份现场录音。直接走过会少听到孟川的一句话，结局相同。','',
-          '小队战场在主线中穿插出现，剧情连播跳过战斗。详细对话见 [小队通话表](pipeline/小队通话.csv)。表里也有重试、支援和求救时才会出现的短句。','',
-          '查验场之后，邵宁和周恪找到黄车的行车记录仪。两人帮救护车过桥，在早市联系上药房。天台追逐后，他们在车辆段看到许棠已经转移，经手人竟然写着周恪。光路门锁后，邵宁还记得两人在车站的约定。两人帮温室里的伤员接通电源，再去雷达站恢复下井的升降机。','',
-          '## 核对镜头和动作','',
+    subsets = [json.loads((ROOT/'game/story'/name).read_text()) for name in ('lines18.json','coast_lines.json')]
+    total = sum(len(group) for group in subsets)
+    assert total==len(set.union(*(set(s) for s in subsets)))
+    text=[
+          '# 剧情核对 · 含结局',
+          '',
+          '下表按剧情连播的顺序列出镜头和七份记录。主线中，走近北楼的录音机可以保留一份现场录音。直接走过会少听到孟川的一句话，结局相同。',
+          '',
+          f'全流程包括训练、行进、小队、可选录音与结局。共 {total} 条带编号的字幕，见 [原台词](game/story/lines18.json) 和 [新增台词](game/story/coast_lines.json)。下文只收录固定剧情和缓存，含手动停顿。',
+          '',
+          '小队战场在主线中穿插出现，剧情连播跳过战斗。详细对话见 [小队通话表](pipeline/小队通话.csv)。表里也有重试、支援和求救时才会出现的短句。',
+          '',
+          '查验场之后，邵宁和周恪找到黄车的行车记录仪。他俩在引航楼分头瞄住两组哨兵，为车顶扎着床单的七号车放行。货梯里，邵宁敲了两下铁栏杆。两个人小时候隔着一面薄墙，就是这么确认对方还在。到桥头，他们帮救护车过桥，在早市联系上药房。天台追逐后，他们在车辆段看到许棠已经转移，经手人竟然写着周恪。光路门锁后，邵宁还记得两人在车站的约定。两人给温室里的伤员接通电源。七号车又回来了，司机说他把伤员送到了，回来再接一趟。路中间的小陆如果被救下，会在渡场帮忙报出第二辆炮车的位置。',
+          '',
+          '公路尽头，严峥让周恪打掉红框里的运兵车。切到光学镜头，车顶是那条白床单。周恪花了一秒才认出他护送了一路的七号车。于是他违抗命令，用侦察机护着两辆车去渡场。渡轮离开以后，邵宁从炮车里捡到的目镜上还写着「装甲运兵车」。',
+          '',
+          '到雷达站后，邵宁带走存有机场录像和转移单的卡，周恪独自下井。',
+          '',
+          '周恪决定下一次先把枪放下，让门后的人答话。军方却已经从接收器上看到了他换镜头花的时间。密室里他们只给了他零点二秒。训练场的警报再次响起时，他已经来不及等许棠说完了。',
+          '',
+          '## 核对镜头和动作',
+          '',
           ('| 审片时间 |' if timed else '| 镜头编号 |')+' 画面与声音 |','| --- | --- |']
     for scene,event in [
         ('failure','周恪收到许棠的死讯，决定去北楼。'),
@@ -92,16 +109,19 @@ def guide(timeline=None):
         ('corner_a','记住七号仓的矮箱、风管高度和刮痕。'),
         ('habit','回忆里许棠摆弄打火机。开盖声响两次，画面上没有拟声字幕。'),
         ('dinner','一次没牵上的手，让「周半拍」有了来历。'),
+        ('lift_down','两下敲击，邵宁等着周恪答「我在」。'),
         ('pin','周恪按住孟川。'),
         ('slash','左掌被划开。'),
         ('jam','短距干扰器起效，终于能听清孟川的警告。'),
         ('awake','第一次在指挥舱醒来。严峥称一切都在测试中发生。'),
         ('explain','严峥说许棠是系统编出来的。周恪沉默，主线中点击后继续。'),
-        ('kit','换上实弹和目镜，准备从水路突入地下。'),
-        ('reload','破手套下的刀口与之前重合。'),
-        ('corner_b','周恪走到七号转运廊的拐角。A07 箱边的风管上还有那道刮痕。'),
-        ('wire','重甲卫兵扯断耳机线，许棠的那声「周半拍」终于传到了周恪耳中。'),
-        ('iris','生物特征匹配，门禁欢迎周恪回家。'),
+        ('kit','换上实弹和目镜。严峥连邵宁的白袖标也用测试来解释。'),
+        ('reload','第一处破绽。破手套下的刀口与之前重合。'),
+        ('corner_b','第二处破绽。周恪走到七号转运廊的拐角。A07 箱边的风管上还有那道刮痕。'),
+        ('lift_up','破目镜把七号救护车认成了运兵车。'),
+        ('wire','第三处破绽。重甲卫兵扯断耳机线，许棠的那声「周半拍」终于传到了周恪耳中。'),
+        ('iris','第四处破绽。生物特征匹配，门禁欢迎周恪回家。'),
+        ('open','周恪先照着与邵宁的约定放低枪口。'),
         ('threat','门内的人举起右手。'),
         ('trigger','目镜显示「【高危预警：手持式自毁引爆器！立刻击毙！】」。0.2 秒后枪响，随后脉冲使滤镜失效。'),
         ('clear','白色研究服和避难实验室显现。'),
@@ -125,7 +145,7 @@ def guide(timeline=None):
         point=short(times[scene]+offset*FPS) if timed else f'`{scene}` 第 {offset:.2f} 秒'
         text+=['- '+point+'　'+title]
     text+=['','## 逐句核对对白','',
-           '共 88 句台词，另有一处无声停顿。周恪的「……」无需录音。逐句的表演提示、长度和建议录音文件名见[配音台本](pipeline/配音台本.csv)。','']
+           f'共 {len(script)-1} 句台词，另有一处无声停顿。周恪的「……」无需录音。逐句的表演提示、长度和建议录音文件名见[配音台本](pipeline/配音台本.csv)。','']
     chapter=-1
     prior=''
     count=0
@@ -139,7 +159,9 @@ def guide(timeline=None):
             text+=['','*周恪看完记录，抱紧许棠。*','']
         if key in files and key!=prior:
             rec=files[key]
-            text+=['','**'+rec['title']+'**','',rec['stamp']+'　'+rec['source'],'',rec['excerpt'],'']
+            text+=['','#### '+rec['stamp']+'　'+rec['source']+'　'+rec['title'],'',rec['excerpt'],'']
+        elif speaker and key!=prior and not timed:
+            text+=['','`'+key+'`','']
         prefix='- '+(short(t)+'　' if timed else '')
         if not speaker:
             if words:text+=[prefix+words]
@@ -150,8 +172,11 @@ def guide(timeline=None):
             how='有声' if uid in takes else '字幕'
             text+=[prefix+f'{speaker}〔{how}〕　{words}']
         prior=key
-    assert count==88
-    return '\n'.join(text).strip()+'\n'
+    assert count==len(script)-1
+    text+=['','## 行动记录里的七条日记','']
+    for number,title,content,_,_ in book['clues']:
+        text += [f'### {number}　{title}', '', content, '']
+    return '\n'.join(text).strip().replace('\n\n\n','\n\n')+'\n'
 def build(folder,out,track):
     folder.mkdir(parents=True,exist_ok=True)
     out.mkdir(parents=True,exist_ok=True)

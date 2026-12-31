@@ -640,6 +640,32 @@ func peek(side:float)->void:
 		for hand in 2:hands[hand].origin+=shift
 	knees[0].x+=w*.133;knees[1].x+=w*.133
 
+# Roll the fore-end out of the wall as the operator reverses or works
+# the bolt. Keep wrist and fore-end contact on the same moving line.
+func fold_against_wall(outward:Vector3)->void:
+	if _weapon not in ["rifle","pistol"]:return
+	var grip:=hands[1]
+	var tip:=grip*(Sight.tip(_model)+(FORWARD*Sight.PISTOL_CAN if _weapon=="pistol" else Vector3.ZERO))
+	var overlap:=-.445-tip.dot(outward)
+	if overlap<=.0:return
+	var pivot:=grip.origin
+	var line:=tip-pivot
+	var flat:=Vector2(line.x,line.z).length()
+	var shift:=minf(overlap,.095)
+	grip.origin+=outward*shift
+	if overlap>shift and flat>.001:
+		var tangent:=UP.cross(outward)
+		var yaw:=atan2(line.dot(tangent),line.dot(outward))
+		var limit:=acos(clampf((-.445-grip.origin.dot(outward))/flat,-1.,1.))
+		grip.basis=Basis(UP,clampf(yaw,-limit,limit)-yaw)*grip.basis
+	if _action=="reload" or _holding_mag():
+		# The magazine stays in the other hand, even on the way to the belt.
+		var grip_delta:=grip*hands[1].affine_inverse()
+		var take:=_pulse(.22,.426,.716) if _action=="reload" else 1.
+		hands[0]=(grip_delta*hands[0]).interpolate_with(hands[0],take)
+		hands[1]=grip
+	else:_brace(grip)
+
 ## Feet-first slide in the facing direction. Lead with the left heel,
 ## keep the right foot under the bent knee to drive back into a stride.
 ## The chest checks the descent, rocks back on impact, then leads the rise.

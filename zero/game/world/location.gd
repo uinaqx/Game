@@ -1,6 +1,7 @@
 ## The harbor, inspection yard and the six sectors on the other side of the lock.
 ## setup() creates only scene-local lighting. Caller owns the active camera.
 extends Node3D
+const Exposure=preload("res://world/exposure.gd")
 const Layout=preload("res://world/layout.gd")
 const Kit=preload("res://world/fabric.gd")
 const Fixtures=preload("res://world/fixtures.gd")
@@ -15,14 +16,10 @@ const Air=preload("res://world/weather.gd")
 const Overcast=preload("res://world/overcast.gdshader")
 const GRAIN_PATH:="res://world/weave.png"
 const STENCIL_PATH:="res://world/stencil.png"
-const _YARD_SUN:=Vector3(-.61,.79,-.69)
+const _YARD_SUN:=Exposure.YARD_KEY
 const _YARD_MOOD:=["221e28","685862","6b616a","cedbd1","939d9d","727674"]
 const _YARD_PRACTICALS:=["eac8ab","c6dbd0"]
-const _SUN=[
-	Vector3(-.56,.76,-.76),Vector3(-.53,1.2,.26),Vector3(.75,.79,-.82),
-	Vector3(.45,1.,.16),Vector3(-.64,.72,-.68),Vector3(-.6,1.27,.38),
-	Vector3(.76,.78,-.62),Vector3(.38,1.3,-.22),Vector3(-.74,1.02,-.46),
-	Vector3(-.46,1.28,.38),Vector3(.7,.96,-.39),Vector3(.36,1.15,.42)]
+const _SUN=Exposure.KEYS
 # Zenith, reflected sky, haze, key, fill, paving aggregate.
 # Each pass has its own adaptation level. Night rain, fluorescent warehouse,
 # last light on the dock, pump well, wet colonnade and the radar room.
@@ -113,6 +110,12 @@ static func commit(destination:Dictionary,result:Dictionary)->void:
 	destination.id=result.id
 
 func setup(index:int,tier:int=1)->void:
+	prepare_lights(index,tier)
+	mount_deck()
+	mount_air()
+	finish_deck()
+
+func prepare_lights(index:int,tier:int)->void:
 	# The inspection yard shares quay fittings, but never its survey or cache.
 	_yard=index==13
 	_id=0 if _yard else clampi(index,0,11)
@@ -124,6 +127,9 @@ func setup(index:int,tier:int=1)->void:
 	_light()
 	if geography.get("id",-1)!=site:
 		commit(geography,survey(site))
+
+func mount_deck()->void:
+	var site:=13 if _yard else _id
 	fixture_indices=geography.fixture_indices
 	Kit.mount(geography.meshes,self,_paint,_print,true)
 	if site==6:_hoist=preload("res://world/lockport.gd").sea(self)
@@ -135,10 +141,15 @@ func setup(index:int,tier:int=1)->void:
 	# alone while an impact flash (mask 3) reaches both surfaces and clothes.
 	for node in get_children():
 		if node is MeshInstance3D:node.layers=2|(node.layers & 16)
+
+func mount_air()->void:
+	var site:=13 if _yard else _id
 	_weather=Air.new()
 	_weather.name="Rain" if _id in [0,4] else "Air"
 	add_child(_weather)
 	_weather.setup(site,geography.lamps,quality,geography.air)
+
+func finish_deck()->void:
 	_detail=get_node_or_null("Detail") as Node3D
 	set_quality(quality)
 	seek(0.)
@@ -188,18 +199,14 @@ func _light()->void:
 	_environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	_environment.ambient_light_color=hues[4].lightened(.22)
 	_environment.ambient_light_energy=.79 if _inside else .84
-	_environment.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
-	_environment.fog_enabled=true
-	_environment.fog_light_color=hues[2]
-	_environment.fog_density=.0045 if _inside else .007
-	_environment.fog_sky_affect=0.
+	Exposure.air(_environment,hues[2],not _inside,.0045 if _inside else .007)
 	_key=DirectionalLight3D.new()
 	_key.name="Key"
 	_key.light_color=hues[3]
 	_key.light_energy=1.03 if _id>5 else .94
 	_key.shadow_bias=.031
 	_key.shadow_normal_bias=1.37
-	_key.shadow_opacity=.83
+	_key.shadow_opacity=.84
 	add_child(_key)
 	_key.look_at(-dir,Vector3.UP)
 	var tone:float=.74 if _id<6 else .84
@@ -217,7 +224,7 @@ func _light()->void:
 	var gain:=1.173 if _yard else 1.
 	var common:={"work_light":Color(practicals[0])*gain,"tube_light":Color(practicals[1])*gain,"atlas":atlas,
 		"weave":grain,"wet":_wet,"key_dir":dir,"key_color":hues[3]*scale,"shade_color":hues[4]*tone,
-		"mist":hues[2],"falloff":.016 if _yard else (.014 if _inside else .023),"interior":_inside}
+		"mist":hues[2],"falloff":.014 if _yard else (.012 if _inside else .019),"interior":_inside}
 	_paint=_make(Coating,common.merged({"horizon_tint":hues[1],"bounce_map":lightmap,"morning":_id>=6}))
 	_print=_make(Ink,{"work_light":common.work_light,"tube_light":common.tube_light,
 		"stencil":load(STENCIL_PATH),"bounce_map":lightmap,"atlas":atlas,
@@ -377,17 +384,12 @@ func seek(t:float)->void:
 func combat_key()->void:
 	if has_node("PortFill") or has_node("GateBounce"):return
 	if not _id in [0,2,4]:
-		_environment.ambient_light_energy=.983
-		var bounce:=DirectionalLight3D.new()
-		bounce.name="GateBounce"
-		bounce.light_cull_mask=1
-		bounce.light_color=Color("e4e8dc") if _id==6 else Color("f5e9dc")
-		bounce.light_energy=.171 if _id==6 else .283
-		bounce.light_specular=.271
-		add_child(bounce)
-		bounce.look_at(Vector3(.60,-.182,.96),Vector3.UP)
+		_environment.ambient_light_energy=Exposure.WALK_ENERGY
+		_environment.ambient_light_color=_environment.ambient_light_color.lerp(Exposure.INDOOR if _inside else Exposure.DECK,.5)
+		var source:=Vector3(-signf(_SUN[_id].x),.19,.69)
+		Exposure.side_light(self,"GateBounce",1,source,Color("e4e8dc") if _id==6 else Color("f5e9dc"),.63 if _id==6 else .52)
 		return
-	_environment.ambient_light_energy=.97
+	_environment.ambient_light_energy=.814
 	_key.light_energy=.644
 	if _id==0 and not _yard:_key.light_color=Color("f9d9be")
 	for i in 2:
@@ -401,7 +403,7 @@ func combat_key()->void:
 		lamp.light_specular=.41
 		lamp.omni_attenuation=.407
 		lamp.omni_range=19.2
-		lamp.position=Vector3(-3.46,5.16,6.71) if i==0 else Vector3(4.3,5.61,-10.96)
+		lamp.position=Vector3(-5.46,4.7,6.71) if i==0 else Vector3(5.3,4.43,-10.96)
 		if _yard:
 			# Low, wide fill for both halves of the much longer night shift.
 			lamp.position.z=-6.24 if i==0 else -36.58

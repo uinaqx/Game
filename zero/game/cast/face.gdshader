@@ -9,6 +9,7 @@ uniform highp vec3 articulation=vec3(0.);
 uniform highp vec2 gaze=vec2(0.);
 uniform highp vec3 person=vec3(0.);
 uniform float detail=1.;
+uniform vec3 cloth_dye=vec3(1.);
 uniform float optic_rain=0.;
 uniform float cutline=2.;
 uniform float reveal_from=-2.;
@@ -53,6 +54,7 @@ void vertex(){
         p.y+=14.9*expression.w+control.x*(6.-rel*.436)+side*control.z*14.1;
         p.x-=side*(3.*control.w+control.x*1.4);
     }
+    if(tag>9.5 && tag<10.5) COLOR.rgb*=cloth_dye;
     live=p;
     VERTEX=p*.001;
     if(!OUTPUT_IS_SRGB)COLOR.rgb=pow(COLOR.rgb,vec3(2.2));
@@ -132,6 +134,13 @@ void fragment(){
         rough=mat<5.5?.385:.597;
         metal=mat<5.5?.42:.151;
         gloss=.357;
+        if(mat>9.5){
+            // Smooth the coated leading lip against the grain of the shell.
+            float lip=step(134.,rest.y)*step(rest.z,-151.);
+            rough=.631-.217*lip;
+            gloss=.311+.091*lip;
+            if(detail>2.5)rough+=.104*(random_cell(floor(rest.xy*.78))-.5)*(1.-smoothstep(.3,1.35,aa));
+        }
     }else if(mat<6.5){
         // The hard rectangular visor and the patrol lenses share one coat.
         vec3 reflected=reflect(-VIEW,normalize(NORMAL));

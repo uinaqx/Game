@@ -2,6 +2,7 @@ extends RefCounted
 ## Retain ownership for each pointer until release. A player may continue to
 ## steer, change the camera, sprint and jump with independent fingers.
 const Arsenal=preload("res://combat/arsenal.gd")
+const Kit=preload("res://combat/loadout.gd")
 const DIR={KEY_W:Vector2.UP,KEY_S:Vector2.DOWN,KEY_A:Vector2.LEFT,KEY_D:Vector2.RIGHT}
 const ARROWS={KEY_UP:Vector2.UP,KEY_DOWN:Vector2.DOWN,KEY_LEFT:Vector2.LEFT,KEY_RIGHT:Vector2.RIGHT}
 const PAD_DIR={JOY_BUTTON_DPAD_LEFT:Vector2.LEFT,JOY_BUTTON_DPAD_RIGHT:Vector2.RIGHT,JOY_BUTTON_DPAD_DOWN:Vector2.DOWN,JOY_BUTTON_DPAD_UP:Vector2.UP}
@@ -93,7 +94,7 @@ func armed()->bool:
 	return walking() or (g.mode=="fight" and is_instance_valid(g.fight) and g.fight.sim.player.hand!="knife")
 
 func sailing()->bool:
-	return g.mode=="work" and g.job_id=="skiff" and is_instance_valid(g.job) and not g.job.done
+	return g.mode=="work" and g.job_id in ["skiff","overwatch"] and is_instance_valid(g.job) and not g.job.done
 func turret()->bool:
 	return sailing() and g.job.gunning()
 func walking()->bool:
@@ -128,7 +129,11 @@ func ship_input(dt:float,assist:bool)->void:
 		for k in keys:
 			if ARROWS.has(k):axes+=ARROWS[k]
 			if DIR.has(k):axes+=DIR[k]
-	var aim_delta:=orbit*float([.64,1.,1.46][int(g.shelf.prefs.look)])+axes.limit_length()*dt*824.
+	var steering:=824.
+	if g.job_id=="overwatch":
+		axes+=axis0
+		steering=boat.box.y*.73
+	var aim_delta:=orbit*float([.64,1.,1.46][int(g.shelf.prefs.look)])+axes.limit_length()*dt*steering
 	orbit=Vector2.ZERO
 	boat.control(axis0,aim_delta,buttons.get("attack",false),buttons.get("aim",false),assist)
 
@@ -159,6 +164,7 @@ func _release_cursor()->void:
 	orbit=Vector2.ZERO
 
 func reset()->void:
+	if g and g.get("locker")!=null:g.locker.cancel_holds(g)
 	if _handover:
 		# Do not drop Windows mouse capture or ask for a second browser
 		# gesture between a ramp and the room that it serves.
@@ -209,6 +215,7 @@ func held()->Dictionary:
 ## times between physics steps or the host presents a frame twice.
 func combat_input()->Dictionary:
 	var out:=held()
+	if (touch and stick.length_squared()>.81) or (pad and pad_axis.length_squared()>.81):out.run=true
 	if not armed():return out
 	out.free_sight=true
 	if _ads_button:out.mouse_ads=true
@@ -224,8 +231,18 @@ func direction(v:Vector2)->void:
 		g.work_command("left" if v.x<0 else "right" if v.x>0 else "up" if v.y<0 else "down")
 	elif g.mode=="logs":g.action("next" if v.y>0. or v.x>0. else "prev")
 	else:g.hud.navigate(v)
+func _lesson()->bool:
+	return g.mode=="fight" and g.fight and g.fight.is_range and g.fight.sim.layout.get("tutorial",false)
+
+func _take(token:int,down:bool)->bool:
+	if down and _lesson() and g.fight.sim.lesson==7:
+		active[token]="take"
+		return true
+	return g.get("locker")!=null and g.locker.ground(g,false,token,down)
+
 func _begin(action:String,token:int)->void:
 	if not action:return
+	if action=="take_drop":_take(token,true);return
 	if action in ["target","center"]:_live_pointer=false
 	if action in ["attack","guard","aim","jump","run","job_port","job_starboard","job_go","job_trim"]:active[token]=action
 	g.action(action)
@@ -234,8 +251,12 @@ func _key(e:InputEventKey)->void:
 	if not e.pressed:
 		keys.erase(key)
 		active.erase(key)
+		if key==KEY_F:_take(key,false)
 		return
 	if e.echo or e.alt_pressed or e.meta_pressed:return
+	if key==KEY_F and (walking() or g.mode=="fight"):
+		pad=false
+		if _take(key,true):return
 	if key in [KEY_G,KEY_H] and _operation():
 		pad=false
 		g.action("command" if key==KEY_G else "smoke")
@@ -257,6 +278,7 @@ func _key(e:InputEventKey)->void:
 		if DIR.has(key) or ARROWS.has(key):
 			keys[key]=true;g.manual();return
 		if key==KEY_E:g.work_command("swap");return
+		if key==KEY_SHIFT and g.job_id=="overwatch":_begin("aim",key);return
 		if key in [KEY_J,KEY_SPACE,KEY_ENTER]:
 			if turret():_begin("attack",key)
 			else:g.work_command("ok")
@@ -272,11 +294,13 @@ func _key(e:InputEventKey)->void:
 			return
 		if key==KEY_HOME:_live_pointer=false;g.action("center");return
 		if g.mode=="fight" or walking():
-			var range_mode:bool=g.mode!="passage" and g.fight.is_range
+			var range_mode:bool=g.mode!="passage" and g.fight.is_range and not _lesson()
 			if key==KEY_Z and not range_mode:g.action("cover");return
 			if number>=1 and number<=Arsenal.WEAPONS.size():
 				if (not range_mode or number!=1) and (g.mode=="passage" or g.fight.sim.weapons_ready):
-					g.action(Arsenal.WEAPONS[number-1])
+					var sim=g.passage.arms.sim if g.mode=="passage" else g.fight.sim
+					var slots:=Kit.slots(sim)
+					if number<=slots.size():g.action(slots[number-1])
 				return
 			if walking() and key==KEY_ENTER:g.action("breach");return
 			if KEYS.has(key):_begin(KEYS[key],key)
@@ -315,6 +339,7 @@ func _key(e:InputEventKey)->void:
 
 func tap(token:int,px:Vector2,down:bool)->void:
 	if not down:
+		if fingers.get(token,"")=="take_drop":_take(token,false)
 		_aim_drag.erase(token)
 		_touch_position.erase(token)
 		active.erase(token)
@@ -339,6 +364,9 @@ func tap(token:int,px:Vector2,down:bool)->void:
 	elif g.mode=="film":g.action("next")
 
 func feed(e:InputEvent)->void:
+	if g.mode=="locker":
+		g.locker.feed(g,e)
+		return
 	if e is InputEventKey:_key(e);return
 	if e is InputEventScreenTouch:
 		if not touch:_release_cursor()
@@ -413,16 +441,20 @@ func feed(e:InputEvent)->void:
 	elif e is InputEventJoypadButton:
 		var b:int=e.button_index
 		var token:int=-100-b
-		if not e.pressed:active.erase(token);return
+		if not e.pressed:
+			active.erase(token)
+			if b==JOY_BUTTON_A:_take(token,false)
+			return
 		if not pad:_release_cursor()
 		pad=true;pad_id=e.device
+		if b==JOY_BUTTON_A and (g.mode=="fight" or walking()) and _take(token,true):return
 		if b==JOY_BUTTON_DPAD_DOWN and _operation():g.action("command");return
 		if b==JOY_BUTTON_RIGHT_STICK and _operation():g.action("smoke");return
 		if g.mode=="fight" and g.fight and g.fight.get("infiltrating")==true:
 			if b==JOY_BUTTON_RIGHT_STICK:g.action("crouch");return
 			if b==JOY_BUTTON_DPAD_DOWN:g.action("distract");return
 			if b==JOY_BUTTON_A and g.prompt()!="":g.action("breach");return
-		if b==JOY_BUTTON_DPAD_RIGHT and g.mode=="fight" and g.fight and not g.fight.is_range and g.fight.sim.wall.near(g.fight.sim):
+		if b==JOY_BUTTON_DPAD_RIGHT and g.mode=="fight" and g.fight and (not g.fight.is_range or _lesson()) and g.fight.sim.wall.near(g.fight.sim):
 			g.action("cover");return
 		if b==JOY_BUTTON_A and ((walking() or g.mode=="fight") and g.prompt()!="" or (g.mode=="work" and g.job.done)):
 			g.action("breach");return
@@ -464,11 +496,14 @@ func axis(v:Vector2)->Vector2:
 func poll()->void:
 	if pad_id<0:return
 	if not Input.get_connected_joypads().has(pad_id):
+		_take(-100-JOY_BUTTON_A,false)
+		if g.mode=="locker":g.locker.cancel_holds(g)
 		pad_axis=Vector2.ZERO;pad_look=Vector2.ZERO;pad_id=-1
 		for key in active.keys():
 			if key<=-92:active.erase(key)
 		pad=false
 		return
+	if g.mode=="locker":return
 	var v:=axis(Vector2(Input.get_joy_axis(pad_id,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad_id,JOY_AXIS_LEFT_Y)))
 	pad_look=axis(Vector2(Input.get_joy_axis(pad_id,JOY_AXIS_RIGHT_X),Input.get_joy_axis(pad_id,JOY_AXIS_RIGHT_Y)))
 	if g.mode=="fight" or walking() or roof() or sailing():

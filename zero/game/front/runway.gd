@@ -86,8 +86,8 @@ static func plan()->Dictionary:
 			[Vector3(6.,0.,-35.48),Vector3(10.,0.,-35.48)],
 			[Vector3(-6.4,0.,-72.86),Vector3(-9.25,0.,-72.86)]
 		],
-		"ground":"626c76","sky":"223e66","horizon":"b9afbe",
-		"sun":"ffd4ab","sun_dir":Vector3(.63,.46,-.63),"fog":.0057,"wet":true
+		"ground":"626c76","sky":"1b293a","horizon":"827987",
+		"sun":"f0ddd0","sun_dir":Vector3(.63,.46,-.63),"fog":.0057,"wet":true
 	}
 
 var _k:Kit

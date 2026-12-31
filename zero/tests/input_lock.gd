@@ -3,6 +3,7 @@
 ## through the same events as a live game. Browser lock is tested in bridge.cjs.
 extends SceneTree
 const DT:=1./60.
+const Kit=preload("res://combat/loadout.gd")
 var g
 var view:SubViewport
 var checks:=0
@@ -103,10 +104,18 @@ func run()->void:
 	step()
 	check(g.mode=="fight" and g.controls.wants_lock() and not sim.aiming,"resume reacquires without ADS")
 	button(MOUSE_BUTTON_RIGHT,false)
-	var slots:=["knife","pistol","rifle","sniper","shotgun","smg","lmg"]
+	var slots:=["knife","pistol","rifle","sniper"]
 	for i in slots.size():
 		key(KEY_1+i)
 		weapon(slots[i])
+	# The four campaign slots replace the old number-row arsenal. No
+	# extra key may equip a weapon that has not been picked up.
+	for code in [KEY_5,KEY_6,KEY_7]:
+		key(code)
+		weapon("sniper")
+	for gun in ["shotgun","smg","lmg"]:
+		check(Kit.exchange(sim,gun).ok and sim.loadout==["knife","pistol","rifle",gun],"replace held slot "+gun)
+		weapon(gun)
 	# Both wheel directions cross the melee/firearm boundary.
 	for code in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
 		button(code,true)
@@ -129,7 +138,7 @@ func run()->void:
 	pad.pressed=false
 	g.controls.feed(pad)
 	pad.button_index=JOY_BUTTON_DPAD_LEFT
-	for hand in ["sniper","shotgun","smg","lmg","knife","pistol","rifle"]:
+	for hand in ["lmg","knife","pistol","rifle"]:
 		for down in [true,false]:
 			pad.pressed=down
 			g.controls.feed(pad)

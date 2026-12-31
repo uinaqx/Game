@@ -3,6 +3,17 @@
 extends Node3D
 const Y := Vector3.UP
 const NOZZLES := [Vector3(.102,1.414,-1.045),Vector3(0.,1.632,2.912),Vector3(0.,2.073,-5.112)]
+# A shot is stored at the pose when fired, not attached to a ship that
+# can travel several metres while the tracer is still visible.
+static func roll(when:float,id:int)->float:
+	return .054*sin(when*2.31+id)
+
+static func muzzle_point(unit:Dictionary,when:float)->Vector3:
+	var tip:Vector3=NOZZLES[unit.kind]
+	if unit.kind==0:tip*=1.19
+	elif unit.kind==1:tip=tip.rotated(Vector3.BACK,roll(when,unit.id))
+	return unit.pos+tip.rotated(Y,unit.rot)
+
 const HOT := Color("fff6ce")
 const AMBER := Color("ff9a38")
 const FOAM := Color("d7eeeb")
@@ -156,24 +167,18 @@ func _sail(unit:Dictionary) -> void:
 			if not _simple:
 				_puff(p+Y*.09,.209+age*.16,Color(FOAM,.54*(1.-age)),age,1.4)
 
-func _tracer(t:Dictionary,units:Array,actors:Array) -> void:
-	var dur := .126 if t.enemy else .083
+func _tracer(t:Dictionary) -> void:
+	var dur:float=t.get("duration",.094 if t.enemy else .083)
 	var a:Vector3 = t.a
 	var b:Vector3 = t.b
 	var age:float = t.age
-	if t.enemy:
-		# Recover the matching physical muzzle from the simulation's aim point.
-		for u in units:
-			if u.on and u.aim.distance_squared_to(a)<1.2:
-				a = actors[u.id].global_transform*NOZZLES[u.kind]
-				break
-	var alpha := 1.-smoothstep(dur*.68,dur,age)
+	var alpha := 1.-smoothstep(dur*.68,dur,age) if not t.heavy else 1.
 	if alpha>.0:
-		var h := minf(1.,.21+age/dur)
-		var tail := a.lerp(b,maxf(.0,h-.39))
+		var h := minf(1.,(.0 if t.heavy else .21)+age/dur)
+		var tail := a.lerp(b,maxf(.0,h-(.123 if t.heavy else .39)))
 		var nose := a.lerp(b,h)
-		var size := .046 if t.heavy else (.024 if t.enemy else .011)
-		var hue := Color("ff5534") if t.enemy else AMBER
+		var size := .072 if t.heavy else (.028 if t.enemy else .011)
+		var hue := Color("ff7432") if t.enemy else AMBER
 		_streak(nose,tail,size*2.68,Color(hue,.52*alpha))
 		_streak(nose,tail,size,Color(HOT,alpha))
 		_glow(nose,size*9.8,Color(hue,alpha))
@@ -313,12 +318,16 @@ func draw(g,cam:Camera3D,actors:Array,muzzle:Vector3,direction:Vector3,age:float
 			if unit.kind==2:_smolder(unit)
 			continue
 		if unit.kind==1:_sail(unit)
-		if unit.flash>.0 and not _reduced:
+		if unit.flash>.0:
 			var actor:MeshInstance3D = actors[unit.id]
 			var p:Vector3 = actor.global_transform*NOZZLES[unit.kind]
-			var radius := .79 if unit.kind==2 else .42
-			_flash(p,p.direction_to(_eye),radius,unit.flash*8.4,unit.id)
-	for trace in d.traces:_tracer(trace,d.units,actors)
+			var radius := .62 if unit.kind==2 else .27
+			var force:=clampf(unit.flash/(.11 if unit.kind==2 else .06),.0,1.)
+			if _reduced:
+				# Preserve direction without additive glare.
+				_puff(p,radius*.54,Color(HOT,.47*force),.5)
+			else:_flash(p,p.direction_to(d.pivot),radius,force,unit.id+unit.volley*.81)
+	for trace in d.traces:_tracer(trace)
 	for pop in d.bursts:
 		var f:float = pop.age/pop.life
 		if pop.spray:_splash(pop.at,f,1.)

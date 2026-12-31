@@ -1,0 +1,209 @@
+{
+ "20": {
+  "opening": [
+   "f20_opening_01",
+   "f20_opening_02",
+   "f20_opening_03",
+   "f20_opening_04"
+  ],
+  "help": [
+   "f20_help_01"
+  ],
+  "lock": [
+   "f20_lock_01"
+  ],
+  "double": [
+   "f20_double_01",
+   "f20_double_02"
+  ],
+  "alarm": [
+   "f20_alarm_01",
+   "f20_alarm_02"
+  ],
+  "relay": [
+   "f20_relay_01"
+  ],
+  "first": [
+   "f20_first_01",
+   "f20_first_02"
+  ],
+  "prep2": [
+   "f20_prep2_01"
+  ],
+  "second": [
+   "f20_second_01",
+   "f20_second_02",
+   "f20_second_03"
+  ],
+  "leave": [
+   "f20_leave_01"
+  ],
+  "rest1": [
+   "f20_rest1_01"
+  ],
+  "rest2": [
+   "f20_rest2_01"
+  ],
+  "resume": [
+   "f20_resume_01"
+  ],
+  "exposed": [
+   "f20_exposed_01"
+  ],
+  "search": [
+   "f20_search_01"
+  ],
+  "stop": [
+   "f20_stop_01"
+  ]
+ },
+ "21": {
+  "opening": [
+   "f21_opening_01",
+   "f21_opening_02",
+   "f21_opening_03",
+   "f21_opening_04"
+  ],
+  "help": [
+   "f21_help_01"
+  ],
+  "safe": [
+   "f21_safe_01",
+   "f21_safe_02"
+  ],
+  "late": [
+   "f21_late_01",
+   "f21_late_02"
+  ],
+  "prep1": [
+   "f21_prep1_01"
+  ],
+  "first": [
+   "f21_first_01",
+   "f21_first_02"
+  ],
+  "tank": [
+   "f21_tank_01"
+  ],
+  "under": [
+   "f21_under_01",
+   "f21_under_02"
+  ],
+  "broken": [
+   "f21_broken_01"
+  ],
+  "rush": [
+   "f21_rush_01",
+   "f21_rush_02"
+  ],
+  "prep2": [
+   "f21_prep2_01"
+  ],
+  "second": [
+   "f21_second_01",
+   "f21_second_02"
+  ],
+  "leave": [
+   "f21_leave_01"
+  ],
+  "rest1": [
+   "f21_rest1_01"
+  ],
+  "rest2": [
+   "f21_rest2_01"
+  ],
+  "man": [
+   "f21_man_01",
+   "f21_man_02"
+  ],
+  "hauling": [
+   "f21_hauling_01",
+   "f21_hauling_02"
+  ],
+  "rescued": [
+   "f21_rescued_01",
+   "f21_rescued_02",
+   "f21_rescued_03",
+   "f21_rescued_04"
+  ],
+  "later": [
+   "f21_later_01"
+  ]
+ },
+ "22": {
+  "opening": [
+   "f22_opening_01",
+   "f22_opening_02",
+   "f22_opening_03"
+  ],
+  "help": [
+   "f22_help_01"
+  ],
+  "tank": [
+   "f22_tank_01"
+  ],
+  "prep1": [
+   "f22_prep1_01"
+  ],
+  "first": [
+   "f22_first_01",
+   "f22_first_02"
+  ],
+  "clear_lane": [
+   "f22_clear_lane_01"
+  ],
+  "rear": [
+   "f22_rear_01"
+  ],
+  "broken": [
+   "f22_broken_01",
+   "f22_broken_02",
+   "f22_broken_03",
+   "f22_broken_04"
+  ],
+  "prep2": [
+   "f22_prep2_01"
+  ],
+  "second": [
+   "f22_second_01",
+   "f22_second_02",
+   "f22_second_03",
+   "f22_second_04"
+  ],
+  "leave": [
+   "f22_leave_01"
+  ],
+  "rest1": [
+   "f22_rest1_01"
+  ],
+  "rest2": [
+   "f22_rest2_01"
+  ],
+  "observer": [
+   "f22_observer_01",
+   "f22_observer_02",
+   "f22_observer_03"
+  ],
+  "east": [
+   "f22_east_01"
+  ],
+  "unarmed": [
+   "f22_unarmed_01"
+  ],
+  "remaining": [
+   "f22_remaining_01"
+  ],
+  "rotor": [
+   "f22_rotor_01"
+  ],
+  "tagged": [
+   "f22_tagged_01"
+  ],
+  "repel": [
+   "f22_repel_01"
+  ],
+  "grazed": [
+   "f22_grazed_01"
+  ]
+ }
+}

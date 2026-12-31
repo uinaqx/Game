@@ -254,8 +254,15 @@ func _flight(a:Vector3,b:Vector3,width:float,tone:Color)->void:
 	for i in count:
 		var center:=a+tread*(i+.5)
 		var plate:=center-Y*.081
+		var first:=_p.size()
 		_prism(plate,side*width,Y*.081,forward*depth*.5,STEEL,.37)
 		_prism(center-Y*.018,side*(width-.08),Y*.018,forward*(depth*.5-.011),tone,.53)
+		# Contact darkening at the actual riser of each flight. It travels
+		# with the geometry and survives the battery shadow-map cutoff.
+		for corner in range(first,_p.size()):
+			var back:=clampf(.5+(_p[corner]-center).dot(forward)*sign_y/depth,.0,1.)
+			var occlusion:=.35*back if _n[corner].y>.5 else .12+.19*back
+			_c[corner]=_c[corner].darkened(occlusion)
 		var front:=center-forward*(depth*.5-.023)*sign_y
 		_prism(front-Y*.017,side*(width-.086),Y*.022,forward*.042,METAL,.762)
 		_prism(front+forward*.068*sign_y+Y*.004,side*(width-.137),Y*.006,forward*.023,INK)

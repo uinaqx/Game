@@ -1,20 +1,26 @@
-# 零点二秒 · 1.7.1
+# 零点二秒 · 1.9.1
 
-[![零点二秒 · 小队行动](docs/zero/cover.jpg)](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
+**[下载 Windows 安装包，附图解](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Windows-Setup.zip)　·　[免安装 EXE](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Windows-x64.exe)　·　[全部文件与校验值](https://github.com/uinaqx/Game/releases/tag/v1.9.1)**
 
-**[下载 Windows 安装版](https://github.com/uinaqx/Game/releases/download/v1.7.1/ZeroPointTwo-1.7.1-Setup-x64.exe)　·　[下载免安装版](https://github.com/uinaqx/Game/releases/download/v1.7.1/ZeroPointTwo-1.7.1-Windows-x64.exe)　·　[全部下载与校验值](https://github.com/uinaqx/Game/releases/tag/v1.7.1)**
+「桥头的白袖标，能听见吗？我是七号车。」
 
-两点十七分，周恪接到许棠的死讯。机场的行车记录仪还在工作。要弄清那辆车里坐过谁，他得和老搭档邵宁一起穿过跑道。
+天还没亮，一辆救护车躲在桥墩后面。周恪和邵宁各守一扇窗，桥上两盏红灯下各站着一名哨兵。司机把一条白床单扎在了车顶。他说，怕你们认不出他。
 
-首页选「开始行动」进入剧情，或点「小队行动」直接挑战机场、大桥、早市、车辆段、温室和雷达站。按 **4** 换狙击枪，按住右键开镜。瞄准敌人按 **G** 指挥邵宁压制，按 **H** 投烟。
+[![岬湾公路上的救援车队](docs/zero/foreshore-191.jpg)](https://github.com/uinaqx/Game/releases/tag/v1.9.1)
 
-Windows 版在六张小队地图支持同机双人。接一个手柄，进入战场后按 **F2**。周恪用键鼠，邵宁用手柄。网页版由电脑控制邵宁。
+### 从哪里开始
 
-[操作与存档](zero/README.md) · [图解指南](https://github.com/uinaqx/Game/releases/download/v1.7.1/ZeroPointTwo-1.7.1-Field-Guide.html) · [Godot 4.7.2 工程](zero/game/project.godot) · [制作、测试与素材说明](zero/制作与校验.md) · [B 站 Toy](zero/B站发布说明.md)
+- **直接玩新剧情**　首页选「小队行动 → 七号车 · 剧情」。从引航楼的同步狙击，到公路救援、空中掩护、白塔渡场撤离，单人可以完成全部任务。退出此独立行动后重新开始，主线存档与单场纪录保留。
+- **追查凌晨的那通电话**　选「开始行动」。完成八项基础训练后，从港北物流场进入剧情。新任务已穿插在主线中。旧存档可以继续，错过的内容可以从选关补玩。
+- **两个人在一台电脑上玩**　Windows 版九张小队地面地图支持分屏。连一支手柄，进场按 **F2**，周恪用键鼠，邵宁用手柄。空中任务和其他剧情由一人操作。网页版由电脑控制邵宁。
 
-| [选择战场](docs/zero/operations.jpg) | [栓动狙击枪](docs/zero/scope.jpg) | [同机双人](docs/zero/split.jpg) |
+| [引航楼 · 同步狙击](docs/zero/sync-191.jpg) | [白塔渡场 · 掩护撤离](docs/zero/whitecap-191.jpg) | [本机双人](docs/zero/tandem-191.jpg) |
 | --- | --- | --- |
-| ![战场选择](docs/zero/operations.jpg) | ![六倍镜](docs/zero/scope.jpg) | ![机场分屏](docs/zero/split.jpg) |
+| ![双人狙击](docs/zero/sync-191.jpg) | ![直升机追击](docs/zero/whitecap-191.jpg) | ![双人分屏](docs/zero/tandem-191.jpg) |
+
+**第一次狙击**　按住右键，瞄准一名红灯下的哨兵，按 **G**。等邵宁说「我瞄住了。你开枪我就跟。」再瞄准另一人，按左键。警报响了也能继续。
+
+[六页图解](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Field-Guide.pdf) · [协作路线图](https://github.com/uinaqx/Game/releases/download/v1.9.1/ZeroPointTwo-1.9.1-Route-Map.pdf) · [操作与存档](zero/README.md) · [小队选关](docs/zero/squad-191.jpg) · [Godot 工程](zero/game/project.godot) · [制作与声音说明](zero/制作与校验.md) · [B 站 Toy](zero/B站发布说明.md) · [旧版 1.7.1](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
 
 ---
 

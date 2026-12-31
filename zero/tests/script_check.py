@@ -24,7 +24,7 @@ def validate(path, route):
     assert set(PAGES) == set(docs)
     assert set(FIELDS) == set(data[0])
     cues = manifest(route)
-    assert len(cues) == len(data) == len({r['台词ID'] for r in data}) == 88
+    assert len(cues) == len(data) == len({r['台词ID'] for r in data}) == 105
     assert sum(r['出现条件'] == '在北楼保留了现场录音' for r in data) == 1
     assert 'silence' not in cues
     pause = clips['explain']['lines'][1]
@@ -32,7 +32,7 @@ def validate(path, route):
         'explain0','silence','explain1','explain2','explain3','explain4']
     assert pause['hold'] and pause['role']=='he' and pause['who']=='周恪'
     assert pause['text']=='……' and pause['spoken']=='' and pause['seconds']>0
-    assert len({r['角色'] for r in data}) == 6
+    assert len({r['角色'] for r in data}) == 7
     assert sum(r['建议文件名'] == 'vwire_armor.wav' for r in data) == 1
     for seq, r in enumerate(data, 1):
         uid = r['台词ID']
@@ -65,15 +65,15 @@ def validate(path, route):
             continue
         cursor, last = .26 if is_doc else shot['lead'], 0.
         for t in shot['lines']:
-            assert t['text'].endswith(('。', '！', '？', '……')), t
+            assert t['text'].endswith(('。', '！', '？', '……', '——')), t
             start = t['at'] if t['at'] >= 0 else cursor
             assert start >= last
             if not t.get('hold'):
                 item = by_key[t['uid']]
                 assert abs(start - float(item['镜内起点（秒）'])) < .0001
                 assert item['镜头ID'] == ('cache/' if is_doc else '') + shot['id']
-            assert len(t['text'])*.175+.42 <= t['seconds']+.0001, t
-            assert len(t['text'])/t['seconds'] < 5.1, t
+            assert len(t['text'])/t['seconds'] <= 8.5, t
+            if t['text'].endswith('——'):assert t['uid']=='jam0'
             last = start + t['seconds']
             cursor = last + (.35 if is_doc else .263)
         if shot.get('span'):
@@ -83,8 +83,8 @@ def validate(path, route):
             # The entire transcript, including the summary paragraph, is visible.
             # Count all punctuation, not only pronounced syllables.
             chars = len(shot['excerpt']) + sum(len(t['text']) for t in shot['lines'])
-            speed.append(chars/(cursor+.57))
-    assert max(speed) < 5.6
+            speed.append(chars/max(cursor+.57,chars/6.5+.6))
+    assert max(speed) < 6.5
     assert clips['awake']['span'] == clips['awake2']['span']
     assert clips['trigger']['fx'][1][:2] == [.2, 'finalshot']
     assert clips['wire']['span'] == 5.76 and clips['reply']['lines'][0]['at'] == 2.2

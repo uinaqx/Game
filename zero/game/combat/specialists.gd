@@ -120,7 +120,7 @@ static func sweep(sim,f:Dictionary,dt:float)->void:
 		if f.hp>0. and f.stun<=.0 and not sim._ending:
 			f.warning="";f.pattern="";f.wind=.0;f.warning_left=.0
 			f.action="reload";f.phase=.0
-			f.recovery=1.29;f.recovery_full=f.recovery;f.wait=1.84
+			f.recovery=1.25;f.recovery_full=f.recovery;f.wait=1.25
 
 static func _arc(a:Vector3,b:Vector3,rise:float,t:float)->Vector3:
 	return a.lerp(b,t)+Vector3.UP*(4.*rise*t*(1.-t))
@@ -195,6 +195,7 @@ static func launch(sim,f:Dictionary,dt:float)->void:
 			f.munitions.append(shell)
 			f.volley+=1
 			sim.cue.emit("blast" if f.pattern=="rocket" else "gear",.57,1.23)
+			if shell.kind=="rocket":sim.cue.emit("wind",.44,1.36)
 	elif not f.munitions.is_empty():
 		var since:float=f.cast_age-f.release-GAP*(f.volley-1)
 		f.phase=minf(1.,since/.36)
@@ -219,7 +220,13 @@ static func danger(sim,f:Dictionary)->bool:
 static func flight(sim,f:Dictionary,dt:float)->void:
 	for i in range(f.munitions.size()-1,-1,-1):
 		var shell:Dictionary=f.munitions[i]
+		var previous:float=shell.left
 		shell.left=maxf(.0,shell.left-dt)
+		# The fuse continues on the ground. Keep this separate from the
+		# throwing animation: the attacker may have fallen in the meantime.
+		if shell.kind=="grenade" and previous>.32 and shell.left<=.32:
+			var distance:float=sim.player.pos.distance_to(shell.target)
+			sim.cue.emit("bounce",clampf(1.48-distance*.106,.18,1.48),.79)
 		var t:=clampf(1.-(shell.left-(.0 if shell.kind=="rocket" else .32))/shell.flight,.0,1.)
 		var point:=_arc(shell.start,shell.target,shell.rise,t)
 		if point.distance_squared_to(shell.pos)>.000001:shell.dir=shell.pos.direction_to(point)

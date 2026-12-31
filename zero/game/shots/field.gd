@@ -23,6 +23,7 @@ const COLOUR_B:=Color("ffb474")
 
 var _cam:Camera3D
 var geography:Dictionary={}
+var issued:="rifle"
 var _quality:=1
 var _reduced:=false
 var _group:=""
@@ -386,7 +387,7 @@ func _holdfire(t:float,u:float)->void:
 	var pitch:=lerpf(track.y,away.y,evade)+.238*lift-.071*check-.331*lower
 	pitch+=.029*listen-.043*commit-.034*glance
 	_pool(sentry,Vector3(-.73,1.76,.981),Vector3(.836,1.82,-.617),.83,1.27)
-	_begin(_hero,approach,course,"knife")
+	_begin(_hero,approach,course,issued)
 	var flinch:=_pulse(t,2.152,2.296,2.714)
 	_hero.locomotion(velocity,stride)
 	var notice:=_pulse(t,1.516,1.838,2.214)
@@ -681,7 +682,7 @@ func _splinter(t:float,f:float)->void:
 func _shard(key:String,t:float,u:float)->void:
 	var c:=LOCK_GATE
 	_pool(c,Vector3(-1.24,1.62,-.84),Vector3(.92,1.62,.24),.45,.85)
-	_begin(_hero,c,0.,"rifle")
+	_begin(_hero,c,0.,issued)
 	var f:=smoothstep(0.,1.,u)
 	if key=="splinter":
 		_splinter(t,f)
@@ -761,7 +762,7 @@ func _echo(key:String,t:float,u:float)->void:
 	var check:=smoothstep(.04,.709,u) if not inspect else .0
 	var c:=Vector3(4.846,.0,-4.904)
 	_pool(c,Vector3(-.847,1.624,.717),Vector3(.774,1.931,-.431),.52,.784)
-	_begin(_hero,c,-1.08,"rifle")
+	_begin(_hero,c,-1.08,issued)
 	# A real supported kneel keeps the stock and lead foot clear of the
 	# elbow pipe. Track along the measured curve in fixtures._elbow().
 	var duck:=_pulse(u,.113,.276,.424) if inspect else .0
@@ -902,7 +903,7 @@ func _heavy(key:String,t:float,u:float)->void:
 	_practical.light_color=Color("ff9252")
 	_practical.light_energy=pulse*carrier*.021
 
-	_begin(_hero,c+Vector3(-.646,0,-1.41),-2.77,"rifle")
+	_begin(_hero,c+Vector3(-.646,0,-1.41),-2.77,issued)
 	var hear:=smoothstep(2.963,4.993,elapsed)
 	var straighten:=smoothstep(8.181,10.306,elapsed)
 	var answer:=smoothstep(.24,.38,u)*(1.-smoothstep(.45,.69,u)) if key=="call" else .0

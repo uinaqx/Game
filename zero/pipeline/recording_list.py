@@ -18,7 +18,7 @@ FIELDS = ('顺序', '章节', '镜头ID', '镜头', '台词ID', '角色', '台�
 SOURCES = {'': '现场', 'leak': '串入的通讯', 'mask': '面罩', 'radio': '无线电', 'archive': '录音回放'}
 PAGES = ('leave', 'filter', 'raw', 'captain', 'chair', 'return', 'lock')
 DESCRIPTIONS = {
-    'subject': '她在哪儿', 'farewell': '约定', 'doubt': '临死那句话',
+    'open': '把枪放下', 'subject': '她在哪儿', 'farewell': '约定', 'doubt': '临死那句话',
     'relief': '松一口气', 'calm': '扶手', 'kneel': '熟悉的拐角',
     'plan': '测试地图', 'call': '谁在叫我', 'hold': '看我一眼', 'water': '递水',
 }

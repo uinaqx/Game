@@ -2,6 +2,7 @@
 ## pattern and RNG. Only place rounds into the simulation on fixed ticks.
 extends RefCounted
 
+const Arsenal=preload("res://combat/arsenal.gd")
 const Targets=preload("res://combat/sim_targets.gd")
 const Sight=preload("res://cast/op_sight.gd")
 const Ballistics=preload("res://combat/sim_ballistics.gd")
@@ -20,6 +21,21 @@ var _kick:=.0
 var _burst:=0
 var _shots:=0
 var _spent:Dictionary={}
+
+static func duration(hand:String)->float:
+	return LOAD if hand=="rifle" else Arsenal.GUNS[hand].reload
+
+# When an AI takes over a blade, draw the owner's last gun only when
+# combat actually requires a shot. No assistance means no forced switch.
+func _draw(a:Dictionary)->void:
+	a.hand=a.gun
+	a.capacity=Arsenal.MAG_SIZE[a.hand]
+	a.ammo=a.magazines[a.hand][0]
+	a.reload_saved=a.magazines[a.hand][1]
+	a.reload_full=duration(a.hand)
+	a.ready_at=a.clock+a.cycles.get(a.hand,.0)
+	a.cycles.erase(a.hand)
+	_delay=maxf(_delay,.25)
 
 func reset_focus()->void:
 	_scan=.0
@@ -45,8 +61,11 @@ func select(sim,dt:float)->int:
 		var f:Dictionary=sim.foes[i]
 		if f.hp<=.0:continue
 		var marked:bool=i==a.mark
+		if not marked and f.get("standby",false) and sim.index==22 and f.get("sector_id",0)==4:continue
 		var gap:float=a.pos.distance_to(f.pos)
-		if gap>(MARK_RANGE if marked else REACH) or gap<.9:continue
+		var limit:float=MARK_RANGE if marked else REACH
+		if a.gun!="rifle":limit=minf(limit,Arsenal.GUNS[a.gun].reach)
+		if gap>limit or gap<.9:continue
 		var urgent:bool=f.warning!="" or f.get("aim_ally",false)
 		# Let the player scout and line up the opening shot.
 		if not (marked or urgent or a.attacked or sim.shot_age<5. or sim.damage_age<5. or gap<10. or f.get("attacks",0)>0):continue
@@ -104,7 +123,7 @@ func resolve(sim,hit:Dictionary,power:float,plate:float,visual:bool=true)->void:
 func _shoot(sim,foe:Dictionary,marked:bool)->void:
 	var a:Dictionary=sim.ally
 	if sim.get("smoke")!=null and sim.smoke.blocks(a.pos,foe.pos):return
-	var muzzle:Vector3=a.pos+Sight.muzzle("rifle",a.pitch).rotated(UP,a.yaw)
+	var muzzle:Vector3=a.pos+Sight.muzzle(a.hand,a.pitch).rotated(UP,a.yaw)
 	var breech:Vector3=a.pos+UP*1.41
 	_geometry.clear()
 	var heart:Vector3=_geometry.pose(foe).sternum
@@ -122,16 +141,24 @@ func _shoot(sim,foe:Dictionary,marked:bool)->void:
 	var end:=muzzle+direction*minf(distance+5.,MARK_RANGE if marked else REACH)
 	var hit:=_geometry.trace(sim.space,sim.foes,muzzle,end)
 	hit.origin=muzzle
+	hit.partner=true
+	hit.weapon=a.hand
+	hit.suppressed=a.hand=="pistol" and a.get("suppressed",false)
 	if hit.zone=="cover" and muzzle.distance_to(hit.point)<.51:return
 	if rounds.size()<5:rounds.append(hit)
 	_shots+=1
 	a.ammo-=1
-	a.magazines.rifle[0]=a.ammo
+	a.magazines[a.hand][0]=a.ammo
+	a.ready_at=a.clock+Arsenal.GUNS[a.hand].cycle
 	_kick=STROKE
-	if _burst==0:_burst=3 if marked or sim.player.reload>.0 else 2
+	if a.hand in ["sniper","shotgun"]:_burst=1
+	elif _burst==0:_burst=3 if marked or sim.player.reload>.0 else 2
 	_burst-=1
 	var gain:float=clampf(.69-.017*sim.player.pos.distance_to(muzzle),.13,.65)
-	sim.cue.emit(["carbine1","carbine2","carbine3"][_shots%3],gain,1.085+.013*(_shots%3))
+	if hit.suppressed:sim.cue.emit("muffled",gain,1.06)
+	elif a.hand not in ["sniper","shotgun"]:
+		var family:={"rifle":"carbine","pistol":"sidearm","lmg":"lightmg","smg":"compact"}
+		sim.cue.emit(family[a.hand]+str(1+_shots%3),gain,1.085+.013*(_shots%3))
 	_delay=.16 if _burst>0 else (1.04 if marked else 1.61)
 	if hit.target>=0:
 		_damage(sim,hit)
@@ -148,11 +175,12 @@ func _magazine(sim,dt:float)->void:
 	if a.reload>.0:
 		a.reload=maxf(.0,a.reload-dt)
 		if a.reload==.0:
-			a.ammo=MAG
-			a.magazines.rifle[0]=MAG
+			a.ammo=a.capacity
+			a.reload_saved=.0
+			a.magazines[a.hand]=[a.capacity,.0]
 			sim.cue.emit("insert",.37,1.08)
-	elif (a.ammo<=0 or (target<0 and a.ammo<MAG/2)) and _kick<=.0:
-		a.reload=LOAD
+	elif (a.reload_saved>.0 or a.ammo<=0 or (target<0 and a.ammo<a.capacity/2)) and _kick<=.0 and a.ready_at<=a.clock:
+		a.reload=duration(a.hand)*(1.-a.reload_saved)
 		_burst=0
 		sim.cue.emit("unseat",.38,1.07)
 
@@ -160,7 +188,8 @@ func act(sim,dt:float,facing:Vector3)->void:
 	var a:Dictionary=sim.ally
 	_delay=maxf(.0,_delay-dt)
 	_kick=maxf(.0,_kick-dt)
-	_magazine(sim,dt)
+	if a.hand=="knife" and sim._live(target):_draw(a)
+	if a.hand!="knife":_magazine(sim,dt)
 	a.amount=1.
 	var speed:float=a.vel.length()
 	var engaging:bool=sim._live(target) and speed<4.15
@@ -175,14 +204,14 @@ func act(sim,dt:float,facing:Vector3)->void:
 		pitch=atan2(gap.y-.19-(.44 if f.in_cover else .0),depth)
 		if speed<.21 and (_delay>.37 or a.reload>.0) and _kick<=.0:
 			a.in_cover=sim.space.shield_from(f.pos,a.pos).is_finite()
-		if _delay<=.0 and a.reload<=.0 and a.ammo>0 and a.hit<=.0:
+		if _delay<=.0 and a.ready_at<=a.clock and a.reload<=.0 and a.ammo>0 and a.hit<=.0:
 			if sim.forward(a).dot(facing.normalized())>.998 and absf(a.pitch-pitch)<.04:
 				_shoot(sim,f,target==a.mark)
 	sim.orient(a,facing,7.8,dt)
 	a.pitch=move_toward(a.pitch,pitch,dt*3.6)
 	if a.reload>.0:
 		a.action="reload"
-		a.phase=1.-a.reload/LOAD
+		a.phase=1.-a.reload/a.reload_full
 	elif _kick>.0:
 		a.action="shoot"
 		a.phase=1.-_kick/STROKE

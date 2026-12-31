@@ -171,8 +171,8 @@ func _run()->void:
 	_pad(JOY_BUTTON_DPAD_DOWN)
 	_key(KEY_F)
 	_check(_events.count("command")==2 and _events.back()=="breach","command and interaction distinct")
-	_check(not hud._threatens_player({"warning":"red","munitions":[],"aim_ally":true}),"ally warning")
-	_check(hud._threatens_player({"warning":"gold","munitions":[]}),"player warning")
+	_check(not hud._threatens_player({"pattern":"charge","warning":"red","munitions":[],"aim_ally":true}),"ally warning")
+	_check(hud._threatens_player({"pattern":"slash","warning":"gold","munitions":[]}),"player warning")
 	controls.touch=true
 	shelf.host={"left":.071,"right":.019,"top":.03,"bottom":.06}
 	for size in [Vector2i(320,568),Vector2i(360,800),Vector2i(500,500),Vector2i(640,360),Vector2i(844,390),Vector2i(1280,720)]:

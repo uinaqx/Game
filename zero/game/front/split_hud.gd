@@ -82,9 +82,11 @@ func _draw()->void:
 			_panels.remove_at(slot)
 		else:_second_threats(sim)
 	_markers(sim,self_unit,mate,scoped)
+	if sim.get("battle"):preload("res://front/coast_hud.gd").draw(self,sim,lens,scoped,seat)
 	if not alive:return
+	if g.get("locker")!=null:g.locker.paint_pickup(self,seat==1,true)
 	if seat==0:_sights.paint(self,sim,_panels)
-	elif not sim.partner.waiting:
+	elif not sim.partner.waiting and self_unit.hand!="knife":
 		if not scoped:_second_sight(self_unit)
 		elif self_unit.hit_confirm>.0 and not self_unit.last_shot.is_empty():
 			_sights._confirm(self,frame.get_center(),self_unit.last_shot,self_unit.shot_age,clampf(1./ui_scale,1.,1.35))
@@ -106,6 +108,7 @@ func _life(unit:Dictionary,i:int,y:float,primary:bool)->void:
 	_meters.paint(self,unit.uid,Rect2(20.,y+13.,width,5. if primary else 3.),dye)
 
 func _goal(sim)->Vector3:
+	if sim.get("battle") and (sim.battle.lookout() or sim.battle.blocked(sim) or sim.carrying()):return Vector3.INF
 	if sim.task<2:return sim.layout.stations[sim.task][seat]
 	if sim.complete:return sim.layout.exit
 	return Vector3.INF
@@ -116,9 +119,15 @@ func _header(sim,unit:Dictionary,mate:Dictionary)->void:
 	_life(mate,1-seat,55.,false)
 	var x:=w*.5
 	var goal:=_goal(sim)
-	var title:String=sim.action_name() if goal.is_finite() else "清理出口"
+	var title:String=sim.battle.label(sim) if sim.get("battle") else sim.action_name() if goal.is_finite() else "清理出口"
 	txt(title,x,25.,20 if g.shelf.prefs.large else 18,WHITE,0,w-348.,3)
 	var distance:="%d m"%ceili(unit.pos.distance_to(goal)) if goal.is_finite() else "%d / %d"%[sim.kills,sim.total]
+	if sim.get("battle") and not goal.is_finite():
+		var b=sim.battle
+		if b.lookout():distance="02 / 02" if b.pair==1 else "01 / 02"
+		elif sim.carrying():distance="%d m"%ceili(unit.pos.distance_to(b.aid.SAFE))
+		elif b.blocked(sim):distance="%d / %d"%[b.tanks.size()-b.tanks.filter(func(t):return not t.down).size(),b.tanks.size()]
+		else:distance="…"
 	mono(distance,x-13.,52.,16,FIELD.PALE,1)
 	line(x,46.,x,58.,Color(TEXT,.55))
 	txt("G 标记" if seat==0 else "↓ 标记",x+13.,52.,15,TEXT,-1,69.,2)
@@ -130,9 +139,13 @@ func _header(sim,unit:Dictionary,mate:Dictionary)->void:
 		_panels.append(Rect2(7.,76.,126.,30.))
 	var hand:String=unit.hand
 	var tint:=_team_color(seat)
-	_arms.glyph(self,hand,Vector2(w-131.,24.),64.,tint)
-	txt(WEAPONS[hand],w-19.,24.,17,WHITE,1,77.,3)
+	var suppressed:bool=hand=="pistol" and unit.get("suppressed",false)
+	_arms.glyph(self,hand,Vector2(w-131.,24.),64.,tint,suppressed)
+	txt("消音手枪" if suppressed else WEAPONS[hand],w-19.,24.,17,WHITE,1,77.,3)
 	if hand=="knife":
+		if seat==1:
+			txt("近身",w-19.,54.,16,tint,1)
+			return
 		_glyph("ultimate",w-74.,54.,18.,tint)
 		mono("%d%%"%int(unit.focus),w-19.,54.,16,tint,1)
 		return
@@ -271,13 +284,14 @@ func _second_threats(sim)->void:
 	if not sim._ending:
 		for foe in sim.foes:
 			for shell in foe.munitions:
+				if shell.kind!="grenade":continue
 				if (danger.is_empty() or shell.left<danger.left) and sim.blast_reaches(shell):danger=shell
 	if not danger.is_empty():_fuse(sim,danger,lens)
 	var mid:=frame.get_center()
 	for i in sim.foes.size():
 		var f:Dictionary=sim.foes[i]
 		if f.hp<=.0:continue
-		var warning:bool=f.warning!="" and f.get("aim_ally",false)
+		var warning:=Sights.has_tell(f,true)
 		if not warning and i!=a.get("aim_id",-1) and not _meters.draining(f.uid):continue
 		var eye:=Sights.face_point(g.fight,f)
 		var visible_here:bool=not lens.is_position_behind(eye) and sim.space.cast(lens.global_position,eye).zone=="miss"

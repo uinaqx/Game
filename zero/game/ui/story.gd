@@ -26,7 +26,7 @@ func _caption_layout(text:String,width:float,px:int)->PackedStringArray:
 func _balanced(text:String,width:float,px:int)->PackedStringArray:
 	if "\n" in text:return wrapped(text,width,px)
 	if measure(text,px)<=width:return PackedStringArray([text])
-	if measure(text,px)>width*2.+2.:return wrapped(text,width,px)
+	if measure(text,px)>width*2.+2.:return _paragraph(text,width,px)
 	var lines:=PackedStringArray()
 	var best:=INF
 	for boundary in range(1,text.length()):
@@ -52,7 +52,34 @@ func _balanced(text:String,width:float,px:int)->PackedStringArray:
 		if penalty<best:
 			best=penalty
 			lines=PackedStringArray([a,b])
-	return wrapped(text,width,px) if lines.is_empty() else lines
+	return _paragraph(text,width,px) if lines.is_empty() else lines
+
+# A long note is allowed more than two rows. Keep punctuation with its
+# preceding phrase and distribute the last few words across the paragraph.
+func _paragraph(text:String,width:float,px:int)->PackedStringArray:
+	var rows:=PackedStringArray()
+	var s:=text
+	while not s.is_empty():
+		var count:=ceili(measure(s,px)/maxf(width,1.))
+		if count<=1:
+			rows.append(s)
+			break
+		var target:=measure(s,px)/count
+		var best:=INF
+		var split:=1
+		for j in range(1,s.length()):
+			var line_w:=measure(s.left(j),px)
+			if line_w>width+.1:break
+			if s[j-1] in "“‘（「《【(" or s[j] in "”’）》】」)，、；：。？！…—":continue
+			var penalty:=absf(line_w-target)
+			if measure(s.substr(j),px)>(count-1)*width+.1:penalty+=px*10.
+			if s[j-1] in "。？！…，、—":penalty-=px*2.1
+			if penalty<best:
+				best=penalty
+				split=j
+		rows.append(s.left(split))
+		s=s.substr(split)
+	return rows
 
 func _subtitles(row:Dictionary,is_waiting:bool,age:float)->void:
 	var name_:String=row.who
@@ -144,9 +171,11 @@ func _film()->void:
 		var granted:=t>1.72
 		progress(Vector2(x,y+24.),width,t/1.72,MOSS,2.)
 		icon("eye",x+27.,y,29.,MOSS if granted else TEXT)
-		txt("欢迎回家" if granted else "虹膜与生物特征匹配",w*.5+11.,y,22,MOSS if granted else WHITE,0)
+		txt("欢迎回家" if granted else "虹膜及生物特征匹配",w*.5+11.,y,22,MOSS if granted else WHITE,0)
 	if code in ["threat","trigger"]:_target(code,t)
-	if shot.close=="fade" and u>.88:draw_rect(frame,Color(BLACK,smoothstep(.88,1.,u)))
+	if shot.close=="fade":
+		var fade:=smoothstep(f.length-.50,f.length,t) if code=="kit" else smoothstep(.88,1.,u)
+		if fade>0.:draw_rect(frame,Color(BLACK,fade))
 	if shot.close=="snap" and u>.955:draw_rect(frame,Color(BLACK,smoothstep(.955,1.,u)))
 func _target(code:String,t:float)->void:
 	var trigger:=code=="trigger"
@@ -242,18 +271,18 @@ func _archives()->void:
 	ring_icon("pause","pause",x+field_w-24.,y+20.,48.)
 	if doc.lines.any(func(row):return g.film.recorded(row)):
 		ring_icon("voice","sound",x+field_w-84.,y+20.,48.)
-	var dy:=y+73.
+	var dy:=y+65.
 	var pitch:float=(field_w+7.)/float(last)
 	for j in last:
 		var hot:=zone("doc_"+str(j),Rect2(x+j*pitch,dy-20.,pitch-7.,43.))
 		var c:=AMBER if j==count or hot else (MOSS if int(g.run.heard)&(1<<j) else QUIET)
 		progress(Vector2(x+j*pitch,dy-13.),pitch-7.,g.rec_time/maxf(.1,g.rec_total) if j==count else 1.,c,3.)
 		mono("%02d"%(j+1),x+j*pitch,dy+7.,15,c)
-	dy+=54.
+	dy+=44.
 	txt(doc.stamp+"     /     "+doc.source,x,dy,18,QUIET,-1,field_w)
-	dy+=45.
+	dy+=37.
 	txt(doc.title,x,dy,34,WHITE,-1,field_w)
-	dy+=50.
+	dy+=44.
 	var tight:=pane_h<566.
 	var full:bool=g.shelf.prefs.large or tall
 	var size0:=23 if full else 21
@@ -263,18 +292,15 @@ func _archives()->void:
 	var rows:=0
 	var names:=72.
 	var spacing:=27. if tight else 31.
-	var gaps:=8. if tight else 12.
+	var gaps:=6. if tight else 9.
 	for p in 10:
 		tallies=_caption_layout(doc.excerpt,field_w-6.,size0).size()
 		rows=0
 		for line0 in doc.lines:rows+=_caption_layout(line0.text,field_w-names,size1).size()
-		if tallies*spacing+rows*(spacing-1.)+gaps*doc.lines.size()+34.<=room:break
+		if tallies*spacing+rows*(spacing-1.)+gaps*doc.lines.size()+39.<=room:break
 		if size1>17:
 			size0-=1;size1-=1
 		spacing=maxf(21.,spacing-1.3)
-	dy=_transcript(doc.excerpt,x,dy,field_w-6.,size0,spacing,TEXT)
-	line(x,dy+3.,x+field_w,dy+3.,RULE)
-	dy+=31.
 	for j in doc.lines.size():
 		var row:Dictionary=doc.lines[j]
 		var hot:bool=j==maxi(0,g.rec_row)
@@ -283,6 +309,12 @@ func _archives()->void:
 		txt(row.who,x+10.,dy,17,col,-1,names-13.)
 		dy=_transcript(row.text,x+names,dy,field_w-names,size1,spacing-1.,WHITE if hot else TEXT)
 		dy+=gaps
+	# The document speaks first. Zhou’s own annotation belongs below the
+	# transcript, and becomes legible on its own once the last line ends.
+	txt("周恪的记录",x,dy+1.,16,MOSS)
+	line(x+93.,dy+1.,x+field_w,dy+1.,RULE)
+	dy+=34.
+	_transcript(doc.excerpt,x,dy,field_w-6.,size0,spacing,TEXT)
 	var foot:=y+pane_h-27.
 	var prev:=116.
 	if count>0:chip("prev","上一份","back",Rect2(x,foot-25.,prev,50.))
@@ -302,10 +334,10 @@ func _end()->void:
 	else:
 		var a:=smoothstep(6.55,7.10,t)*(1.-smoothstep(13.39,14.19,t))
 		var row_y:=mid-156.
-		for pair in [["周  恪","行动员"],["许  棠","研究员"],["孟  川","护卫长"],["严  峥","指挥官"]]:
+		for pair in [["周  恪","行动员"],["许  棠","研究员"],["孟  川","护卫长"],["严  峥","指挥官"],["邵  宁","搭档"]]:
 			txt(pair[0],l-26.,row_y,24,Color(WHITE,a),1)
 			txt(pair[1],l+26.,row_y,21,Color(TEXT,a))
-			row_y+=55.
+			row_y+=49.
 		txt("制作工具    Godot  /  Blender  /  Sound",l,mid+108.,17,Color(QUIET,a),0,w-64.)
 		txt("故事与人物均为虚构",l,mid+154.,18,Color(TEXT,a),0)
 	if t>2.:hud_button("end","继续",Rect2(w-115.,h-68.,94.,46.))

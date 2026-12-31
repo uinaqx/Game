@@ -32,6 +32,13 @@ var _lighter:Node3D
 var _glass:Node3D
 var _optic:MeshInstance3D
 var _scar:MeshInstance3D
+var _issued:="rifle"
+var _exchange:=Vector3(3.1,7.693,11.386)
+
+func equip_for_shot(model:String,marks:Array[Vector2])->void:
+	_issued=model
+	if marks.size()==3:_exchange=Vector3(marks[0].x,marks[1].x,marks[2].x)
+
 
 func _relic(kind:String)->Node3D:
 	var obj:=Object3.new()
@@ -681,11 +688,19 @@ func _transfer(sec:float)->void:
 func _armour()->void:
 	# A cut on the movement bridges the standing change and the snap of the
 	# goggles. The upper receiver then comes into frame under his right eye.
-	var sec:=3.1*_u
+	var sec:=_t
+	var dialogue:=maxf(0.,sec-_exchange.x)
+	var reaction:=_beat(_exchange.y-.66,_exchange.y+.63,_exchange.z+.22,sec)
+	var leave:=smoothstep(_exchange.z+2.22,_exchange.z+3.64,sec)
 	hero.position=Vector3(-.24,0,-.976)
 	other.position=Vector3(.932,0,-.192)
-	other.rotation.y=1.047
-	_act(other,"stand",_breath(),1.,Vector3(-.084,.14,.0),Vector3.ZERO,"neutral",_blink(),Vector2(.03,-.11),0.)
+	# He glances back at the soldier before turning to the door. The left
+	# sleeve catches the soldier's eye as he remembers the oil on Shao's arm.
+	other.rotation.y=1.047-.48*leave
+	var aside:=_beat(.02,.45,1.57,dialogue)
+	var nod:=_beat(_exchange.z+.02,_exchange.z+.31,_exchange.z+.88,sec)
+	var orders:=Vector3(-.084-.049*nod,.14-.31*aside-.42*leave,.029*reaction)
+	_act(other,"stand",_breath(),1.,orders,Vector3(.0,-.079*aside,.0),"neutral",_blink(),Vector2(.03-.2*aside-.37*leave,-.11),_words("严峥"))
 	if sec<1.758:
 		hero.rotation.y=-.341
 		var reach:=smoothstep(.097,1.114,sec)
@@ -711,7 +726,7 @@ func _armour()->void:
 		var pos:=Vector3(.062,1.521,-2.037)
 		_shoot(pos,_eyes()-Y*.077*(1.-reach),lerpf(37.,61.,_narrow),Vector2(.537,.416),.244,2.24)
 	else:
-		hero.weapon("rifle")
+		hero.weapon(_issued)
 		hero.rotation.y=-.901+.168*_narrow
 		if hero.face:hero.face.goggles(true)
 		# The chamber is open at the cut. The left thumb moves to the
@@ -721,8 +736,9 @@ func _armour()->void:
 		var catch:=smoothstep(2.023,2.311,sec)*(1.-smoothstep(2.416,2.799,sec))
 		var kick:=_beat(2.373,2.421,2.519,sec)
 		hero.charging=1.-smoothstep(2.387,2.448,sec)
-		var r:=Basis.from_euler(Vector3(.143+(.751+.073*_narrow)*lift,-.043,-.162))
-		var p:=Vector3(.108+.031*lift,1.117+.103*lift+.009*kick,-.259-.065*lift)
+		var low:=smoothstep(.02,1.09,dialogue)
+		var r:=Basis.from_euler(Vector3(.143+(.751+.073*_narrow)*lift-.91*low,-.043,-.162-.09*reaction))
+		var p:=Vector3(.108+.031*lift,1.117+.103*lift+.009*kick-.094*low+.034*reaction,-.259-.065*lift-.059*low)
 		var gun:=hero.global_transform*Transform3D(r,p)
 		var rail:=Transform3D(Basis.from_euler(Vector3(-.22,-.38,1.23)),Vector3(-.009,.017,-.238))
 		var tab:=Transform3D(Basis.from_euler(Vector3(.115,-.405,.143)),Vector3(-.044+.014*kick,.016,-.098))
@@ -730,7 +746,16 @@ func _armour()->void:
 		press.origin.x-=.074*sin(catch*PI)
 		hero.grip(false,gun,1.,hero.global_basis*Vector3(.572,-1.,.511))
 		hero.grip(true,gun*press,.856-.293*catch,hero.global_basis*Vector3(-.622,-1.,.347))
-		_act(hero,"stand",_breath(),1.,Vector3(-.19+.149*lift,.045,-.061),Vector3(-.065,.0,.0),"stern",0.,Vector2(.0,.0),0.)
+		var head:=Vector3(-.19+.149*lift-.246*reaction,.045-.32*low+.51*reaction,-.061+.029*reaction)
+		_act(hero,"stand",_breath(),1.,head,Vector3(-.065,-.061*low,.0),"numb" if reaction>.33 else "stern",_blink()*low,Vector2(.24*low-.48*reaction,-.49*reaction),_words("周恪"))
+		if sec>=_exchange.x:
+			if sec>=_exchange.y-.29 and sec<_exchange.z-.01:
+				var push:=smoothstep(_exchange.y-.29,_exchange.z,sec)
+				_shoot(Vector3(.054+.073*push,1.63,-2.11+.149*push),_eyes()-Y*.09,lerpf(35.,64.,_narrow),Vector2(.485,.44),.097,1.95)
+			else:
+				var axis:=Vector3(.26+.125*leave,1.63,-1.32-.057*leave)
+				_shoot(axis,_commander(),lerpf(32.,53.,_narrow),Vector2(.514,.367),.113,2.65)
+			return
 		var p_eye:=Vector3(.017-.126*lift+.167*_narrow,1.467-.048*lift,-2.331+.038*lift-.111*_narrow)
 		_shoot(p_eye,_eyes()-Vector3(-.108,.142-.013*lift,.0),lerpf(35.2,61.,_narrow),Vector2(.528+.079*_narrow,.457),.353,2.76)
 

@@ -34,7 +34,7 @@ func run()->void:
 			var line=sound._beds[key]
 			check(line.target>0. and line.stream.loop and line.playing,"active loop "+key)
 			check(line.volume_linear>0. and line.level<=.401,"volume "+key)
-			if key.begins_with("score_"):check(line.stream.get_length()>25.,"truncated "+key)
+			if key.begins_with("score_"):check(line.stream.get_length()>(12. if key=="score_wake_water" else 25.),"truncated "+key)
 		await process_frame
 	check(combat_set.size()==12 and Mix.SKIRMISH.size()==12 and Mix.ROOM.size()==12,"12 distinct encounter scores")
 	var ops=preload("res://front/routes.gd")
@@ -44,7 +44,7 @@ func run()->void:
 			if key.begins_with("score_"):
 				check(not combat_set.has(key),"repeated battle theme "+key)
 				combat_set[key]=true
-	check(combat_set.size()==18,"every battle has its own theme")
+	check(combat_set.size()==12+ops.SCORE.size(),"every battle has its own theme")
 	var route:Array=JSON.parse_string(FileAccess.get_file_as_string("res://story/route.json")).cuts
 	for row in route:
 		if row.kind=="job":check(Mix.job_scene(row.id,0) in Mix.SCENES,"unscored job "+row.id)

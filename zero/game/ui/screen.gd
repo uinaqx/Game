@@ -8,9 +8,9 @@ func _failed()->void:
 	var x:=(w-wd)*.5
 	var y:=h*.5-174.
 	mono("SIGNAL LOST     /     %02d"%(g.beat.get("index",g.run.stage)+1),x,y,16,ALERT)
-	txt("行动中断" if g.job_id in ["skiff","gondola"] or g.beat.id=="inspection" else "交战中断",x,y+56.,42,WHITE)
+	txt("行动中断" if g.job_id in ["skiff","gondola","overwatch"] or g.beat.id=="inspection" else "交战中断",x,y+56.,42,WHITE)
 	line(x,y+101.,x+wd,y+101.,RULE)
-	var desc:String="快艇受损  /  从上个航段继续" if g.job_id=="skiff" else "吊台被击中。火箭弹出膛后，往空轨道挪。" if g.job_id=="gondola" else g.beat.task
+	var desc:String="救护车没能通过。优先打掉朝车队瞄准的炮位。" if g.job_id=="overwatch" else "快艇受损  /  从上个航段继续" if g.job_id=="skiff" else "吊台被击中。火箭弹出膛后，往空轨道挪。" if g.job_id=="gondola" else g.beat.task
 	vert(desc,x,y+144.,wd-12.,22,32.,TEXT,3)
 	btn("retry","从这里重试",Rect2(x,y+238.,wd,67.),"retry",true,true,24,"A" if pad else "" if mobile else "R")
 	btn("settings","调整难度",Rect2(x,y+317.,wd*.49,60.),"gear",false,false,20)
@@ -79,6 +79,31 @@ func _race_result()->void:
 	btn("return","返回训练",Rect2(x,y,width*.43,64.),"back")
 	btn("retry","再跑一局",Rect2(x+width*.45,y,width*.55,64.),"retry",true,true)
 
+func _rescue_result()->void:
+	var width:=minf(w-92.,791.)
+	var x:=(w-width)*.5
+	var y:=h*.5-(278. if tall else 243.)
+	var s:Dictionary=g.summary
+	mono("07    /    12       +       EVACUATION",x,y,16,MOSS)
+	txt("七号车",x,y+66.,46,WHITE)
+	var note:="小陆也到了。他让我替他谢谢你。" if s.observer else "老郑带人折回去接小陆了。"
+	var reply:="人齐了，船开了。"
+	match s.get("intercept",""):
+		"missed":reply="后窗碎了。人都没事。"
+		"guns":reply="看见你开枪了。它掉头了！"
+		"signal":reply="告诉岸上的炮班，谢了！"
+	vert("七号车　“"+reply+note+"”",x,y+135.,width,22,33.,TEXT,3)
+	var row:=y+(248. if tall else 210.)
+	line(x,row-31.,x+width,row-31.,RULE)
+	var stats:=[["同步狙击","%02d / 02"%s.score],["空中掩护时中弹",str(s.faults)],["用时",format_time(s.time)]]
+	for i in stats.size():
+		var left_x:=x+i*width/3.
+		txt(stats[i][0],left_x,row,18,MOSS,-1,width/3.-8.,1,true)
+		mono(stats[i][1],left_x,row+41.,30,WHITE)
+	line(x,row+86.,x+width,row+86.,RULE)
+	btn("return","返回小队行动",Rect2(x,row+113.,width,65.),"back",true,true)
+	btn("retry","从引航楼重来",Rect2(x,row+191.,width,60.),"retry")
+
 func _result()->void:
 	var complete:bool=g.mode=="complete"
 	var training:bool=g.training
@@ -91,6 +116,9 @@ func _result()->void:
 	_curtain(not complete)
 	if complete:blend(frame,Color("19241aaa"),Color("100f0c44"))
 	_edge()
+	if not complete and g.summary.get("coast",false):
+		_rescue_result()
+		return
 	if not complete and g.summary.has("lap") and not g.summary.lap.is_empty():
 		_race_result()
 		return
@@ -112,6 +140,7 @@ func _result()->void:
 		txt(detail,x,y,23,AMBER,-1,width-7.)
 		stats=[["用时",format_time(g.summary.time)],["完美防御" if is_combat else "目标得分",str(g.summary.score)],["连击" if is_combat else "失误",str(g.summary.faults)]]
 		if g.summary.has("infiltrated"):stats=[["用时",format_time(g.summary.time)],["无声制服",str(g.summary.score)],["触发警报",str(g.summary.faults)]]
+		if g.job_id=="overwatch":stats=[["用时",format_time(g.summary.time)],["摧毁目标",str(g.summary.score)],["车队中弹",str(g.summary.faults)]]
 		if g.summary.get("paired",false):
 			stats=[["用时",format_time(g.summary.time)],["共同制敌",str(g.summary.score)],["救起队友",str(g.summary.faults)]]
 	line(x,y+39.,x+width,y+39.,RULE)
@@ -141,6 +170,7 @@ func _draw()->void:
 		return
 	match g.mode:
 		"menu":_menu()
+		"locker":g.locker.paint(self)
 		"work":_job()
 		"brief":_brief()
 		"fight","walk":
@@ -166,7 +196,11 @@ func _draw()->void:
 		"failed":_failed()
 		"result","complete":_result()
 		"black":draw_rect(frame,BLACK)
-	if g.mode in ["fight","walk","passage"] and g.line_left>0.:_field_words()
+	if g.mode in ["fight","walk","passage"] and g.get("locker")!=null and not g.duo.active:
+		g.locker.paint_pickup(self)
+	if g.mode in ["fight","walk","passage","work"] and g.line_left>0.:
+		if g.mode=="work":_on_task_line()
+		else:_field_words()
 	if g.message_time>0.:
 		var width:=minf(w-64.,measure(g.message,20)+80.)
 		var r:=Rect2((w-width)*.5,h*.21-23.,width,55.)
@@ -178,3 +212,21 @@ func _draw()->void:
 	if g.shelf.prefs.fps and not g.mode in ["black","credits","film"]:
 		mono(str(Engine.get_frames_per_second())+" FPS",w-8.,h-11.,12,MOSS,1)
 	if g.transfer.active:g.transfer.paint(self)
+
+# Keep the interaction surface and vehicle reticle clear. Door locks and
+# vehicle dashboards use opposite margins and differ in portrait mode.
+func _on_task_line()->void:
+	var compact:bool=g.job_id in ["bells","mirrors"]
+	var y:=h-37. if compact else h*.205 if g.job_id=="gondola" else h*.79
+	var edge:=46. if compact else 80. if tall else 240.
+	var width:=w-edge*2.
+	var size:=23 if g.shelf.prefs.large else 20
+	var rows:=_caption_layout(g.field_line,width,size)
+	var total:float=(size+5.)*rows.size()
+	var top_y:=minf(y-total*.5,h-total-9.)
+	var a:=minf(smoothstep(.0,.12,g.line_span-g.line_left),smoothstep(.0,.24,g.line_left))
+	for i in rows.size():
+		var yy:=top_y+(size+5.)*(i+.5)
+		var tw:=minf(width,measure(rows[i],size))+48.
+		_shade_at(Rect2((w-tw)*.5,yy-17.,tw,34.),a*.58)
+		txt(rows[i],w*.5,yy,size,Color(WHITE,a),0,width,4,true)

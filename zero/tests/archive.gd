@@ -44,8 +44,13 @@ func start()->void:
 		for j in fields.size():
 			var caption:String=fields[j]
 			var parts:PackedStringArray=g.hud._caption_layout(caption,534. if j==0 else 468.,23 if j==0 else 22)
-			verify(parts.size() in [1,2] and "".join(parts)==caption,doc.id+" transcript complete")
-			verify(parts.size()==1 or parts[1].length()>2,doc.id+" no isolated punctuation")
+			verify(parts.size() in ([1,2,3,4] if j==0 else [1,2]) and "".join(parts)==caption,doc.id+" transcript complete")
+			verify(parts.size()==1 or parts[-1].length()>2,doc.id+" no isolated punctuation")
+			for part in range(1,parts.size()):
+				verify(parts[part][0] not in "”’，。？！…—",doc.id+" punctuation detached")
+		var letters:=0
+		for caption in fields:letters+=caption.length()
+		verify(g.rec_total>letters/6.5,doc.id+" first-person excerpt reading time")
 		if g.sound.takes.is_empty():
 			verify(not g.archive._personal and g.sound.reading.is_empty(),doc.id+" subtitle only")
 			if doc.id=="raw":

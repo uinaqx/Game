@@ -12,6 +12,8 @@ uniform vec3 shift = vec3(0.,0.,-1.);
 uniform vec3 accent = vec3(1.);
 uniform float variation = 0.;
 uniform bool quiet = false;
+uniform bool incoming = false;
+uniform bool traced = true;
 uniform float flight_time = .115;
 uniform bool intercepted = false;
 uniform bool sidearm = false;
@@ -87,7 +89,7 @@ void vertex(){
 				p*=1.-span*(.5-cell.y);
 				cell.y=.0;
 				cell.x*=1.-.51*t;
-				fade*=smoothstep(.48,2.1,range_m);
+				fade*=traced?smoothstep(.48,2.1,range_m):.0;
 			}else{
 				if(pellet.w<.5)fade=.0;
 				vec3 toward=-p/max(.001,range_m);
@@ -148,15 +150,15 @@ void vertex(){
 			// streak departs along the actual reflection. Keep the kink
 			// anchored at impact even after the player has moved on.
 			float u=clamp(age/flight_time,.0,1.);
-			bool incoming=weight<-.5;
-			motion=incoming?-socket:shift;
-			float front=incoming?1.:u;
-			float tail=incoming?ease*.89:max(.0,(age-.081)/flight_time);
+			bool approaching=weight<-.5;
+			motion=approaching?-socket:shift;
+			float front=approaching?1.:u;
+			float tail=approaching?ease*.89:max(.0,(age-.081)/flight_time);
 			tail=min(front,tail);
-			p=(incoming?socket:vec3(.0))+motion*mix(tail,front,cell.y+.5);
+			p=(approaching?socket:vec3(.0))+motion*mix(tail,front,cell.y+.5);
 			cell.y=.0;
 			cell.x*=clamp(-(MODELVIEW_MATRIX*vec4(p,1.)).z*.229,1.,2.38);
-			fade*=incoming?1.-.46*t:1.-smoothstep(.74,1.32,u+(age-u*flight_time)*6.);
+			fade*=approaching?1.-.46*t:1.-smoothstep(.74,1.32,u+(age-u*flight_time)*6.);
 		}else if(kind>12.5){
 			float u=age/flight_time;
 			p=shift*min(u,1.);
@@ -211,11 +213,14 @@ void vertex(){
 				}
 			}
 		}else if(kind<4.5){
-			if(intercepted)fade=.0;
+			if(intercepted || !traced)fade=.0;
 			// Shutter trace. Keep both ends in world space, suppress head-on
 			// paths and truncate the tail on long shots or point-blank hits.
 			float distance_hit=max(.0001,length(shift));
 			float span=min(.958,gas.z/distance_hit)*(1.-.77*t);
+			// Incoming streaks start close to the visible bore and shed
+			// their tail towards impact. Both ends stay on the fired ray.
+			if(incoming)span=(.98-.83*ease)*smoothstep(.26,1.,distance_hit);
 			p+=shift*(1.-span*(.5-cell.y));
 			motion=shift;
 			cell.y=.0;
@@ -224,9 +229,17 @@ void vertex(){
 			float depth=max(.0,-(MODELVIEW_MATRIX*vec4(p,1.)).z);
 			float pixel=2.*depth/max(1.,abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y);
 			cell.x*=clamp(pixel*28.,1.,6.)*(1.-.44*t)*min(1.,gas.y);
-			color.rgb=mix(color.rgb,accent,weight);
+			if(incoming){
+				// Screen coverage for distant rifle fire in either viewport,
+				// preserving a fine, brighter core and a dim amber fringe.
+				float width=weight>.2?3.25:1.18;
+				cell.x=sign(cell.x)*clamp(pixel*width,.007,.145)*(1.-.24*t);
+				color.rgb=weight>.2?vec3(1.,.35,.08):vec3(1.,.88,.57);
+				fade*=reduced?1.:1.12;
+			}else color.rgb=mix(color.rgb,accent,weight);
 			float along=abs((MODELVIEW_MATRIX*vec4(shift/distance_hit,.0)).z);
-			fade*=smoothstep(.47,1.84,distance_hit)*(1.-.47*smoothstep(.978,1.,along));
+			float glare=incoming?.17:.47;
+			fade*=smoothstep(.47,1.84,distance_hit)*(1.-glare*smoothstep(.978,1.,along));
 		}else if(kind<5.5){
 			// Ignition sheets run from the exact socket to a ragged point.
 			// Only the flame follows the recoiling barrel. The trace doesn't.
@@ -241,6 +254,10 @@ void vertex(){
 			p=socket+motion*(cell.y>.0?jet*(1.-.43*t):.0);
 			cell=vec2(cell.x*gas.y*(1.-.53*t)*(sidearm?.71:1.),.0);
 			fade=(1.-smoothstep(.07,.96,t))*(sidearm && lateral?.0:1.);
+			if(incoming){
+				cell.x*=1.2;
+				p=socket+motion*min(.94*length(shift),length(p-socket)*1.22);
+			}
 			color.rgb=mix(color.rgb,vec3(1.,.49,.17),.38*t);
 		}else if(kind<6.5){
 			p+=min(1.,1.5/max(.001,length(shift)))*shift*weight;
@@ -266,6 +283,12 @@ void vertex(){
 			// looks straight down the barrel and the flames foreshorten.
 			p=socket-bore*p.z;
 			cell*=(1.-.46*t)*(sidearm?.74:1.)*gas.y;
+			if(incoming){
+				float depth=max(.0,-(MODELVIEW_MATRIX*vec4(p,1.)).z);
+				float px=2.*depth/max(1.,abs(PROJECTION_MATRIX[1][1])*VIEWPORT_SIZE.y);
+				cell*=clamp(px*62.,1.14,4.1);
+				color.rgb*=reduced?1.:1.22;
+			}
 			fade=1.-smoothstep(.04,1.,t);
 		}
 		if(quiet){

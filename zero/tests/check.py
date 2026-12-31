@@ -41,11 +41,16 @@ if not opt.no_import:test('import',H+['--import','--quit'])
 test('sound',[sys.executable,'tests/story_check.py','--decode'])
 test("script_sheet",[sys.executable,'tests/script_check.py','--csv','pipeline/配音台本.csv'])
 test('bridge',['node','tests/bridge.cjs'])
+test('field_sheet',[sys.executable,'pipeline/field_sheet.py','--check'])
 test('capture_source',[sys.executable,'pipeline/motion/capture.py','--check'])
 test('speech_curves',[sys.executable,'pipeline/articulation.py','--check'])
 test('face_topology',[sys.executable,'tests/face_topology.py'])
 heavy='squad_threat specialists_check outer_routes_check lockport_check storeline_check shaft_atrium_check cistern_check ringhall_check innerlab_check link_walk_check lockdown bunker_paths bunker_campaign engage_check engage_contacts roofs_views roofs_motion roofs_controls ballistics_check foes_check combat_hud stride_check'.split()
 suite = '''
+    board19 rescue19 tandem19 intercept19 observer19 rescue_route19 overwatch19 relay19
+    foreshore19 whitecap19 pilotage19 motor19 warfront19 platoon19
+    tutorial18 tutorial_touch18 loadout18 drops18 locker18 market_gate18 cover18 enemy18 firefx18
+    exposure18 radio18 radio_ui18 story18 inventory_route18 stream18
     arsenal arm_inputs weapon_art optic range_arms partner opposition new_impacts field_gallery
     wingman wing_arms rescue squad_threat split smokes smoke_view convoy joint_action sortie
     team_circuit walk_stream promenade cage_hud perch_recovery gantry_art inner_art river_art passages_expansion cross_dry_art cross_skiff_art cross_rail_art cross_terminal_art
@@ -66,11 +71,14 @@ for name in suite.split():
     params=[]
     if not opt.quick and name in heavy:params=['full']
     if name=='layout' and opt.quick:params=['fast']
+    if name=='board19' and not opt.quick:params=['play']
     if name=='field_gallery':params=['verify']
     if name=='trial':params=[str(out)]
     if name=='campaign':params=['exact'] if not opt.quick else ['one']
     if name=='restore':params=['restore','exact'] if not opt.quick else ['restore','one']
     test(name,H+['--script',f'../tests/{path}.gd']+(['--']+params if params else []),1800 if name in heavy else 900)
+test('detour19',H+['--script','../tests/rescue_route19.gd','--','detour'])
+test('touch19',H+['--script','../tests/overwatch19.gd','--','touch'])
 if opt.gpu:
     for case,script,args in [('gpu_touch','roofs_touch',[str(out/'touch')]),('gpu_flow','flow',[]),('bonus_gpu','bonus',[str(out/'ink')]),('locks_touch','locks_touch',[]),('render_tiers','location_tiers',[]),
                               ('residency','residency',['sweep']),('residency_roofs','residency',['race']),

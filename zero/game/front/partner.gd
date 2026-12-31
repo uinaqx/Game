@@ -95,6 +95,7 @@ func bandage_time()->float:
 func _lift(sim)->void:
 	waiting=false
 	_link=.0
+	_manual._bank(_a)
 	_manual.stop(_a)
 	_a.reach=.0
 	_a.reload=.0
@@ -119,6 +120,7 @@ func _local_order(sim,frame:Dictionary,dt:float)->void:
 	elif frame.interact and can_operate(sim):
 		waiting=true
 		_grace=.18
+		_manual._bank(_a)
 		_a.reload=.0
 		_manual.stop(_a)
 
@@ -138,9 +140,9 @@ func order_text()->String:
 	if _a.reload>.0:return "换弹"
 	return "跟随"
 
-func _say(sim,line:String)->void:
+func _say(sim,line_id:String)->void:
 	_a.talk=1.08
-	sim.radio.emit("邵宁",line)
+	sim.radio.emit("邵宁",line_id)
 
 func _clear_mark()->void:
 	_a.mark=-1
@@ -204,10 +206,10 @@ func command(sim)->void:
 	if local:return
 	if sim.lost or sim.won or sim.player.hp<=.0:return
 	if _a.down:
-		if _a.talk<=.0:_say(sim,"我在这儿，拉我一把！")
+		if _a.talk<=.0:_say(sim,"fXX_aid_02")
 		return
 	if _order==Order.STATION:
-		if _a.talk<=.0:_say(sim,"我守另一头。")
+		if _a.talk<=.0:_say(sim,"fXX_order_02")
 		return
 	var i:=_mark(sim)
 	if i>=0:
@@ -215,18 +217,18 @@ func command(sim)->void:
 		_mark_time=7.2
 		_think=.0
 		_fire.reset_focus()
-		_say(sim,"狙击手，我来压！" if sim.foes[i].kind=="marksman" else "看见了，我压住他！")
+		_say(sim,"fXX_order_03" if sim.foes[i].kind=="marksman" else "fXX_order_04")
 		return
 	var goal:=_point(sim)
 	if goal.is_finite():
 		_give(Order.ADVANCE,goal)
-		_say(sim,"我去那边，替你架枪。")
+		_say(sim,"fXX_order_05")
 	elif _order!=Order.FOLLOW or _a.mark>=0:
 		resume(sim)
-		_say(sim,"跟你走。")
+		_say(sim,"fXX_order_06")
 	else:
 		_give(Order.HOLD,_a.pos)
-		_say(sim,"我守这儿。")
+		_say(sim,"fXX_order_07")
 
 func to_station(sim,point:Vector3)->void:
 	if _order==Order.STATION and _a.destination==point:return
@@ -265,10 +267,10 @@ func on_station(sim)->bool:
 func resume(_sim)->void:
 	_give(Order.FOLLOW)
 
-func receive(sim,damage:float,from:Vector3)->void:
+func receive(sim,damage:float,from:Vector3,bullet:bool=false)->void:
 	if not is_up(sim) or _a.invulnerable>.0 or damage<=.0 or sim.player.hp<=.0:return
 	_a.hp=maxf(.0,_a.hp-damage*float([.71,.98,1.15][sim.difficulty]))
-	_a.invulnerable=.31
+	_a.invulnerable=.06 if bullet else .31
 	_a.hit=.125
 	_a.attacked=true
 	_rest=.0
@@ -281,6 +283,7 @@ func receive(sim,damage:float,from:Vector3)->void:
 	_a.reach=.0
 	_bandage=3.5 if _station_active() else 10.5
 	waiting=false
+	_manual._bank(_a)
 	if local:_manual.stop(_a)
 	_a.down=true
 	_a.vel=Vector3.ZERO
@@ -290,7 +293,7 @@ func receive(sim,damage:float,from:Vector3)->void:
 	_a.phase=.0
 	_a.amount=.0
 	_a.reload=.0
-	_say(sim,"周恪，我中弹了！")
+	_say(sim,"fXX_aid_03")
 
 func prompt(sim)->String:
 	if _a.down and sim.player.pos.distance_to(_a.pos)<=2.25 and sim.space.can_cut(sim.player.pos,_a.pos):
@@ -314,8 +317,8 @@ func _recover(sim,helped:bool)->void:
 	_rest=.0
 	if helped:
 		sim.cue.emit("cloth",.69,1.02)
-		_say(sim,"谢了，我能走。")
-	elif not _station_active():_say(sim,"包扎好了，我掩护你。")
+		_say(sim,"fXX_order_08")
+	elif not _station_active():_say(sim,"fXX_order_09")
 
 func _kneel(sim,dt:float)->void:
 	_a.scan=.0
@@ -467,6 +470,9 @@ func tick(sim,dt:float)->void:
 			_manual.tick(sim,dt,frame,_fire)
 			sim._stride(_a,dt)
 			return
+	if not local and sim.get("battle")!=null and sim.battle.assist(sim,self,dt):
+		sim._stride(_a,dt)
+		return
 	if _order==Order.STATION:
 		_walk(sim,_stance,dt)
 		_operate(sim,dt)

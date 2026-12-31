@@ -3,7 +3,7 @@
 extends "res://world/weather.gd"
 
 func set_quality(detail:int)->void:
-	super.set_quality(clampi(detail,0,_patterns.size()-1))
+	super.set_quality(clampi(detail,0,3))
 
 func _scatter(id:int,lamps:Array)->void:
 	_rand.seed=231454+31*id

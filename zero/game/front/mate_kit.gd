@@ -3,6 +3,8 @@
 extends RefCounted
 
 var _interact_pose:=preload("res://front/joint_action.gd").new()
+const Jacket=preload("res://cast/quiet_attachment.gd")
+var _jacket:Jacket
 const Actor=preload("res://cast/operator.gd")
 const Fabric=preload("res://world/fabric.gd")
 const IVORY:="f8edca"
@@ -183,6 +185,7 @@ func _layers(node:Node,mask:int)->void:
 func present(stage,dt:float,rounds:Array,local:bool=false)->void:
 	var a:Dictionary=stage.sim.ally
 	if not is_instance_valid(actor) or actor.get_parent()!=stage:
+		_jacket=null
 		actor=Actor.new()
 		actor.name="ShaoNing"
 		stage.add_child(actor)
@@ -212,6 +215,12 @@ func present(stage,dt:float,rounds:Array,local:bool=false)->void:
 	if dt>.0:actor.blend_step(dt)
 	_interact_pose.pose(actor,stage.sim,1,dt)
 	actor.pose(a.action,a.phase,a.amount,a.pitch,(.45+.25*sin(a.talk*21.)) if a.talk>.0 else .0)
+	if not _jacket and a.get("suppressed",false) and a.hand=="pistol":
+		_jacket=Jacket.new()
+		actor.add_child(_jacket)
+	if _jacket:
+		_jacket.present(actor,a.get("suppressed",false),stage.tier)
+		if _jacket.visible and _jacket._jacket:_jacket._jacket.layers=SECOND_LAYER if local else 1
 	# Keep the player sight picture clear if the camera backs through a teammate.
 	var lens:Camera3D=stage.camera
 	var eye:=lens.global_position
@@ -239,8 +248,7 @@ func present(stage,dt:float,rounds:Array,local:bool=false)->void:
 	actor.visible=local or show
 	for hit in rounds:
 		stage.sparks.fx("shot",hit.origin,hit.point,SHOT_TINT)
-		if not hit.get("partner",false):continue
-		if stage.sparks.has_method("shot"):stage.sparks.shot(hit)
+		if hit.get("partner",false) and stage.sparks.has_method("shot"):stage.sparks.shot(hit)
 		# These two report names are reserved for player gun events on the
 		# cue bus. Send only their dry reports to the shared acoustic scene.
 		if hit.weapon in ["sniper","shotgun"] and "field_audio" in stage:

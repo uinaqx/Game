@@ -1,6 +1,7 @@
 ## Continuous, player-controlled links. Only physical moving decks carry
 ## their occupants along the surveyed route between stationary landings.
 extends Node3D
+const Exposure=preload("res://world/exposure.gd")
 const Cast=preload("res://world/link_runner.gd")
 var arms:=preload("res://world/travel_weapon.gd").new()
 const Gait=preload("res://cast/op_gait.gd")
@@ -50,6 +51,7 @@ var link:=-1
 var danger:=false
 var quality:=0
 var sun:DirectionalLight3D
+var _clouds:ShaderMaterial
 var surface:=ShaderMaterial.new()
 var _cue:Callable
 var _air:Air
@@ -189,7 +191,10 @@ func refresh_detail(tier:int,reduced:bool)->void:
 				10:model=kit.manipulator()
 			for part in _machine:part.mesh=model
 	_tune()
-	sun.shadow_enabled=quality>0
+	Exposure.relay(sun,quality,25.)
+	if _clouds:
+		_clouds.set_shader_parameter("fine_light",quality==3)
+		if quality<2:_clouds.set_shader_parameter("drift",.0)
 	surface.set_shader_parameter("shadows",quality>0)
 	_air.set_quality(quality)
 	arms.refresh(self,quality)
@@ -206,15 +211,16 @@ func _solid(mesh:Mesh)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
 	node.material_override=surface
+	node.layers=2
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality==0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(node)
 	return node
 
 func _lights()->void:
 	var outdoor:=link in [1,2,3,11,12]
-	var dir:=Vector3(-.61,.86,-.44).normalized()
-	if link==11:dir=Vector3(.75,.79,-.82).normalized()
-	if link==12:dir=Vector3(.76,.78,-.62).normalized()
+	# Align each approach with the key on the other side. Link 4 doubles
+	# back, so the projected ray turns with the local frame at its exit.
+	var dir:=Exposure.approach(link)
 	surface.shader=preload("res://world/link_works.gdshader")
 	surface.set_shader_parameter("wear",preload("res://world/weave.png"))
 	surface.set_shader_parameter("stencil",preload("res://world/stencil.png"))
@@ -224,17 +230,21 @@ func _lights()->void:
 	surface.set_shader_parameter("key_dir",dir)
 	var env:=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("b5bcb8")
-	env.ambient_light_energy=.7
-	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	env.ambient_light_color=Exposure.WALK_COLOR
+	env.ambient_light_energy=Exposure.WALK_ENERGY
+	Exposure.air(env,Color("917e78" if outdoor else "777573"),outdoor,.0055)
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color("26272d")
 	if outdoor:
 		var sky:=Sky.new()
 		var sky_mat:=ShaderMaterial.new()
 		sky_mat.shader=preload("res://world/overcast.gdshader")
+		_clouds=sky_mat
+		_clouds.set_shader_parameter("fine_light",quality==3)
 		var dawn:=link==12
-		for pair in [["upper",Color("6a7a82") if dawn else Color("342c41")],["air",Color("e1d9c8") if dawn else Color("b29693")],["sun",dir],["key",Color("dfd7ca" if dawn else "d59989")*.35],["weather",preload("res://world/weave.png")]]:
+		var upper:=Color("6a7a82" if dawn else "182339" if link==3 else "231f2b" if link==1 else "383746")
+		var horizon:=Color("e1d9c8" if dawn else "96b4ca" if link==3 else "685862" if link==1 else "bc8f84")
+		for pair in [["upper",upper],["air",horizon],["sun",dir],["key",Color("dfd7ca" if dawn else "d59989")*.35],["weather",preload("res://world/weave.png")]]:
 			sky_mat.set_shader_parameter(pair[0],pair[1])
 		sky.sky_material=sky_mat
 		sky.process_mode=Sky.PROCESS_MODE_REALTIME
@@ -243,22 +253,19 @@ func _lights()->void:
 		env.background_mode=Environment.BG_SKY
 	camera.environment=env
 	sun=DirectionalLight3D.new()
-	sun.shadow_enabled=quality>0
-	sun.directional_shadow_max_distance=25.
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.shadow_bias=.021
-	sun.shadow_normal_bias=1.2
-	sun.shadow_opacity=.81
-	sun.light_energy=1.31
-	sun.light_color=Color("eedeca")
+	Exposure.relay(sun,quality,25.)
+	sun.light_energy=1.025 if outdoor else .96
+	sun.light_color=Color("ccdaee" if link==3 else "eedeca")
 	add_child(sun)
 	sun.look_at(-dir,Y)
+	Exposure.side_light(self,"LandingFill",1,Vector3(-signf(dir.x),.19,-.69 if link==4 else .69),
+			Color("e7e6df"),.59 if outdoor else .52)
 
 func _tune()->void:
 	# Colour of reflected daylight, general ambient and the directional key.
 	var palette:Array={
-		0:["625c56","68655f","8f816d"],1:["87797f","88828c","857168"],
-		2:["8d706c","7b7467","ad7562"],3:["947c79","70727e","b68a71"],8:["33443d","5b706b","76685e"],
+		0:["625c56","68655f","8f816d"],1:["6b616a","848d8e","7a7c74"],
+		2:["8d706c","7b7467","ad7562"],3:["75879e","737b86","80889f"],8:["33443d","5b706b","76685e"],
 		4:["625b5c","706766","927864"],6:["7b827e","7c8b87","69776a"],
 		11:["856f71","817e86","a58574"],12:["808c8c","737c7e","a89a87"],13:["483e39","757e79","8f775d"],14:["64554e","7d756c","9e826c"],
 		9:["403c37","666e64","8c806b"],10:["636971","747276","656365"]}[link]
@@ -486,7 +493,7 @@ func line_up(dt:float,progress:float)->void:
 	surface.set_shader_parameter("player",pos)
 	surface.set_shader_parameter("clock",clock)
 	var axis:=Basis(Y,PI if link==4 else .0)
-	var eye:=destination()+axis*Vector3(.91,2.12,3.20)
+	var eye:=destination()+axis*Vector3(.91*arms.shoulder,2.12,3.20)
 	var aim:=destination()+axis*Vector3(.0,1.31,-11.28)
 	var weight:=smoothstep(.0,1.,progress)
 	camera.global_transform=camera.global_transform.interpolate_with(Transform3D(Basis.looking_at(aim-eye,Y),eye),weight)
@@ -517,6 +524,7 @@ func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})-
 	if branch:branch.tick(self,dt)
 	arms.camera_frame(self,dt,_eye_clear)
 	_air.seek(clock,low_motion)
+	if _clouds and quality>=2:_clouds.set_shader_parameter("drift",.0 if low_motion else fmod(clock*.00066,1.))
 	surface.set_shader_parameter("player",pos)
 	surface.set_shader_parameter("clock",.0 if low_motion else clock)
 	surface.set_shader_parameter("access",open_t)

@@ -28,6 +28,14 @@ const MOODS={
 	"closed":[-.02,-.2,.08,-.2,.0,.0],
 	"alert":[-.08,.39,.08,.43,-.18,.19],
 }
+# Pigments are applied to the authored thread and moulded shell only.
+# They never tint weapons, optics, skin or the environment.
+static func dye(id:String)->Vector3:
+	match id:
+		"guard":return Vector3(1.032,1.111,.903)
+		"heavy":return Vector3(1.043,1.109,1.158)
+	return Vector3.ONE
+
 var role:="bare"
 var quality:=1
 var head:MeshInstance3D
@@ -99,7 +107,8 @@ func setup(who:String,level:int=1) -> void:
 	articulation=Vector3.ZERO
 	var variant:=Vector3(float(tag=="doctor"),float(tag=="commander"),float(tag=="chief"))
 	_mat.set_shader_parameter("person",variant)
-	_mat.set_shader_parameter("detail",float(quality))
+	_mat.set_shader_parameter("detail",float(clampi(level,0,3)))
+	_mat.set_shader_parameter("cloth_dye",dye(tag))
 	_mat.set_shader_parameter("tears",clampf(tears,0.,1.))
 	_mat.set_shader_parameter("cutline",cutline)
 	_mat.set_shader_parameter("reveal_from",reveal_from)

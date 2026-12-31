@@ -5,7 +5,7 @@ extends RefCounted
 const AI=preload("res://combat/sim_ai.gd")
 const Move=AI.Move
 const Special=AI.Special
-const RANGES:={"marksman":120.,"gunner":52.,"grenadier":20.,"sentry":30.}
+const RANGES:={"marksman":120.,"gunner":52.,"grenadier":20.,"sentry":30.,"smg":18.,"shotgun":11.}
 const STRIKE_RANGE:=2.44
 
 func _visible(sim,at:Vector3,mark:Vector3)->bool:
@@ -32,12 +32,12 @@ func _post(sim,f:Dictionary)->void:
 	f.wait=minf(f.wait,1.02+.17*(f.uid%4))
 	if f.kind=="marksman":f.wait=minf(f.wait,.85+.17*(f.uid%3))
 	elif f.kind=="gunner":f.wait=maxf(f.wait,1.48)
-	if f.kind=="sentry":
+	if f.kind in ["sentry","smg"]:
 		# One rifle per sector takes the outside route. A second rifle can
 		# immediately cover the movement from the original line.
 		for other in sim.foes:
 			if other.uid==f.uid:break
-			if other.hp>0. and other.get("sector_id",0)==f.get("sector_id",0) and other.kind=="sentry":return
+			if other.hp>0. and other.get("sector_id",0)==f.get("sector_id",0) and other.kind in ["sentry","smg"]:return
 		_flank(sim,f,sim.player.pos)
 
 ## Choose a lane on the defender's own side of the advance. Sample the
@@ -152,7 +152,7 @@ func _duo_target(sim,f:Dictionary,reach:float,rescue:bool)->void:
 ## this check a succession of rifles can keep a shield waiting indefinitely.
 func _yield_to_guard(sim,f:Dictionary)->bool:
 	for other in sim.foes:
-		if other.uid==f.uid or other.hp<=.0 or RANGES.has(other.kind):continue
+		if other.uid==f.uid or other.hp<=.0 or RANGES.has(other.kind) or other.get("standby",false):continue
 		if not other.get("aim_ally",false) or other.wait>.1 or other.stun>.0 or other.recovery>.0:continue
 		if other.pos.distance_to(sim.ally.pos)<STRIKE_RANGE and sim.space.can_cut(other.pos,sim.ally.pos):return true
 	return false
@@ -160,14 +160,15 @@ func _yield_to_guard(sim,f:Dictionary)->bool:
 ## P2 can roll but cannot parry. Give each attack its own warning and
 ## reaction window while the first operator is awaiting rescue.
 func _warn(sim,f:Dictionary,mode:String,d:float)->bool:
-	if f.wait>.0 or f.sight<.21 or not AI._open_slot(sim,f):return false
+	if f.wait>.0 or f.sight<.21 or not AI._open_slot(sim,f,mode):return false
 	var coop:bool=sim.partner.get("local")==true or sim.player.get("down",false)
 	if coop and mode=="shot" and _yield_to_guard(sim,f):return false
 	var manual:bool=f.get("aim_ally",false) and coop
-	if manual:
+	if manual and mode!="shot":
 		for other in sim.foes:
 			if other.hp>.0 and other.warning!="" and other.get("aim_ally",false):return false
 	if not AI._telegraph(sim,f,mode,d):return false
+	if mode=="shot":return true
 	if manual:
 		f.anticipation=maxf(.82,f.anticipation)
 		f.warning_left=f.anticipation
@@ -230,17 +231,7 @@ func _hold(sim,f:Dictionary,dir:Vector3,dt:float)->void:
 	f.phase=.72
 
 func _fire(sim,f:Dictionary,d:float,grenade:bool)->bool:
-	var mode:="grenade" if grenade else "shot"
-	if not _warn(sim,f,mode,d):return false
-	if mode=="shot":
-		if f.kind=="marksman":
-			f.late=.51
-			f.danger=25.
-		elif f.kind=="gunner":f.danger=7.5
-		else:
-			f.late=maxf(.31,f.late)
-			f.danger=12. if f.warning=="gold" else 18.
-	return true
+	return _warn(sim,f,"grenade" if grenade else "shot",d)
 
 ## Look for a line around the cloud, using only the last sight picture.
 ## The two flanks sample opposite shoulders. Crossing a wall, crowding a
@@ -311,6 +302,13 @@ func _screened(sim,f:Dictionary,mark:Dictionary,dt:float)->bool:
 	return true
 
 func tick(sim,f:Dictionary,dt:float)->void:
+	if f.get("standby",false):
+		# Keep the original surveyed footing. Watch the assigned approach,
+		# never track an unseen player's position through the walls.
+		f.vel=Vector3.ZERO
+		f.phase=.54+.14*sin(sim.elapsed*1.8+float(f.uid))
+		f.yaw=f.seat_yaw+.19*sin(sim.elapsed*.87+float(f.uid))
+		return
 	var rifle:=RANGES.has(f.kind)
 	var timer=sim.get("rescue_time")
 	var rescue:bool=timer!=null and timer>.0

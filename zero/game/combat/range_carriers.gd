@@ -10,9 +10,10 @@ const Z:=Vector3.BACK
 var _panels:MultiMesh
 var _marks:MultiMesh
 
-func setup(count:int)->void:
+func setup(count:int,guided:bool=false)->void:
 	var mat:=ShaderMaterial.new()
 	mat.shader=Paper
+	if guided:mat.set_shader_parameter("guided_drill",true)
 	mat.set_shader_parameter("grain",load("res://world/weave.png"))
 	_panels=_batch(_silhouette(),mat,count,true)
 	# A grazing pattern can leave marks from more than one shell before

@@ -69,7 +69,7 @@ void fragment(){
 	float layer=1.-smoothstep(.02,.91,world.y);
 	float ao=1.-probe.r*(paving?.69:.56*layer);
 	float sunset=max(dot(-eye,sun_dir),.0);
-	vec3 practical=probe.b*vec3(1.,.68,.368)+probe.a*vec3(.4,.77,1.);
+	vec3 practical=probe.b*vec3(1.,.764,.539)+probe.a*vec3(.621,.81,.922);
 	practical*=1.-smoothstep(1.68,5.27,world.y);
 	float sunlight=1.;
 	float patina=.98+dot(specks,vec3(.14,.21,.16))+.15*streak.b;
@@ -151,7 +151,7 @@ void fragment(){
 			vec2 hit=map_uv+ray.xz*(1.96/max(.21,ray.y))*domain.zw;
 			vec2 pool=texture(atlas,hit).ba;
 			float visible=smoothstep(.0,.18,ray.y);
-			image+=(pool.x*vec3(1.,.603,.228)+pool.y*vec3(.33,.679,1.))*.49*visible;
+			image+=(pool.x*vec3(1.,.735,.491)+pool.y*vec3(.57,.77,.922))*.49*visible;
 		}
 		image+=.279*practical;
 		indirect=base*fill*.974+fresnel*mist*.045;
@@ -295,10 +295,10 @@ void fragment(){
 	}
 	vec3 peak=indirect+direct;
 	float gain=1./(1.+.72*max(.0,max(peak.r,max(peak.g,peak.b))-.847));
-	float distance_fog=max(.0,d-4.)*fog;
-	float veil=1.-exp(-distance_fog*(.81+.54*smoothstep(49.,161.,d)));
+	float distance_fog=max(.0,d-5.)*fog;
+	float veil=1.-exp(-distance_fog*(.68+.67*smoothstep(39.,145.,d)));
 	vec3 air=mix(mist,sky,smoothstep(1.,67.,world.y)*.39);
-	air+=.173*sun_color*pow(sunset,7.)+vec3(.129,.148,.171)*flash;
+	air+=.105*sun_color*pow(sunset,7.)+vec3(.129,.148,.171)*flash;
 	flux=direct*gain*(1.-veil);
 	response=(base*.286+.067*gloss)*ao*(1.-veil);
 	ALBEDO=vec3(1.);

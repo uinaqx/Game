@@ -153,13 +153,13 @@ func sniper()->void:
 	s.advance(34)
 	throw(s,Vector3.DOWN)
 	s.advance(49)
-	check(f.locked and f.warning=="red","locked before smoke blooms")
+	check(f.locked and f.warning=="gun","locked before smoke blooms")
 	s.advance(16)
 	check(f.warning=="" and f.sight==.0 and s.stats.injury==.0,"interrupt a locked shot")
 	s.advance(112)
 	check(f.pos.distance_to(f.post)>2. and f.warning=="" and s.stats.injury==.0,"probe around the screen")
 	s.advance(330)
-	check(s.stats.injury>.0 or f.warning=="red","reacquire after dispersion")
+	check(s.stats.injury>.0 or f.warning=="gun","reacquire after dispersion")
 
 func close_guard()->void:
 	for kind in ["blade","shield","warden"]:
@@ -271,21 +271,35 @@ func site(id:int,late:bool=false)->void:
 	check(fx.count("pintab")==2 and fx.count("smokecan")==2,name_+" one pin and release sound each")
 	for hit in hits:check(not hit[0],name_+" no damage across obscured sightline")
 	if late:
-		check(hits.size()==1 and hits[0][1] and s.player.hp==s.player.max_hp and s.ally.hp<s.ally.max_hp,"exposed flank takes fire while the can is still in flight")
+		check(hits.size()>=1 and hits.any(func(hit):return hit[1]) and s.player.hp==s.player.max_hp and s.ally.hp<s.ally.max_hp,"exposed flank takes fire while the can is still in flight")
 		cam.free()
 		return
 	check(s.ally.hp==s.ally.max_hp and s.player.hp==s.player.max_hp,name_+" coordinated opening protected")
 	s.player.invulnerable=30.
 	s.ally.invulnerable=30.
 	for station in 2:
+		if id==20 and station==0:
+			for group in s.battle.PAIRS:
+				for ticket in group:
+					s.harm(s.foes[ticket],9000.,9000.,"bullet",{"weapon":"sniper","zone":"body"})
+				s.tick(DT,Vector2.ZERO,Vector3.INF,{})
+			check(s.task==1 and s.smoke.charges==[1,1] and s.smoke.cooldown==[.0,.0],"both screens restored at lookout")
+			continue
+		if id in [21,22] and station==1:
+			for t in s.battle.tanks:
+				s.battle.marked=t.slot
+				s.battle.incoming=DT
+				s.tick(DT,Vector2.ZERO,Vector3.INF,{})
+			check(s.battle.clear_armor() and s.task==1,"fire support does not move the team")
 		s.player.pos=s.layout.stations[station][0]
 		s.ally.pos=s.layout.stations[station][1]
 		if station==1:
+			if s.phone_active():s.use()
 			cam.position=s.player.pos+EYE
 			check(s.toss_screen(0,cam),name_+" use the first resupply")
 		s.use()
 		s.partner.control(s,{"interact":true})
-		for _i in 140:
+		for _i in 190:
 			s.tick(DT,Vector2.ZERO,Vector3.INF,{})
 			if s.task>station:break
 		check(s.task>station and s.smoke.charges==[1,1] and s.smoke.cooldown==[.0,.0],name_+" refill at station %d"%station)

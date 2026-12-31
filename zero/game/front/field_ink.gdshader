@@ -17,7 +17,7 @@ void vertex(){
 
 void fragment(){
 	float d=length(CAMERA_POSITION_WORLD-world);
-	float veil=1.-exp(-fog*max(.0,d-4.)*(.81+.54*smoothstep(49.,161.,d)));
+	float veil=1.-exp(-fog*max(.0,d-5.)*(.68+.67*smoothstep(39.,145.,d)));
 	vec3 tint=COLOR.rgb;
 	if(COLOR.a*255.>4.)tint*=.27+fill*.95+sun_color*max(.0,dot(sun_dir,face))*.62;
 	ALBEDO=mix(tint,mist,veil);

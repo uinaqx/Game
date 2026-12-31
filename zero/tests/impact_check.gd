@@ -114,6 +114,9 @@ func _warnings(fx:Impact,hero:Dictionary) -> void:
 			enemy.wind=w
 			enemy.locked=w>.75
 			fx.tick(.015)
+			if type=="shot":
+				insist(not fx._guide.visible and fx._guide.vertices==0,"no aiming stripe")
+				continue
 			insist(fx._guide.visible and fx._guide.vertices>=18 and fx._guide.vertices<=700,"warnings "+type)
 			var surface:=fx._guide.mesh.surface_get_arrays(0)
 			var points:PackedVector3Array=surface[Mesh.ARRAY_VERTEX]
@@ -125,9 +128,10 @@ func _warnings(fx:Impact,hero:Dictionary) -> void:
 				maximum=maxf(p.z,maximum)
 				var xz:=Vector2(p.x,p.z)
 				match type:
-					"charge","shot":insist(absf(p.x)<.8,"lane width")
+					"charge":insist(absf(p.x)<.8,"lane width")
 					"smash":insist(xz.length()<=.76,"smash radius")
 					"slash":insist((xz-Vector2(0,-3.)).length()<4.1,"slash reach")
+		if type=="shot":continue
 		var min_z:float=-.70 if type=="smash" else -3.
 		var max_z:float=.70 if type=="smash" else 1.
 		insist(minimum>=min_z-.1 and minimum<=min_z+.17,type+" bounds near")

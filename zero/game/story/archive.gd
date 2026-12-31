@@ -22,6 +22,13 @@ var _frozen:=false
 var _performance:=preload("res://story/line_motion.gd").new()
 var _personal:=false
 
+# The recording has its own time code. Leave room for the first-person
+# note below it, without altering the time code or advancing the next page.
+static func reading_time(doc:Dictionary,recording:float)->float:
+	var chars:int=doc.excerpt.length()
+	for row in doc.lines:chars+=row.text.length()
+	return maxf(recording,chars/6.5+.6)
+
 func reset(doc:Dictionary,length:float)->void:
 	key=doc.id
 	if key=="raw":

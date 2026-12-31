@@ -6,6 +6,8 @@ extends RefCounted
 const PROFILES:={
 	"blade":["巡防员","guard","knife",91.,0.,3.9],
 	"sentry":["警卫","guard","rifle",94.,0.,3.35],
+	"smg":["冲锋枪手","guard","smg",86.,0.,4.12],
+	"shotgun":["霰弹兵","guard","shotgun",104.,0.,3.62],
 	"marksman":["狙击手","guard","rifle",83.,0.,3.53],
 	"gunner":["机枪手","guard","rifle",111.,0.,3.08],
 	"grenadier":["投弹兵","guard","rifle",94.,0.,3.35],
@@ -26,12 +28,12 @@ const PATROL:=[
 	["sentry:0","blade:2","shield:3"],["blade:0","sentry:3","marksman:4"]
 ]
 const BACKUP:=[
-	"blade grenadier","grenadier blade marksman blade","shield grenadier blade marksman",
-	"shield grenadier blade marksman blade","marksman grenadier blade shield blade",
+	"blade grenadier","grenadier smg marksman blade","shield grenadier shotgun marksman",
+	"shield grenadier blade marksman smg","marksman grenadier smg shield blade",
 	"grenadier marksman chief","blade grenadier marksman gunner shield",
-	"marksman marksman grenadier gunner shield blade sentry","marksman gunner blade shield grenadier sentry blade",
-	"blade grenadier marksman shield blade blade gunner shield","marksman gunner blade grenadier shield blade warden",
-	"marksman grenadier blade gunner blade anchor sentry shield blade"
+	"marksman marksman grenadier gunner shield shotgun sentry","marksman gunner blade shield grenadier sentry sentry",
+	"blade grenadier marksman shield shotgun blade gunner shield","marksman gunner sentry grenadier shield blade warden",
+	"marksman grenadier blade gunner blade anchor sentry shield shotgun"
 ]
 # The inner patrol stays on its authored quiet route. Once the radio calls
 # the reserve, a rifleman from these floors takes the upper maintenance walk.

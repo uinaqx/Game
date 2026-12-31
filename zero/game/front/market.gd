@@ -53,12 +53,24 @@ const STREET:=[
 	["cart",6.2,-106.2,3.,1.5,1.13,"steel"],
 ]
 
+# Keep both fixed returns and the shutter flush with the post faces. The
+# last volume is the only one that disappears after the chain lift.
+const FENCE_Z:=-79.70
+const SHUTTER:=Rect2(5.64,-79.83,5.32,.26)
+const HEADER:=AABB(Vector3(5.70,4.92,-83.65),Vector3(5.2,.94,4.58))
+const WINGS:=[Rect2(-16.,-79.83,20.62,.26),Rect2(11.98,-79.83,4.02,.26)]
+const RETURNS:=[Rect2(-16.,-81.18,.24,1.54),Rect2(15.76,-81.18,.24,1.54)]
+
 static func plan()->Dictionary:
 	var blocks:=[]
 	for row in STREET:
 		var size:=Vector2(row[3],row[4])
 		blocks.append({"rect":Rect2(Vector2(row[1],row[2])-size*.5,size),"h":row[5],"type":row[6]})
+	for r in WINGS+RETURNS:
+		blocks.append({"rect":r,"h":5.42,"type":"concrete"})
+	blocks.append({"rect":SHUTTER,"h":5.09,"type":"steel","movable":true})
 	return {
+		"shutter":true,"fenders":[HEADER],
 		"name":"旧城早市","operation":true,"site":16,
 		"bounds":Rect2(-16.,-116.,32.,128.),"spawn":Vector3(0.,0.,4.),
 		"exit":Vector3(-6.,0.,-114.6),"gate_x":-6.,
@@ -78,8 +90,8 @@ static func plan()->Dictionary:
 			[Vector3(-9.965,1.37,-39.657),Vector3(-6.25,1.317,-39.563)],
 			[Vector3(5.1,1.178,-79.117),Vector3(11.5,1.178,-79.117)]
 		],
-		"slab":Rect2(-53.,-138.,106.,284.),"ground":"9a8778","sky":"6db5ca","horizon":"ffe1be",
-		"sun":"ffdfa8","sun_dir":Vector3(.54,.66,-.56),"fog":.0058,"wet":false
+		"slab":Rect2(-53.,-138.,106.,284.),"ground":"9a8778","sky":"2d3342","horizon":"a48276",
+		"sun":"f6dac1","sun_dir":Vector3(.54,.66,-.56),"fog":.0058,"wet":false
 	}
 
 var k:Kit
@@ -92,6 +104,7 @@ func build(kit:Kit,_layout:Dictionary)->void:
 	_street()
 	_blocks()
 	_hall()
+	_separation()
 	_port()
 	_curb()
 	k.layer=prev
@@ -530,10 +543,15 @@ func _post(w:float,d:float,h:float)->void:
 	k.box(Y*1.412+Z*.081,Vector3(.585,1.2,.087),SEA,F.ENAMEL)
 	k.face(Y*.904+Z*.128,X*.543,Y*.104,LEMON,F.CAUTION)
 	k.box(Y*1.477+Z*.178,Vector3(.329,.51,.162),INK)
+	# A dark lens until the pharmacy relay actually makes contact.
+	k.box(Y*1.878+Z*.145,Vector3(.19,.125,.075),COAL)
+	k.tube(Y*1.878+Z*.18,Y*1.878+Z*.20,.055,"642e21",8,F.ENAMEL)
+	k.box(Y*3.66+Z*.19,Vector3(.715,.54,.42),IRON,F.ENAMEL,.04)
+	k.tube(Y*3.66+Z*.395,Y*3.66+Z*.456,.208,COAL,12,F.INOX)
+	k.tube(Y*3.66+Z*.44,Y*3.66+Z*.48,.091,IRON,6,F.INOX)
 	for s:float in BOTH:
-		k.beam(Vector3(s*.179,1.51,.17),Vector3(s*.179,1.188,.317),.06,.067,IRON,F.INOX)
-	k.box(Y*1.178+Z*.323,Vector3(.498,.116,.12),LEMON,F.ENAMEL,.024)
-	_status(Y*1.878+Z*.145)
+		k.beam(Vector3(s*.179,3.54,.362),Vector3(s*.179,2.01,.33),.027,.029,COAL)
+		k.box(Vector3(s*.33,1.34,.236),Vector3(.059,.902,.108),INK,F.INOX)
 	k.face(Y*2.45+Z*.016,X*.784,Y*.146,LEMON,F.CAUTION)
 	k.layer=k.structure
 	k.pop()
@@ -792,31 +810,120 @@ func _pediment()->void:
 	k.beam(Y*-.076,Y*1.02+X*.55,.066,.096,COAL)
 	k.pop()
 
-var _blind:Node3D
-var _raising:=false
-var _started:=0.
-var _now:=0.
+# The public hall ends at the two outer walls. Separate pieces turn back
+# around the stalls so that the barrier still reads from the square.
+func _separation()->void:
+	for r:Rect2 in WINGS+RETURNS:
+		var p:=r.get_center()
+		k.push(Vector3(p.x,0.,p.y),PI*.5 if r.size.y>r.size.x else .0)
+		var width:=maxf(r.size.x,r.size.y)
+		k.box(Y*.625,Vector3(width,1.25,.26),"8c8780",F.CAST)
+		k.box(Y*1.27,Vector3(width,.12,.30),"a29f95",F.CAST)
+		k.box(Y*1.343,Vector3(width,.052,.145),JADE,F.INOX)
+		# Folded steel kick plates behind the mesh catch rounds just
+		# above the concrete plinth. Leave the upper diamonds open.
+		k.box(Y*1.515,Vector3(width,.388,.238),"526060",F.RIB)
+		k.box(Y*1.734,Vector3(width,.068,.267),IRON,F.INOX)
+		k.box(Y*5.32,Vector3(width,.20,.228),JADE,F.ENAMEL)
+		var spans:=ceili(width/2.17)
+		for i in spans+1:
+			var x:=(float(i)/spans-.5)*width
+			k.box(Vector3(x,3.05,.0),Vector3(.109,4.68,.155),JADE,F.INOX)
+			k.box(Vector3(x,1.519,.0),Vector3(.113,.38,.261),INK,F.INOX)
+			k.box(Vector3(x,.57,.0),Vector3(.175,1.14,.293),IRON,F.CAST)
+			if rich:
+				for y:float in [1.53,4.98]:
+					k.box(Vector3(x,y,.0),Vector3(.16,.13,.186),IRON,F.INOX)
+		# Clip every diagonal to its frame. Real steel wire, no transparent
+		# sorting or screen-aligned fence texture on the low graphics tier.
+		var step:=.235 if rich else .355
+		var rise:=3.95
+		for side:float in BOTH:
+			for j in ceili((width+rise)/step):
+				var x0:=j*step-width*.5-rise
+				var lo:=maxf(.0,-width*.5-x0)
+				var hi:=minf(rise,width*.5-x0)
+				if hi-lo<.02:continue
+				var a:=Vector3((x0+lo)*side,1.32+lo,.015*side)
+				var b:=Vector3((x0+hi)*side,1.32+hi,.015*side)
+				k.beam(a,b,.021,.022,"566967",F.INOX)
+		k.pop()
+	k.box(Vector3(8.3,.032,FENCE_Z),Vector3(5.21,.044,.402),IRON,F.INOX)
+	k.box(Vector3(8.3,.058,FENCE_Z),Vector3(5.21,.018,.145),INK,F.GRILLE)
+
+var _blind:MeshInstance3D
+var _seal:MeshInstance3D
+var _locks:MeshInstance3D
+var _chains:MeshInstance3D
+var _bar:MeshInstance3D
+var _strip:MeshInstance3D
 var _drying:Array[MeshInstance3D]=[]
 var _sunbeams:ShaderMaterial
 
+func _part(root:Node3D,label:String,draw:Kit,paint:Material)->MeshInstance3D:
+	var piece:=MeshInstance3D.new()
+	piece.name=label
+	piece.mesh=draw.background.mesh()
+	piece.material_override=paint
+	piece.layers=2|16
+	piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	root.add_child(piece)
+	return piece
+
 func animate(root:Node3D,_data:Dictionary,paint:Material,tier:int)->void:
-	# Clearance at rest accommodates both the player and the follow camera.
-	# The whole curtain winds up into its housing above the two chain pulls.
 	var rig:=Kit.new()
-	rig.configure(2,tier)
-	rig.box(Y*1.25,Vector3(5.14,2.5,.099),"aa492f",F.ROLLER)
-	rig.box(Y*.094,Vector3(5.22,.188,.19),COAL)
-	rig.face(Y*.313+Z*.057,X*5.13,Y*.119,LEMON,F.CAUTION)
-	for j in 5:
-		rig.box(Vector3((j-2)*.907,.949,.059),Vector3(.743,.29,.094),JADE,F.ENAMEL)
-		rig.face(Vector3((j-2)*.907,.949,.111),X*.622,Y*.188,"698585",F.GLASS)
-	var mesh:=MeshInstance3D.new()
-	mesh.name="MarketShutter"
-	mesh.mesh=rig.structure.mesh()
-	mesh.material_override=paint
-	mesh.position=Vector3(8.3,2.59,-79.58)
-	root.add_child(mesh)
-	_blind=mesh
+	rig.layer=rig.background
+	rig.box(Y*2.545,Vector3(5.22,5.09,.254),"994336",F.ROLLER)
+	_blind=_part(root,"MarketShutter",rig,paint)
+	_blind.position=Vector3(8.3,.0,FENCE_Z)
+	# The rubber foot and its fasteners translate without stretching.
+	rig=Kit.new()
+	rig.layer=rig.background
+	rig.box(Y*.058,Vector3(5.24,.116,.29),COAL,F.RUBBER)
+	rig.box(Y*.183,Vector3(5.19,.145,.31),IRON,F.INOX)
+	for side:float in BOTH:
+		rig.face(Y*.19+Z*.158*side,X*side*5.12,Y*.099,LEMON,F.CAUTION)
+	for i in 12:
+		rig.box(Vector3(.448*(i-5.5),.172,.162),Vector3(.048,.048,.033),INK,F.INOX)
+	_seal=_part(root,"DropSeal",rig,paint)
+	rig=Kit.new()
+	rig.layer=rig.background
+	# A mechanical stop remains across the threshold until its limit pin
+	# withdraws, even once there is a glimpse of daylight under the curtain.
+	rig.box(Y*1.01,Vector3(5.21,.142,.12),INK,F.ENAMEL)
+	for side:float in BOTH:
+		rig.face(Y*1.01+Z*.063*side,X*side*5.19,Y*.103,LEMON,F.CAUTION)
+	_bar=_part(root,"SafetyRail",rig,paint)
+	_bar.position=Vector3(8.3,.0,FENCE_Z-.224)
+	rig=Kit.new()
+	rig.layer=rig.background
+	for x:float in [5.1,11.5]:
+		rig.box(Vector3(x,1.178,-79.177),Vector3(.5,.116,.12),LEMON,F.ENAMEL,.027)
+		for side:float in BOTH:
+			var p:=Vector3(x+.179*side,1.212,-79.176)
+			rig.beam(p,p+Y*1.32,.024,.024,INK,F.INOX)
+			for i in (15 if tier>0 else 10):
+				var pitch:=.080 if tier>0 else .12
+				var r:=p+Y*(.057+i*pitch)
+				var axis:=X if i%2==0 else Z
+				for edge:float in BOTH:
+					rig.box(r+Y*pitch*.45*edge,Vector3(.068,.018,.055),IRON,F.INOX)
+					rig.box(r+axis*.024*edge,Vector3(.017,pitch,.018),IRON,F.INOX)
+	_chains=_part(root,"PullChains",rig,paint)
+	rig=Kit.new()
+	rig.layer=rig.background
+	for x:float in [5.1,11.5]:
+		rig.tube(Vector3(x,1.878,-79.297),Vector3(x,1.878,-79.282),.052,DUTY,10,F.LIT)
+		rig.box(Vector3(x,2.638,-79.457),Vector3(.32,.05,.068),DUTY,F.LIT)
+	_locks=_part(root,"PoweredInterlocks",rig,paint)
+	rig=Kit.new()
+	rig.layer=rig.background
+	for j in 9:
+		rig.box(Vector3((j-4)*.526,.073,.0),Vector3(.47,.009,.034),"f4dcab",F.LIT)
+	_strip=_part(root,"SillLamps",rig,paint)
+	_strip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_strip.position=Vector3(8.3,.0,FENCE_Z)
+	drive_gate(false,.0,.0)
 	var original:=k
 	for line in LINES:
 		k=Kit.new()
@@ -831,19 +938,26 @@ func animate(root:Node3D,_data:Dictionary,paint:Material,tier:int)->void:
 	k=original
 	if tier>0:_skylight(root)
 
+func drive_gate(powered:bool,rise:float,tension:float)->void:
+	if not _blind:return
+	var f:=smoothstep(.0,1.,rise)
+	_blind.position.y=f*4.92
+	_blind.scale.y=(5.09-_blind.position.y)/5.09
+	_seal.position=_blind.position
+	_bar.scale.x=1.-smoothstep(.834,1.,rise)*.998
+	_bar.position.x=5.698+2.605*_bar.scale.x
+	_bar.visible=rise<1.
+	_locks.visible=powered
+	_strip.visible=rise>.025
+	_strip.scale.x=maxf(.004,f)
+	_chains.position.y=-.108*tension
+
 func react(step:int,complete:bool)->void:
-	var open:=step>1 or complete
-	if _raising==open:return
-	_raising=open
-	_started=_now
-	seek(_now)
+	# Galleries and already-completed checkpoint loads have no lift clock.
+	drive_gate(step>0 or complete,1. if step>1 or complete else .0,.0)
 
 func seek(time:float)->void:
-	_now=time
 	if not _blind:return
-	var f:=smoothstep(.0,1.58,time-_started) if _raising else .0
-	_blind.position.y=2.59+f*2.38
-	_blind.scale.y=1.-f*.925
 	if _sunbeams:_sunbeams.set_shader_parameter("drift",time)
 	for j in _drying.size():
 		var a:Vector3=LINES[j][0]

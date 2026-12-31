@@ -20,7 +20,19 @@ var _blocked:=false
 var _lim:=.0
 var _along:=.0
 var _edge:=Vector3.ZERO
-var _wait:=.0
+# 'side' describes a physical lip, never the direction of travel.
+var facing:=1.
+var _yaw:=.0
+var _aim_latched:=false
+var _trigger_latched:=false
+var _rising:=false
+# A chambering animation interrupted by a dodge, a hit or a weapon swap
+# belongs to the gun, not to the current action. Saved as remaining seconds.
+var cycles:Dictionary={}
+var _resumed:=false
+const RETRACT_RATE:=8.85
+const TURN_RATE:=33.6
+const Arsenal=preload("res://combat/arsenal.gd")
 var _speed:=.0
 var _last:=Vector3.ZERO
 var _drive:=Vector3.ZERO
@@ -84,9 +96,14 @@ func toggle(sim)->void:
 	block=spot.block;normal=spot.normal;tangent=spot.tangent;low=spot.low
 	_edge=spot.line;_along=spot.pos;_lim=spot.half
 	base=_edge+tangent*_along
-	peek=.0;_speed=.0;side=.0;_wait=.0;_leave=.0;_attached=.0;_blocked=false;failed=.0
+	peek=.0;_speed=.0;side=.0;_rising=false;_leave=.0;_attached=.0;_blocked=false;failed=.0
 	var p:Dictionary=sim.player
 	p.vel=Vector3.ZERO;p.lean=.0;p.braced=true
+	_yaw=p.yaw
+	var look:float=sim.forward(p).dot(tangent)
+	facing=signf(look) if absf(look)>.2 else signf(p.mount)
+	if is_zero_approx(facing):facing=1.
+	_aim_latched=false;_trigger_latched=false
 	sim.guarding=false;sim.parry_left=.0
 	sim.stats.braces+=1
 	sim.cue.emit("presswall",.77,.95 if low else 1.04)
@@ -94,10 +111,57 @@ func toggle(sim)->void:
 func release(sim)->void:
 	if not active():return
 	block=-1;side=.0;peek=.0;hint=.0;_blocked=false
+	_rising=false;_aim_latched=false;_trigger_latched=false
 	var p:Dictionary=sim.player
 	p.lean=.0;p.braced=false;p.at_lip=false;p.exposed=false;p.in_cover=false
 	p.vel=Vector3.ZERO
 	sim.guarding=false;sim._guard_span=.0;sim._peek_hold=.0;sim._shelter_reload=false
+
+func after_shot(sim)->void:
+	if not active():return
+	var p:Dictionary=sim.player
+	if p.hand in ["sniper","shotgun"]:
+		cycles[p.hand]=sim._time_full
+		_resumed=false
+		lock_sights(sim)
+	elif p.ammo<=0:lock_sights(sim)
+
+func lock_sights(sim)->void:
+	_rising=false
+	_aim_latched=sim.aiming
+	_trigger_latched=sim._held.get("attack",false)
+	sim._buffer.erase("attack")
+
+func sights_open()->bool:
+	return not active() or (_rising and not _aim_latched)
+
+# Called after switches and dodges but before an attack can be accepted.
+# Resume the clock only, without a new shot, recoil event or magazine debit.
+func resume_cycle(sim)->bool:
+	var p:Dictionary=sim.player
+	if not cycles.has(p.hand) or sim._state!="":return false
+	if active():
+		lock_sights(sim)
+		if peek>.0:return true
+	var full:float=Arsenal.GUNS[p.hand].cycle
+	# Re-shoulder just past recoil rather than replaying the kick.
+	var left:=clampf(cycles[p.hand],.0,full)
+	sim._state="shoot";p.action="shoot"
+	sim._time_full=full;sim._time_left=left
+	sim._trigger_cd=left
+	sim._kick_clock=full-left
+	_resumed=true
+	sim._bore=sim.forward(p)
+	sim._buffer.erase("attack")
+	sim.bolt_resume.emit(1.-left/full)
+	return true
+
+func step_cycle(sim)->void:
+	var p:Dictionary=sim.player
+	if sim._state!="shoot" or not cycles.has(p.hand):return
+	if _resumed:p.phase=maxf(p.phase,.19)
+	if sim._time_left<=.0:cycles.erase(p.hand)
+	else:cycles[p.hand]=sim._time_left
 
 func tick(sim,dt:float)->void:
 	failed=move_toward(failed,.0,dt)
@@ -114,16 +178,33 @@ func tick(sim,dt:float)->void:
 	_last=p.pos;_drive=move
 	_attached+=dt
 	hint=move_toward(hint,.0,dt)
-	_wait=move_toward(_wait,.0,dt)
-	if pull and p.ammo>0:_wait=.268
-	var loading:bool=sim._state=="reload" or sim._has_press("reload") or p.ammo==0 or p.reload_saved>.0
-	var show:bool=p.hand!="knife" and not loading and (sim.aiming or _wait>.0 or sim._state=="shoot")
-	# Walk laterally along the surface. Moving inwards while peeking first
-	# draws the shooter clear of the edge before resuming the sidestep.
+	# Once a manual shot has broken, a held button cannot expose the
+	# operator again at the end of its bolt stroke or empty reload.
+	var cycling:=cycles.has(p.hand)
+	var loading:bool=sim._state=="reload" or p.ammo==0 or p.reload_saved>.0 or (sim._has_press("reload") and p.ammo<p.capacity)
+	if loading or cycling:
+		lock_sights(sim)
+		if sim._has_press("reload") and sim._state!="reload":sim._buffer.reload=.24
+	else:
+		# A deliberate trigger press after cycling also permits ADS again.
+		# A held trigger, including one held during the bolt stroke, does not.
+		var fresh:bool=sim._has_press("attack") or (pull and not _trigger_latched)
+		if not sim.aiming or fresh:_aim_latched=false
+		if not sim._held.get("attack",false) or fresh:_trigger_latched=false
+	var show:bool=p.hand!="knife" and not (loading or cycling) and (
+		(sim.aiming and not _aim_latched) or (pull and not _trigger_latched))
+	# Keep shoulder choice independent of the nearest corner. Stop the old
+	# tangent velocity on reversal so the first new step is in the new direction.
 	var request:=move.dot(tangent)
-	var retreat:=not low and request*side<-.33
-	if retreat:show=false
-	_speed=move_toward(_speed,(.0 if peek>.01 and not low else request*(1.72 if sim.aiming else 2.72)),dt*19.)
+	if absf(request)>.2:
+		facing=signf(request)
+		if request*_speed<.0:_speed=.0
+	elif absf(request)<.12:request=.0
+	var retreat:=not low and request*side<-.2
+	if retreat:
+		show=false
+		sim._buffer.erase("attack")
+	_speed=move_toward(_speed,(.0 if peek>.01 and not low else request*(1.72 if show else 2.72)),dt*25.)
 	if low or peek<.015:
 		var next:=clampf(_along+_speed*dt,-_lim+FOOT,_lim-FOOT)
 		var goal:=_edge+tangent*next
@@ -135,12 +216,14 @@ func tick(sim,dt:float)->void:
 	if show and not safe:
 		hint=.48
 		sim._buffer.erase("attack")
-		_wait=.0
 	var braced:bool=_attached>.053 and p.pos.distance_to(base)<.056
 	var rising:bool=show and safe and (peek>.0 or braced)
 	var initial:=peek
-	peek=move_toward(peek,float(rising),dt*(7.6 if low else 6.55))
-	if initial<.86 and peek>=.86:sim.stats.peeks+=1
+	_rising=rising
+	peek=move_toward(peek,float(rising),dt*((7.6 if low else 6.55) if rising else RETRACT_RATE))
+	if initial<.86 and peek>=.86:
+		sim.stats.peeks+=1
+		if not low and absf(request)<.2:facing=side
 	var blend:=smoothstep(.0,1.,peek)
 	var target:=base.lerp(edge,blend)
 	if initial==.0 and peek==.0:target=_last.move_toward(base,dt*6.9)
@@ -152,7 +235,7 @@ func tick(sim,dt:float)->void:
 	p.vel=tangent*(_speed if low or peek<=.0 else .0)
 	# Keep the original tap until gun and shoulder have cleared the wall.
 	# Movement and weapon timing continue while the player raises the gun.
-	if pull and rising and peek<.86:sim._buffer.attack=maxf(.154,sim._buffer.get("attack",.0))
+	if pull and show and safe and peek<.937:sim._buffer.attack=maxf(.154,sim._buffer.get("attack",.0))
 	sim.movement=Vector3.ZERO
 
 func pose(sim,dt:float)->void:
@@ -162,16 +245,38 @@ func pose(sim,dt:float)->void:
 	p.pos=_last+_velocity*dt
 	p.vel=_velocity
 	p.at_lip=low
-	p.exposed=peek>.54
+	p.cover_weight=move_toward(p.cover_weight,1.-peek if low else .0,dt*9.2)
+	p.exposed=p.cover_weight<.82 if low else absf(p.lean)>.26
 	p.in_cover=not p.exposed
-	p.cover_weight=move_toward(p.cover_weight,1.-peek if low else .0,dt*8.95)
-	if sim._state in ["","switch"] and not p.exposed:
-		p.action="guard";p.amount=1.;p.phase=.7
-		p.pitch=move_toward(p.pitch,.0,dt*7.)
-		var face:Vector3=-normal if low else tangent*(side if side!=.0 else (-1. if _along<.0 else 1.))
-		if peek>.02 and p.hand!="knife":face=Vector3.FORWARD.rotated(Vector3.UP,sim._barrel.yaw)
-		sim.orient(p,face,19.,dt)
+	# _drive also evaluates free movement and the reticle. Start each turn
+	# from the previous WALL orientation so the camera cannot fight the hips.
+	var face:=tangent*facing
+	# Lift above a low parapet or sidestep past a tall corner before the
+	# fore-end turns into the lane. The camera still follows live mouse input.
+	var turning_out:=_rising and peek>(.50 if low else .36)
+	if p.hand!="knife" and (turning_out or peek>.71 or sim._kick_clock==.0):
+		face=Vector3.FORWARD.rotated(Vector3.UP,sim._barrel.yaw)
+	var goal:=atan2(-face.x,-face.z)
+	# Turn through the open side of the wall on a full reversal.
+	if absf(angle_difference(_yaw,goal))>PI-.01:
+		_yaw=rotate_toward(_yaw,atan2(-normal.x,-normal.z),TURN_RATE*dt)
+	else:_yaw=rotate_toward(_yaw,goal,TURN_RATE*dt)
+	if sim._kick_clock==.0 or (_rising and peek>.93):_yaw=goal
+	p.yaw=_yaw
+	if not _rising:
+		p.pitch=move_toward(p.pitch,.0,dt*9.)
+		if sim._state in ["","switch"]:
+			p.action="guard";p.amount=1.;p.phase=.7
 	if p.hp<=0. or (sim._ending and not sim.free_floor()):release(sim)
 
 func can_fire()->bool:
-	return not active() or (not _blocked and peek>=.937)
+	return not active() or (_rising and not _blocked and not _trigger_latched and peek>=.937)
+
+func muzzle_clear(sim)->bool:
+	if not active():return true
+	# The camera can see a target just past a wall while the receiver is
+	# still facing concrete. Use the prepared bore sweep before spending ammo.
+	if not sim.aim_muzzle_blocked:return true
+	hint=.28
+	sim._buffer.erase("attack")
+	return false

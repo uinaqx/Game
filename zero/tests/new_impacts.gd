@@ -137,24 +137,17 @@ func outdoor()->void:
 	check(fx._cases._cases[0].pos.is_equal_approx(partner.global_transform*partner.bones.weapon*Fx.PORT.rifle),"partner brass")
 	fx.clear()
 	partner.free()
-	# A marksman on a distant roof must paint the full lane.
+	# A distant marksman cannot paint a stripe into either viewport.
 	var foe:={"uid":1,"hp":80.,"hand":"rifle","action":"aim","kind":"marksman",
 		"pos":Vector3(0.,.0,-109.),"aim":Vector3.ZERO,"pattern":"shot","reach":111.,"warning":"red"}
 	fx.mark({},[foe])
 	fx.tick(.016)
-	var vertices:PackedVector3Array=fx._guide.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var far_z:=-INF
-	for v in vertices:far_z=maxf(far_z,v.z)
-	check(far_z>=1.99,"distant warning reaches target")
+	check(not fx._guide.visible and fx._guide.vertices==0,"no distant sight lane or beam")
 	foe.aim_ally=true
 	foe.aim=Vector3(.0,.0,-7.)
 	fx.mark({"uid":0,"action":"idle","hp":80.,"pos":Vector3(0.,.0,-22.)},[foe])
 	fx.tick(.016)
-	vertices=fx._guide.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	far_z=-INF
-	for v in vertices:
-		if v.y>1.:far_z=maxf(far_z,v.z)
-	check(absf(far_z+7.)<.05,"warning aimed at partner stops at partner")
+	check(not fx._guide.visible and fx._guide.vertices==0,"no sight lane targeting second seat")
 	fx.clear()
 	var site:=Node3D.new()
 	for i in range(Routes.FIRST,Routes.LAST+1):

@@ -103,7 +103,12 @@ func pose(key:String,u:float)->void:
 		"recognise":
 			focus("recognition",(scene.hero if u<.476 else scene.doctor).point("eyes"))
 		"reach":
-			if u>.25:verify(scene.hero.loadout=="none" and scene.rifle.visible,"rifle not dropped")
+			if u>.25:verify(scene.hero.loadout=="none" and scene.sidearm.visible,"pistol not dropped")
+			if u>.057 and u<.29:
+				focus("released weapon",scene.sidearm.global_position)
+				verify(not scene._sleeves.visible,"release stays free of first-person sleeves")
+			if u>.25:
+				verify(scene.sidearm.global_position.y>=.021,"sidearm clipped floor")
 		"hold":
 			focus("embraced",scene.doctor.point("eyes"),Rect2(.01,.025,.98,.808))
 			focus("kneeling",scene.hero.point("eyes"),Rect2(.01,.025,.98,.752))
@@ -125,11 +130,13 @@ func verify_doorway(q:int)->void:
 	var duration:float=time_spans.trigger
 	sample("trigger",.199/duration)
 	verify(scene._fx._active.is_empty(),"premature shot")
+	verify(scene.sidearm.mesh==Vault.Sidearm and scene._sleeves.visible and scene.hero.loadout=="pistol","sidearm grip")
+	verify(scene._jacket._jacket.mesh==scene.sidearm.get_child(0).mesh,"same suppressor")
 	sample("trigger",.2/duration)
-	var muzzle:=scene.rifle.to_global(Vector3(0.,.069,-.601))
+	var muzzle:=scene.sidearm.to_global(Vault.TIP)
 	verify(scene._firing_at.distance_to(muzzle)<.0005,"muzzle / burst registration")
-	var local:=scene.rifle.to_local(scene._struck_at)
-	verify(Vector2(local.x,local.y-.069).length()<.0005 and local.z< -2.,"rifle not trained on chest")
+	var local:=scene.sidearm.to_local(scene._struck_at)
+	verify(Vector2(local.x,local.y-Vault.TIP.y).length()<.0005 and local.z< -2.,"pistol not trained on chest")
 	verify(not scene._fx._active.is_empty(),"missing .20 shot")
 	sample("trigger",.248/duration)
 	verify(scene._firing_at.distance_to(muzzle)<.0005,"smoke following recoil")
@@ -159,7 +166,7 @@ func sample_state(key:String,u:float)->Array:
 		if c.visible:
 			for part in ["head","eyes","chest","hand_l","hand_r"]:
 				vals.append(c.bones[part])
-	for piece in [scene._implant,scene._sparks,scene.box,scene.lighter,scene.rifle,scene._needle,scene.stage.get_node("West"),scene.stage.get_node("PinsE")]:
+	for piece in [scene._implant,scene._sparks,scene.box,scene.lighter,scene.sidearm,scene._needle,scene.stage.get_node("West"),scene.stage.get_node("PinsE")]:
 		vals.append(piece.visible)
 		if piece.visible:vals.append(piece.global_transform)
 	return vals

@@ -84,7 +84,7 @@ func run()->void:
 				check(parts.size() in [1,2] and "".join(parts).replace(" ","")==l.text.replace(" ",""),l.uid+" no subtitle loss")
 				for part in parts:
 					check(not part.is_empty() and g.hud.measure(part,int(width_px.y))<width_px.x+width_px.y*1.1,l.uid+" full width")
-					check(not part.left(1) in "”’）》】」)，、；：。？！…—" and not part.right(1) in "“‘（「《【(",l.uid+" safe punctuation")
+					check((part==parts[0] or not part.left(1) in "”’）》】」)，、；：。？！…—") and not part.right(1) in "“‘（「《【(",l.uid+" safe punctuation")
 			var on_set:bool=l.channel=="" and l.role!="gate"
 			if not on_set:
 				f.sample(limits.x+.1,false)
@@ -123,7 +123,7 @@ func run()->void:
 			else:print("No jaw ",l.uid," ",body.name)
 	f.purge()
 	check(f._last_face==null and f._speakers.is_empty(),"purge")
-	check(present==58 and lip==present and mouth==present,"on-screen casts")
+	check(present==73 and lip==present and mouth==present,"on-screen casts")
 	if no_dub:check(not f._lip_loaded and f._lip_sheet.is_empty() and voiced==0,"no archived performance loaded")
 	else:check(f._lip_sheet.size()==voiced,"manual dub tracks")
 	print("Dialogue ",present," voiced ",voiced," lip ",lip," jaw ",mouth," checks ",checks," failures ",failures)

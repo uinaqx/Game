@@ -16,7 +16,26 @@ func check(ok:bool,label:String)->void:
 
 func approach(s:Sim,pilot:Pilot)->Dictionary:
 	for tick in 75*30:
+		if s.kills<s.total-2 and s.target>=0 and s.foes[s.target].has("perch"):
+			# Leave the elevated guard to the end using the real target key.
+			s.press("target")
+			for _take in s.foes.size():
+				if s.target<0:break
+				var next:=s.foes[s.target]
+				if next.kind!="marksman" and not next.has("perch"):break
+				s.press("target")
+		if s.kills==s.total-2 and s.target>=0 and not s.foes[s.target].has("perch"):
+			for _take in s.foes.size():
+				s.press("target")
+				if s.target>=0 and s.foes[s.target].has("perch"):break
 		if s.won or s.lost:break
+		var parry:=false
+		for f in s.foes:
+			if f.hp>.0 and f.kind=="marksman" and f.action=="aim" and f.pattern=="shot" and f.phase>.91:
+				parry=true
+		if parry:
+			s.tick(DT,Vector2.ZERO,Vector3.INF,{"guard":true})
+			continue
 		if s.kills!=s.total-2 or s.target<0 or not s.foes[s.target].has("perch"):
 			pilot.step(s,DT)
 			continue
@@ -24,6 +43,10 @@ func approach(s:Sim,pilot:Pilot)->Dictionary:
 		var offset:Vector3=upper.pos-s.player.pos
 		var move:=Vector2(offset.x,offset.z)
 		if move.length()<.2:return upper
+		var below:Vector3=upper.pos.slide(Vector3.UP)
+		var route:=s.space.corner(s.player.pos,below)
+		var dir:Vector3=route-s.player.pos
+		move=Vector2(dir.x,dir.z)
 		s.tick(DT,move.normalized(),Vector3.INF,{"run":true})
 	return {}
 

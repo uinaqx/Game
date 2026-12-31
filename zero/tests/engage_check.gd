@@ -274,7 +274,7 @@ func _defense()->void:
 	f.stun=0.;f.wait=2.
 	AI._telegraph(s,f,"shot",3.12)
 	_frames(s,76,{"guard":true})
-	ok(s.player.in_cover and s.player.hp==s.player.max_hp and s.stats.absorbed==1,"crouch behind low cover")
+	ok(s.player.in_cover and s.player.hp==s.player.max_hp and s.stats.absorbed==3,"low cover intercepts the whole three-round burst")
 	s=_dummy(6)
 	s.player.pos=Vector3(-6.71,0.,-3.94)
 	f=s.foes[0];f.pos=Vector3(-6.71,0.,-12.1)
@@ -346,8 +346,10 @@ func _case(i:int,level:int,style:int,fps:int,kit:Dictionary,seed_no:int) -> void
 				ok(f.hp>=0. and f.hp<=f.max_hp,"foe hp")
 				ok(f.phase>=-.0001 and f.phase<=1.001,"pose clock")
 				ok(sim.space.clear(f.pos),"foe collision")
-				ok(f.warning in ["","red","gold"] and f.wind>=0. and f.wind<1.001,"telegraph")
-				if f.warning!="" and f.locked:
+				ok(f.warning in ["","red","gold","gun"] and f.wind>=0. and f.wind<1.001,"telegraph")
+				if f.warning=="gun" and f.get("volley",0)>0:
+					ok(f.pattern=="shot" and (f.sweep or f.bead.distance_to(f.aim)<=.6001),"limited burst correction")
+				elif f.warning!="" and f.locked:
 					locked+=1
 					if marks.has(f.uid):ok(marks[f.uid].is_equal_approx(f.aim),"no redirection after lock")
 					marks[f.uid]=f.aim
@@ -395,7 +397,7 @@ func _initialize()->void:
 		_case(2,2,2,24,{},5503)
 	ok(not heard_invalid,"unknown audiovisual event values")
 	ok(red>0 and gold>0 and locked>0 and perfect>0,"reaction opportunities")
-	ok(archetypes.size()==9 and sounds.has("static") and sounds.has("parry") and sounds.has("red") and sounds.has("charge"),"story and alarm cues")
+	ok(archetypes.size()==11 and archetypes.has("smg") and archetypes.has("shotgun") and sounds.has("static") and sounds.has("parry") and sounds.has("red") and sounds.has("charge"),"story and alarm cues")
 	print("Combat: ",battles," encounters, ",victories," wins, ",deaths," losses, ",perfect," perfect moves, ",red," red / ",gold," gold tells, ",int(seconds),"s")
 	print(cue_count," sound cues, ",fx_count," effects")
 	print("Engagement checks ",checks," failures ",failed)

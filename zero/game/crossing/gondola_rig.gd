@@ -66,15 +66,24 @@ static func rail(x:float) -> float:
 	return 6.-x*SLOPE
 
 
+var _build_piece:=0
 func setup(g) -> void:
-	mat=g.room.mat
-	_quality=g.quality
-	_monorail()
-	_winch()
-	_build_cage()
-	_passenger()
-	_docks(g.window())
-	if _quality>0:_glints(g.room._steam)
+	while not build_step(g):pass
+
+func build_step(g)->bool:
+	match _build_piece:
+		0:
+			mat=g.room.mat
+			_quality=g.quality
+			_monorail()
+		1:_winch()
+		2:_build_cage()
+		3:_passenger()
+		4:_docks(g.window())
+		5:
+			if _quality>0:_glints(g.room._steam)
+	_build_piece+=1
+	return _build_piece>=6
 
 
 func _glints(air:ShaderMaterial)->void:

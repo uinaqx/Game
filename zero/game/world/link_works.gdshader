@@ -33,6 +33,7 @@ varying vec3 model;
 varying vec3 wn;
 varying vec3 bounce;
 varying vec3 sun;
+varying vec3 transient;
 varying vec3 emergency;
 varying vec3 direct;
 
@@ -203,6 +204,17 @@ vec3 highlights(vec3 ray,float rough){
 	return reflected;
 }
 
+// Nearest overhead tube in each bank, clipped at both ends of the row.
+// Its beam grazes the wall and leaves an unlit return under the service rail.
+// A closed form keeps the same result on low power without extra lights.
+float tube_pool(vec3 at,vec3 n,float origin,float pitch,float level){
+	float bay=clamp(round((origin-at.z)/pitch),0.,2.);
+	vec3 ray=vec3(clamp(at.x,-1.,1.),level,origin-bay*pitch)-at;
+	float d2=dot(ray,ray);
+	float diffuse=max(.0,dot(n,ray)*inversesqrt(.001+d2));
+	return (.17+.83*diffuse)/(1.+d2*.089+ray.z*ray.z*.631);
+}
+
 // Indirect light and contact shade follow the actual bays and supports.
 // These remain visible in the low tier without shadow maps.
 vec3 spill(vec3 at,vec3 n){
@@ -215,13 +227,16 @@ vec3 spill(vec3 at,vec3 n){
 		add+=vec3(.207,.117,.058)*shaft*(.37+.63*max(n.y,.0));
 	}else if(sector==12){
 		float daylight=1.-smoothstep(-24.,-13.,z);
-		add+=vec3(.23,.244,.25)*daylight;
+		add+=vec3(.194,.21,.217)*daylight;
+		add+=vec3(.398,.567,.537)*tube_pool(at,n,-4.594,7.,3.54);
 		vec3 lamp=plant_at-at;
 		add+=vec3(1.13,.102,.034)*plant/(1.+2.1*dot(lamp,lamp));
 	}else if(sector==13){
 		vec3 lamp=plant_at-at;
 		float beam=(.24+.76*max(0.,dot(normalize(lamp+vec3(.0001)),n)))/(1.+.117*dot(lamp,lamp));
 		add+=vec3(1.44,1.61,1.39)*plant*beam*2.;
+		vec3 tint=mix(vec3(.48,.628,.595),vec3(.666,.449,.279),smoothstep(-4.8,-.8,z));
+		add+=tint*tube_pool(at,n,1.493,7.478,z< -9.72?4.83:4.03);
 	}else if(sector==6){
 		float dz=at.z+2.42;
 		dz=min(abs(dz),min(abs(z+4.85),abs(z+11.766)));
@@ -233,13 +248,19 @@ vec3 spill(vec3 at,vec3 n){
 		// Daylight through the stairwell mullions.
 		float hit=z+.283*(at.x+2.39);
 		float center=mod(hit+12.827,2.791)-1.3955;
-		float aperture=band(center,1.214,.211)*(1.-.298*band(center,.073,.117));
-		add+=vec3(.197,.193,.172)*aperture*(.64+.36*n.y)*(1.-smoothstep(1.9,7.21,at.x));
+		float aperture=band(center,1.214,.107)*(1.-.418*band(abs(center)-.618,.042,.088));
+		aperture*=1.-.58*band(center,.062,.093);
+		float rung=mod(at.y+.39*(at.x+2.39)-.43,4.187)-2.093;
+		aperture*=band(rung,1.76,.187)*(1.-.449*band(rung-.56,.062,.116));
+		float facing=clamp(.57*n.y-.82*n.x,.0,1.);
+		add+=vec3(.517,.475,.394)*aperture*(.28+facing)*(1.-smoothstep(1.9,7.21,at.x));
 	}else if(sector==0){
 		float bay=at.z< -8.5?at.x-4.2:at.x;
 		float dz=min(abs(z-.74),min(abs(z+6.52),abs(z+11.886)));
-		float pool=band(dz,.963,1.237)*band(bay,1.267,1.066);
-		add+=vec3(.276,.221,.166)*pool*max(.0,n.y);
+		dz=min(dz,abs(z+15.37));
+		float floor_pool=band(dz,.914,1.143)*band(bay,1.267,1.02);
+		float wall_pool=band(dz,.54,.83)*band(abs(bay)-2.02,.226,1.27)*band(at.y-2.51,1.12,1.18);
+		add+=vec3(.411,.325,.234)*(floor_pool*max(.0,n.y)+wall_pool*max(.0,-sign(bay)*n.x));
 	}else if(sector==8){
 		// Spill from the two ventilation banks, cut by the main braces.
 		float brace=mod(z-4.121+1.4095,2.819)-1.4095;
@@ -247,6 +268,7 @@ vec3 spill(vec3 at,vec3 n){
 	}else if(sector==9){
 		float desk=band(z+16.321,1.46,2.83)*band(at.x+9.58,1.774,.944);
 		add+=vec3(.403,.281,.182)*desk;
+		add+=vec3(.329,.421,.398)*tube_pool(at,n,1.035,6.986,3.81);
 	}else if(sector==10){
 		float dz=mod(z-4.296+1.343,2.686)-1.343;
 		add+=vec3(.121,.137,.134)*band(dz,.553,.675)*max(.0,n.y);
@@ -341,7 +363,19 @@ void fragment(){
 	vec3 ray=reflect(-eye,n);
 	float facing=pow(1.-clamp(dot(eye,n),.0,1.),3.);
 	vec3 local=bounce+spill(ws,n);
+	// Glints on the wet tops of rails use the two existing grain samples.
+	// Grazing response remains restricted to metal trim.
+	if(!budget && finish==0 && polish>.62){
+		float glint=band(ray.y-.213-grain.g*.029,.075,.136);
+		local+=mix(ambient,mist,.55)*polish*(.136+.42*glint+.21*facing);
+	}
 	if(warning)local+=emergency*wave();
+	if(!floor_face && (sector==0 || sector==6 || sector==10 || sector==13)){
+		// Match vertical skirting to the contact ribbon below, including
+		// the 84 cm grade along the last gallery. Lamps still emit.
+		float grade=sector==10?-.84*clamp((-ws.z-4.)/6.4,.0,1.):.0;
+		local*=.67+.33*smoothstep(.0,.387,abs(ws.y-grade));
+	}
 	if(floor_face && distance_m<32.){
 		// A shadow ribbon joins the catwalk edges and cabinet plinths.
 		float across=abs(ws.x);
@@ -360,9 +394,9 @@ void fragment(){
 		}
 		if(sector==10)lip=band(across-2.661,.351,.398);
 		local*=1.-.417*lip;
-		float near_z=band(mod(ws.z+.591,3.46)-1.73,.445,.695);
-		float rib=band(mod(ws.z+.545,3.46)-1.73,.067,.168);
 		if(sector==1){
+			float near_z=band(mod(ws.z+.591,3.46)-1.73,.445,.695);
+			float rib=band(mod(ws.z+.545,3.46)-1.73,.067,.168);
 			local*=1.-.164*near_z;
 			local*=1.-.382*rib;
 		}
@@ -419,11 +453,18 @@ void fragment(){
 		light=mix(light,base*1.124,weight);
 		lit*=1.-weight;
 	}
-	float density=sector==1?.022:sector==9?.031:.014;
+	// The same short highlight shoulder as the airfield. Retain wall
+	// colour beneath the ceiling strips without crushing the exit signs.
+	vec3 peak=light+lit;
+	float gain=1./(1.+.72*max(.0,max(peak.r,max(peak.g,peak.b))-.847));
+	light*=gain;
+	lit*=gain;
+	float density=sector==1?.014:sector==9?.018:.012;
 	float fog=1.-exp(-density*max(.0,distance_m-3.04));
 	if(!shadows){light+=lit;lit=vec3(.0);}
 	ALBEDO=vec3(1.);
 	sun=lit*(1.-fog);
+	transient=(.258*base+.072*polish)*(1.-weight)*(1.-fog);
 	EMISSION=mix(max(vec3(.0),light),mist,fog);
 	// Match the deck blast and the milder morning light at the two quays.
 	if(sector==11 || sector==12){
@@ -437,7 +478,7 @@ void fragment(){
 	// Matching exposure through the open stairwell, gallery and customs apron.
 	if(sector==3 || sector==1){
 		float bay=1.-smoothstep((sector==3?-21.36:-18.1)-.86,(sector==3?-21.36:-18.1)+.86,ws.z);
-		vec3 trim=sector==3?vec3(.47,.55,.64):vec3(.65,.69,.71);
+		vec3 trim=sector==3?vec3(.64,.69,.78):vec3(.72,.76,.76);
 		vec3 scale=mix(vec3(1.),trim,bay);
 		EMISSION*=scale;
 		sun*=scale;
@@ -445,5 +486,11 @@ void fragment(){
 }
 
 void light(){
-	if(LIGHT_IS_DIRECTIONAL)DIFFUSE_LIGHT+=sun*sun*ATTENUATION;
+	if(LIGHT_IS_DIRECTIONAL){
+		DIFFUSE_LIGHT+=sun*sun*ATTENUATION;
+	}else{
+		float incidence=max(.0,dot(NORMAL,LIGHT));
+		float hot=pow(max(.0,dot(NORMAL,normalize(VIEW+LIGHT))),28.);
+		DIFFUSE_LIGHT+=(transient*incidence+.092*hot)*LIGHT_COLOR*min(1.,ATTENUATION)*.558;
+	}
 }

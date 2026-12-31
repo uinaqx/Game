@@ -139,14 +139,19 @@ func _console(scene,index:int,goal:Vector3)->void:
 	k.flush(self,scene._paint,scene._print)
 
 func setup(scene,sim)->void:
+	while not setup_step(scene,sim):pass
+
+func setup_step(scene,sim)->bool:
 	_site=scene
 	var plan:Dictionary=sim.layout
 	var points:=Plan.entrances(plan)
-	for i in points.size():
+	if doors.size()<points.size():
+		var i:=doors.size()
 		var dir:=Plan.inward(i)
 		var at:=points[i]-dir*.983
 		# The local face is +Z. Both jambs must face the run-in lane.
 		doors.append(_leaf(scene,sim.index,1.031,at,PI*.5*dir.x,"0"+str(i+1),false))
+		return false
 	var num:String="K" if sim.index==13 else ["07","02","04","R2","05","K","B1","P4","A07","K-07","B2","03"][sim.index]
 	terminal=_leaf(scene,sim.index,1.745,Vector3(plan.get("gate_x",.0),0.,plan.bounds.position.y-.681),.0,num,true)
 	if sim.index==11:terminal.get_parent().visible=false
@@ -156,6 +161,7 @@ func setup(scene,sim)->void:
 		add_child(pickup)
 		pickup.position=crate
 		mount=Case.new().build(pickup,scene)
+	return true
 
 func update(sim,acquired:bool,leave:float=0.)->void:
 	var lockdown:bool=sim.index>=6 and sim.index<=11 and sim.get("breached")==true and not sim.won

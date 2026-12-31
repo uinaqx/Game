@@ -28,7 +28,10 @@ func main()->void:
 	var no_dub:bool=g.sound.takes.is_empty()
 	var speech_leak:=false
 	g.shelf.prefs.auto=false
-	g.fresh()
+	# Simulate a post-tutorial save at the first dramatic shot. Unlocking
+	# the theatre and seeing the full story must leave that slot untouched.
+	g.run=g.Store.start(94233)
+	g.enter(g.lookup.failure)
 	var slot:Dictionary=g.shelf.slot.duplicate(true)
 	g.menu()
 	g.action("theatre")
@@ -46,7 +49,7 @@ func main()->void:
 	var last:=""
 	var t:=-1
 	var dt:=1./30.
-	for n in 17000:
+	for n in 19000:
 		t=n
 		var view:String=g.mode
 		var id:String=g.beat.id
@@ -70,7 +73,7 @@ func main()->void:
 	verify(not speech_leak,"no accidental voice on film, records or credits")
 	verify(seen.keys()==g.cuts.filter(func(c):return c.kind in ["shot","logs","black","end"]).map(func(c):return c.id),"story order")
 	verify(lines.erase("silence"),"silent reaction included")
-	verify(lines.size()==88 and notes.size()==7,"all dialogue and records present")
+	verify(lines.size()==105 and notes.size()==7,"all dialogue and records present")
 	verify(g.shelf.slot==slot and not g.shelf.prefs.auto,"no overwrite")
 	g.action("return");verify(g.mode=="library" and not g.theatre and g.tab==1,"exit")
 	g.menu()

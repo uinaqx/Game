@@ -15,7 +15,7 @@ class Reading:
 			hits.clear()
 		elif value<life:
 			var loss:=life-value
-			hits.append(Vector3(loss,at+HOLD,at+HOLD+.38+.36*loss))
+			hits.append(Vector3(loss,at+HOLD,at+HOLD+.4))
 		life=value
 		trail=life
 		for i in range(hits.size()-1,-1,-1):

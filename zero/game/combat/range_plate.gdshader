@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+uniform bool guided_drill=false;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 varying vec2 xy;
 varying vec3 normal_ws;
@@ -28,7 +29,7 @@ void fragment(){
 		float aa=max(.0001,.57*length(fwidth(xy)));
 		vec3 grit=texture(grain,xy*.93).rgb-.5;
 		vec3 chalk=vec3(.946,.93,.861);
-		vec3 orange=vec3(.988,.404,.169);
+		vec3 orange=guided_drill?vec3(.401,.626,.726):vec3(.988,.404,.169);
 		vec3 ink=vec3(.067,.121,.153);
 		vec3 base=mix(chalk,orange,state.r);
 		vec3 spot=mix(orange,chalk,state.r);

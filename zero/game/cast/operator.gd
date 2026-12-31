@@ -58,6 +58,9 @@ var charging:=.0
 var rapid_fire:=false
 var corner_weight:=.0
 var cover_depth:=.0
+var chain_pull:=.0
+var brace_normal:=Vector3.ZERO
+var brace_fold:=false
 var shell_cast:=-1.
 var combat_pose:Dictionary={}
 var stain:=.0:
@@ -116,7 +119,7 @@ func _draw_node(n:String)->MeshInstance3D:
 
 func setup(id:String,level:int=1)->void:
 	combat_pose={}
-	cover_depth=.0;corner_weight=.0
+	cover_depth=.0;corner_weight=.0;brace_normal=Vector3.ZERO;brace_fold=false
 	_m.mount=1.
 	role=id if BODIES.has(id) else "hero"
 	quality=clampi(level,0,2)
@@ -154,14 +157,15 @@ func setup(id:String,level:int=1)->void:
 	_material.set_shader_parameter("cutline",cutline)
 	_material.set_shader_parameter("reveal_from",reveal_from)
 	_material.set_shader_parameter("stain",stain)
-	_material.set_shader_parameter("detail",float(quality))
+	_material.set_shader_parameter("detail",float(clampi(level,0,3)))
+	_material.set_shader_parameter("cloth_dye",Portrait.dye(role))
 	_material.set_shader_parameter("omit_right_hand",false)
 	_art.mesh=load(LOW_BODIES[role] if _low and LOW_BODIES.has(role) else BODIES[role])
 	if face!=null:face.free()
 	face=null
 	face=Portrait.new()
 	add_child(face)
-	face.setup("bare" if role=="civil" else role,quality)
+	face.setup("bare" if role=="civil" else role,level)
 	face.cutline=cutline
 	face.reveal_from=reveal_from
 	weapon("rifle" if role in ["hero","guard","heavy","chief"] else "none")
@@ -404,14 +408,21 @@ func pose(action:String,phase:float,amount:float=1.,pitch:float=0.,mouth:float=0
 		_m.drag_step=1. if _next_dt<.0 else move_toward(_m.drag_step,moving,_next_dt*8.)
 	_m.rapid_fire=rapid_fire
 	_m.sample(action,clampf(phase,0.,1.),amount,clampf(pitch,-1.45,1.45),loadout,role)
-	if cover_depth>.0 and action in ["guard","reload"]:_m.shelter(cover_depth)
+	if cover_depth>.0 and (action in ["guard","reload"] or (brace_normal!=Vector3.ZERO and action in ["aim","shoot"])):_m.shelter(cover_depth)
 	if absf(corner_weight)>.001 and action in ["aim","shoot","guard"]:_m.peek(corner_weight)
 	if shell_cast>=.0 and action!="drag":_m.throw_shell(shell_cast)
 	if not combat_pose.is_empty() and action!="dragged":Reaction.pose(_m,combat_pose)
 	_mix()
+	if brace_fold and brace_normal!=Vector3.ZERO and action in ["guard","reload","shoot","aim"]:
+		_m.fold_against_wall(brace_normal)
 	_m.ammo_pose()
 	if charging>.0 and loadout=="rifle":_m.slide.origin.z=.044*clampf(charging,.0,1.)
 	_m.gait.finish(_m)
+	if chain_pull>.0:
+		# Sink the pelvis under load while both feet stay planted for IK.
+		var sink:=Vector3.UP*(.084*chain_pull)
+		_m.hip-=sink
+		for side in 2:_m.feet[side].origin+=_m.rotation.inverse()*sink
 	_hip=Transform3D(_m.rotation,_m.hip)
 	_rig[0]=Transform3D(_m.pelvis,Vector3.ZERO)
 	_bone(1,_m.chest*Basis.from_euler(chest_turn),Vector3.ZERO)

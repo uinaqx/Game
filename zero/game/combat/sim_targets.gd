@@ -181,6 +181,7 @@ func _intersect(origin:Vector3,dir:Vector3,body:Shape)->void:
 ## Swept bounding spheres keep pose sampling out of the common empty ray.
 func trace(space:Space,foes:Array,origin:Vector3,end:Vector3)->Dictionary:
 	var result:=space.cast(origin,end)
+	if not space.rolling.is_empty():space.trace_machines(origin,result)
 	var dir:=(end-origin).normalized()
 	_depth=origin.distance_to(result.point)
 	result.target=-1
@@ -198,6 +199,10 @@ func trace(space:Space,foes:Array,origin:Vector3,end:Vector3)->Dictionary:
 		_zone=""
 		_intersect(origin,dir,pose(f))
 		if _zone=="":continue
+		if result.has("airframe"):result.erase("airframe")
+		if result.has("machine"):
+			result.erase("machine")
+			result.erase("turret")
 		result.target=-1 if staff else i
 		result.uid=f.uid
 		result.point=origin+dir*_depth

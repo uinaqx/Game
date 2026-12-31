@@ -3,6 +3,7 @@
 ## detonation, so a manoeuvring launch can leave the centre of a blast.
 extends RefCounted
 const Channel=preload("res://crossing/skiff_harbor.gd")
+const Effects=preload("res://crossing/deck_fx.gd")
 const MG_TIME:=.094
 const REARM:=2.85
 const RADIUS:=8.6
@@ -59,7 +60,8 @@ func install(g)->void:
 		var row:={"id":i,"kind":kind,"s":float(p[0]),"x":float(p[1]),"pos":Vector3.ZERO,
 			"aim":Vector3.ZERO,"foot":floor_height,"base":float(p[0]),"pos_x":float(p[1]),
 			"rot":.0,"hp":hp,"max":hp,"ext":box,"wait":1.25+(i%3)*.283,"flash":.0,"hurt":.0,
-			"age":.0,"dead":.0,"warning":.0,"served":false,"on":false}
+			"age":.0,"dead":.0,"align":.0,"served":false,"on":false,"volley":0,"next":.0,
+			"damage_age":1.,"trail":1.,"trail_start":1.}
 		units.append(row)
 		_locate(g,row,.0)
 
@@ -87,6 +89,8 @@ func _locate(g,u:Dictionary,dt:float)->void:
 	u.aim=p+Y*float([1.15,1.18,1.48][u.kind])
 	u.flash=maxf(.0,u.flash-dt)
 	u.hurt=maxf(.0,u.hurt-dt)
+	u.damage_age+=dt
+	u.trail=lerpf(u.trail_start,u.hp/u.max,smoothstep(.18,.58,u.damage_age))
 
 func swap(g)->void:
 	continuous=false
@@ -148,13 +152,15 @@ func _explosion(g,at:Vector3,scale:float)->void:
 
 func _damage(g,u:Dictionary,amount:float)->void:
 	if u.hp<=0.:return
+	u.damage_age=.0
+	u.trail_start=u.trail
 	u.hp=maxf(0.,u.hp-amount)
 	u.hurt=.136
 	_last_hit=u.id
 	hit=.135
 	if u.hp<=0.:
 		g.score+=1
-		u.warning=.0
+		u.align=.0
 		u.flash=.0
 		kill=.29
 		if u.kind>0:_explosion(g,u.aim,.834)
@@ -197,35 +203,83 @@ func _fire(g)->void:
 			bursts.append({"at":end,"age":.0,"life":.18,"scale":.192,"spray":false})
 	_aim_kick=.034 if rocket else .011
 
+# Use the harbour spline for both directions of fire. A boat rotating
+# into a bend can lose its shot even after a burst has begun.
+static func clear_channel(a:Vector3,b:Vector3)->bool:
+	var count:=ceili(a.distance_to(b)/1.6)
+	for i in range(1,count):
+		var p:=a.lerp(b,float(i)/count)
+		var s:=-p.z
+		var side:=absf(p.x-Channel.center(s))*cos(Channel.heading(s))
+		if side>(13.89 if s<829. else 13.32) or p.y>12.58 and s>829.:return false
+	return true
+
+func _discharge(g,u:Dictionary)->void:
+	var tank:bool=u.kind==2
+	var pos:=Effects.muzzle_point(u,g.clock)
+	var end:Vector3=pivot-Y*.456
+	var miss:bool=u.id%4==0 and not u.served and not tank
+	if tank:
+		# Fire at the approaching bow. After release the gunner cannot
+		# change the impact point, even if the shooter is destroyed.
+		var travel:=clampf(pos.distance_to(end)/127.,.13,.45)
+		end+=forward*g.speed*travel
+		if not clear_channel(pos,end):return
+		traces.append({"a":pos,"b":end,"age":.0,"enemy":true,"heavy":true,"duration":travel})
+		u.flash=.11
+		g.cue.emit("blast",.68,1.14)
+		return
+	if miss:end+=Vector3(3.3,.0,3.3)
+	if not clear_channel(pos,end):return
+	u.flash=.06
+	if u.volley in [1,3]:
+		traces.append({"a":pos,"b":end,"age":.0,"enemy":true,"heavy":false})
+	g.cue.emit("inbound_l" if u.x<0 else "inbound_r",.41,1.08+.026*u.volley)
+	if not miss:
+		hurt=pos
+		var round_damage:=1.56 if u.kind==0 else 2.45
+		g.damage(round_damage*float([.71,1.,1.23][g.difficulty]))
+
 func _respond(g,u:Dictionary,dt:float)->void:
 	var d:float=u.s-g.course
 	var reach:float=[54.,61.,74.][u.kind]
 	if d>reach or d<4. or u.hp<=.0:
-		u.warning=.0
+		u.align=.0
+		u.volley=0
 		return
 	u.age+=dt
-	if u.warning>0.:
-		u.warning=maxf(.0,u.warning-dt)
-		if u.warning>0.:return
-		var pos:Vector3=u.aim+Y*(.612 if u.kind==2 else .3)
-		var end:Vector3=pivot-Y*.456
-		u.flash=.118
-		var miss:bool=(u.id%4==0 and not u.served and u.kind!=2)
+	if u.volley>0:
+		u.next-=dt
+		if u.next>.0:return
+		u.volley+=1
+	elif u.align>.0:
+		u.align=maxf(.0,u.align-dt)
+		if u.align>.0:return
+		u.volley=1
+		u.next=.0
+	else:
+		if _alert<=.0:
+			u.wait-=dt
+			if u.wait<=.0:
+				u.align=.76 if u.kind==2 else .48
+				_alert=.261
+		return
+	_discharge(g,u)
+	if u.kind==2 or u.volley>=3:
+		u.volley=0
 		u.served=true
-		if miss:end+=Vector3(3.3,.0,3.3)
-		traces.append({"a":pos,"b":end,"age":.0,"enemy":true,"heavy":u.kind==2})
-		var gain:=.68 if u.kind==2 else .41
-		g.cue.emit("blast" if u.kind==2 else "inbound_l" if u.x<0 else "inbound_r",gain,1.14)
-		if not miss:
-			hurt=pos
-			g.damage(float([4.3,6.8,15.5][u.kind])*float([.71,1.,1.23][g.difficulty]))
-		u.wait=float([2.06,2.17,2.56][u.kind])
-	elif _alert<=0.:
-		u.wait-=dt
-		if u.wait<=.0:
-			u.warning=.971 if u.kind==2 else .653
-			_alert=.261
-			if u.kind==2:g.cue.emit("alarm",.41,1.129)
+		u.wait=float([1.85,2.,2.45][u.kind])
+	else:u.next+=.115 if u.kind==0 else .102
+
+func _resolve_shells(g)->void:
+	for i in range(traces.size()-1,-1,-1):
+		var t:=traces[i]
+		if not t.heavy or t.age<t.duration:continue
+		traces.remove_at(i)
+		_explosion(g,t.b,.47)
+		if pivot.distance_squared_to(t.b)<8.6:
+			hurt=t.a
+			g.damage(15.5*float([.71,1.,1.23][g.difficulty]))
 
 func settle(dt:float)->void:
 	flash=maxf(.0,flash-dt)
@@ -237,7 +291,7 @@ func settle(dt:float)->void:
 	_alert=maxf(.0,_alert-dt)
 	for i in range(traces.size()-1,-1,-1):
 		traces[i].age+=dt
-		if traces[i].age>.147:traces.remove_at(i)
+		if traces[i].age>.147 and not traces[i].heavy:traces.remove_at(i)
 	for i in range(bursts.size()-1,-1,-1):
 		bursts[i].age+=dt
 		if bursts[i].age>bursts[i].life:bursts.remove_at(i)
@@ -248,6 +302,7 @@ func drive(g,dt:float,delta:Vector2,trigger:bool)->void:
 	elevation=clampf(elevation-delta.y*sensitivity,-.58,.463)
 	settle(dt)
 	_view(g)
+	_resolve_shells(g)
 	for u in units:_locate(g,u,dt)
 	if rocket:
 		if (tap or trigger) and cd<=.0:_fire(g)
@@ -293,8 +348,9 @@ func _advance_rockets(g,dt:float)->void:
 # Fire ceases at the first mooring. Shots already in flight still land.
 func dock(g,dt:float)->void:
 	settle(dt)
+	_resolve_shells(g)
 	for u in units:
 		if u.on:
 			_locate(g,u,dt)
-			u.warning=.0
+			u.align=.0
 	_advance_rockets(g,dt)

@@ -28,13 +28,15 @@ var reports:=0
 
 func _initialize()->void:start.call_deferred()
 
-func event(kind:String,a:Vector3,b:Vector3,tint:Color)->void:
+func event(kind:String,a:Vector3,b:Vector3,tint:Color,sim:Sim)->void:
 	library[kind]=library.get(kind,0)+1
 	if kind=="metal" and a.y<.18:missed+=1
 	if kind=="blast":
 		if not a.is_finite() or not b.is_finite() or a.distance_to(b)<=.0:problems+=1
 		return
-	effects.fx(kind,a,b,tint)
+	if kind=="shot" and not sim.round_source.is_empty():
+		effects.incoming(a,b,tint,sim.round_source)
+	else:effects.fx(kind,a,b,tint)
 	if not FX.ORDER.has(kind):problems+=1
 
 func annotate(report:Dictionary)->void:
@@ -118,7 +120,8 @@ func start()->void:
 		var sim:=Sim.new()
 		var pilot:=Pilot.new()
 		sim.setup(idx,1,{"sight":1,"plate":1,"guard":1,"flow":1,"reserve":1},Map.map(idx))
-		sim.fx.connect(event)
+		effects.bind_survey(sim.space)
+		sim.fx.connect(event.bind(sim))
 		sim.shot.connect(annotate)
 		var initial:=reports
 		var dt:=1./30.
@@ -144,7 +147,7 @@ func start()->void:
 			ordnance.finish()
 			var tele:=""
 			for q in sim.foes:
-				if q.hp>0. and q.warning!="":
+				if q.hp>0. and q.warning!="" and q.pattern!="shot" and (q.pattern!="rocket" or not q.munitions.is_empty()):
 					warnings+=1
 					if q.pattern in ["grenade","rocket"]:
 						if not ordnance.visible:problems+=1

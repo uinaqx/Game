@@ -73,6 +73,7 @@ func bake(plan:Dictionary,lamps:Array)->Dictionary:
 	pixels.fill(0)
 	var sun:Vector3=plan.sun_dir
 	for item in plan.blocks:
+		if item.get("movable",false):continue # Dynamic shadow only.
 		_block(item.rect,-Vector2(sun.x,sun.z)*item.h/maxf(.165,sun.y))
 	for source in lamps:_lamp(source[0],Color(source[1]) if source[1] is String else source[1],source[2])
 	return {"image":Image.create_from_data(width,depth,false,Image.FORMAT_RGBA8,pixels),

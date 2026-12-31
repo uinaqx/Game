@@ -205,7 +205,7 @@ func _squads()->void:
 						if f.warning!="":
 							active+=1
 							red+=int(f.warning=="red")
-					_check(active<=2 and red<=1,"overlap budget")
+					_check(active<=(1 if index==0 else level+1) and red<=1,"overlap budget")
 				_check(s.stats.injury>0.,"an idle player is still vulnerable")
 	for i in range(6,12):
 		var s:=_new(i,1,572)

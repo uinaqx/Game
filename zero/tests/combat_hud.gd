@@ -387,11 +387,11 @@ func _warnings()->void:
 	sim.Tactics._watch(sim,shooter,shooter.warning_left-.17)
 	g.fight.visual(DT)
 	await _frame("sniper")
-	check(ui.flashes==["red"],"red ranged cross")
+	check(ui.flashes.is_empty(),"no ranged cross")
 	check(ui._meters.draining(foe.uid) and not ui._meters.draining(shooter.uid),"focus change does not transfer loss")
 	g.cam.look_at(g.cam.global_position+Vector3.BACK)
 	await _frame("behind")
-	check(ui.flashes==["edge red"],"offscreen direction with compact cross")
+	check(ui.flashes.is_empty(),"no offscreen rifle warning")
 	shooter.warning=""
 	shooter.kind="grenadier"
 	foe.pos=Vector3(3.,.0,-1.7)

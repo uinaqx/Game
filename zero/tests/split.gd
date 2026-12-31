@@ -1,6 +1,7 @@
 ## Both the event routing and the real viewport lifecycle. No OS pointer
 ## locking or physical controller needed. Optional -- gallery-directory [q].
 extends SceneTree
+const Kit=preload("res://combat/loadout.gd")
 var g
 var failures:=0
 var checks:=0
@@ -138,9 +139,21 @@ func run():
 			d.after(g)
 			check(stage.magnify>.93 and not g.cam.get_cull_mask_value(13) and stage.actors[0].visible,"scope local mask")
 			await picture("scope")
-			# Y cycles forward, left on the directional pad cycles back.
+			# Y cycles the actual two-gun loadout. Trade the SMG for the
+			# airport sniper at K2 using the second operator's controller.
 			tap(JOY_BUTTON_Y)
 			frames(14)
+			check(sim.ally.hand=="smg" and Kit.slots(sim,true)==["knife","pistol","rifle","smg"],"P2 starting slots")
+			sim.ally.pos=g.drops._face+Vector3.BACK*.4
+			d._yaw=.0
+			frames(3)
+			tap(JOY_BUTTON_A)
+			check(g.mode=="locker" and g.locker.second,"P2 uses airport rack")
+			button(JOY_BUTTON_A)
+			frames(17)
+			button(JOY_BUTTON_A,false)
+			frames(14)
+			check(g.mode=="fight" and Kit.slots(sim,true)==["knife","pistol","rifle","sniper"],"K2 replaces P2 slot 4")
 			var left:Vector3=g.cam.global_position
 			check(sim.ally.hand=="sniper","P2 equip sniper")
 			axis(JOY_AXIS_TRIGGER_LEFT,1.)
@@ -164,15 +177,37 @@ func run():
 			check(d.magnify>.9,"return P2 to optic")
 			axis(JOY_AXIS_TRIGGER_LEFT,.0)
 			frames(9)
-			for gun in ["shotgun","smg","lmg","pistol","rifle"]:
-				tap(JOY_BUTTON_Y)
+			# Test all other firearm rigs without ever granting extra slots.
+			# Place three ground props and use each hold via the pad.
+			var source:=19
+			for gun in ["shotgun","lmg","smg","knife","pistol","rifle"]:
+				if gun in ["shotgun","lmg","smg"]:
+					# Space the props beyond pickup radius. A discarded
+					# gun remains a real pickup at its previous location.
+					sim.ally.pos=pos+Vector3.BACK*(source-19)*2.25
+					d._yaw=.0
+					frames(3)
+					g.drops._issued|=1<<source
+					g.drops._spawn(source,gun,sim.ally.pos+Vector3.FORWARD*.32,Kit.Arsenal.MAG_SIZE[gun],.0,.0,.0,false,.0)
+					check(g.drops.near(true).get("hand","")==gun,"P2 ground target "+gun)
+					source+=1
+					button(JOY_BUTTON_A)
+					frames(17)
+					button(JOY_BUTTON_A,false)
+					check(Kit.slots(sim,true)==["knife","pistol","rifle",gun],"P2 replacement "+gun)
+				else:tap(JOY_BUTTON_Y)
 				frames(12)
-				check(sim.ally.hand==gun,"P2 cycle "+gun)
+				check(sim.ally.hand==gun,"P2 draw "+gun)
+				var fired:int=sim.stats.partner_shots
 				axis(JOY_AXIS_TRIGGER_RIGHT,1.)
 				frames(1)
 				axis(JOY_AXIS_TRIGGER_RIGHT,.0)
-				check(sim.ally.ammo<sim.ally.capacity and sim.ally.last_shot.weapon==gun,"P2 shot "+gun)
+				if gun=="knife":
+					check(sim.ally.action=="slash" and sim.stats.partner_shots==fired,"P2 slash without ammo")
+				else:
+					check(sim.ally.ammo<sim.ally.capacity and sim.ally.last_shot.weapon==gun and sim.stats.partner_shots==fired+1,"P2 shot "+gun)
 				if gun=="shotgun":check(sim.ally.last_shot.pellets.size()==9,"P2 pellets")
+				if gun=="pistol":check(sim.ally.last_shot.suppressed,"P2 suppressed sidearm")
 				frames(24)
 			tap(JOY_BUTTON_DPAD_LEFT)
 			frames(18)
@@ -205,6 +240,9 @@ func run():
 		frames(10)
 		if i==14:await picture("station")
 		g.interact();frames(35)
+		if i==16:
+			check(sim.phone_active() and g.prompt()=="略过通话","market phone not yet acknowledged")
+			g.interact();frames(1)
 		check(sim.task==1 and g.run.patrol.get("task")==1,"mission checkpoint "+str(i))
 		if i in [14,17]:
 			sim.ally.pos=sim.player.pos+Vector3(.0,.0,1.2)

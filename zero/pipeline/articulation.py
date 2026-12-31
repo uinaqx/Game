@@ -42,7 +42,7 @@ def manifest(route):
         for row in page.get('lines',[]):
             if row.get('hold'):continue
             key=row['uid']
-            if not re.fullmatch(r'[0-9a-z_]+',key) or key in cues:
+            if not re.fullmatch(r'[0-9a-zA-Z_]+',key) or key in cues:
                 raise ValueError(f'无效或重复的台词编号 {key!r}')
             room=row['seconds']
             if page.get('span',0)>0:
@@ -194,7 +194,7 @@ def main():
     motion=encoded(folder/'articulation.json')
     files={}
     for f in folder.glob('*.ogg'):
-        if not re.fullmatch(r'v[0-9a-z_]+',f.stem):
+        if not re.fullmatch(r'v[0-9a-zA-Z_]+',f.stem):
             raise ValueError(f'录音目录中有未知文件 {f.name}')
         files[f.stem[1:]]=f
     if opt.recordings:add_takes(cues,folder,opt.recordings,index,motion,files)

@@ -1,5 +1,19 @@
 extends "res://ui/story.gd"
 
+# Preserve the title screen's hit target and keyboard path at every width.
+func _title_link(id:String,label:String,ico:String,r:Rect2,score:="")->void:
+	if id!="operations":
+		super._title_link(id,label,ico,r,score)
+		return
+	var hot:=zone(id,r)
+	if hot:_marker(r)
+	var x:=r.position.x
+	var y:=r.get_center().y
+	var size:=26 if tall else 22
+	_glyph(ico,x+29.,y-8.,size*.95,WHITE if hot else VERMILION)
+	txt(label,x+58.,y-9.,size,WHITE,-1,r.size.x-66.,2)
+	txt("七号车 · 新剧情",x+58.,y+15.,18 if tall else 16,AMBER,-1,r.size.x-66.,2,true)
+
 func _choice()->void:
 	draw_rect(frame,SMOKE)
 	veil(frame,Color("233027a6"),false,true)
@@ -39,7 +53,7 @@ func _library()->void:
 	var width:=r.size.x
 	var boxw:=width/3.
 	for i in 3:
-		chip("tab"+str(i),["小游戏","章节","战斗"][i],["target","archive","rifle"][i],Rect2(x+i*boxw,y+78.,boxw,56.),i==tab)
+		chip("tab"+str(i),["练习","章节","战斗"][i],["target","archive","rifle"][i],Rect2(x+i*boxw,y+78.,boxw,56.),i==tab)
 	var text_y:=y+(178. if tall else 161.)
 	if tab==2:
 		# Both specialist drills stay in reach on either page of encounters.
@@ -62,6 +76,7 @@ func _library()->void:
 		txt(subtitle,x,text_y,19,TEXT,-1,width,1,true)
 	var data:=[]
 	if tab==0:
+		data.append(["tutorial","基础训练","移动、掩体与换枪  /  8 项","target",true])
 		for key in g.JOB_ORDER:
 			var b:Dictionary=g.PIGEON if key=="pigeon" else g.cuts[int(g.lookup[key])]
 			var label:String="独立彩蛋" if key=="pigeon" else b.place
@@ -91,10 +106,11 @@ func _library()->void:
 				if g.shelf.records.has(key+extra):text=("无接触  " if extra=="N" else "零警报  ")+format_time(g.shelf.records[key+extra])
 				elif not g.shelf.records.has(key):text="潜入 / 强攻"
 			data.append(["op_"+str(i),b.place,text,"knife" if i<6 else "eye",true])
-		for i in range(g.Coast.FIRST,g.Coast.LAST+1):
+		var tactics:={20:"同步狙击",21:"护送车队",22:"坚守渡场"}
+		for i in g.Coast.ORDER:
 			var key:="battle%d_%d"%[i,g.shelf.prefs.difficulty]
-			var text:String="最佳  "+format_time(g.shelf.records[key]) if g.shelf.records.has(key) else "与邵宁协作"
-			data.append(["op_"+str(i),g.Coast.TITLES[i-14],text,"signal",true])
+			var text:String="最佳  "+format_time(g.shelf.records[key]) if g.shelf.records.has(key) else tactics.get(i,"与邵宁协作")
+			data.append(["op_"+str(i),g.Coast.TITLES[i-g.Coast.FIRST],text,"signal",true])
 	_pager(r,data.size())
 	var y0:=text_y+(47. if tall else 32.)
 	var pitch:=(r.end.y-y0-(61. if pages>1 else .0))/PAGESIZE
@@ -198,7 +214,7 @@ func _guide()->void:
 	var page0:int=g.info_page
 	var tabs:=["交战","移动","辅助","射击","潜行","掩体","小队"]
 	var entries:=[
-		[["移动 / 疾跑","WASD / 按住 Shift","左摇杆","左摇杆"],["连击或射击","J / 鼠标左键","按住攻击","RB / RT"],["破甲重击","K","重击","X"],["格挡与弹反","V","盾牌","LB"],["闪避 / 前滑铲","空格 / W + 空格","闪避","B"],["特殊技 / 终结技","E / Q","技能 / 终结","Y / 十字上"],["切武器 / 换弹","1–7 或滚轮 / R","切换 / 弹匣","十字左 / A"],["瞄准 / 换肩","鼠标右键 / C","瞄准 / 换肩","LT / LS"],["交互 / 开门","靠近后按 F","点按","A"]],
+		[["移动 / 疾跑","WASD / 按住 Shift","左摇杆","左摇杆"],["连击或射击","J / 鼠标左键","按住攻击","RB / RT"],["破甲重击","K","重击","X"],["格挡与弹反","V","盾牌","LB"],["闪避 / 前滑铲","空格 / W + 空格","闪避","B"],["特殊技 / 终结技","E / Q","技能 / 终结","Y / 十字上"],["切武器 / 换弹","1–4 或滚轮 / R","切换 / 弹匣","十字左 / A"],["瞄准 / 换肩","鼠标右键 / C","瞄准 / 换肩","LT / LS"],["交互 / 开门","靠近后按 F","点按","A"]],
 		[["天台移动","WASD","左侧摇杆","左摇杆"],["转动镜头","方向键 / 右键拖动","右侧拖动","右摇杆"],["起跳","空格","跳跃","A"],["天台冲刺","按住 Shift","点冲刺切换","按住 RB"],["回正视角","Home","回正","按下右摇杆"],["快艇转向","按住 A / D","按住左舵 / 右舵","左摇杆"],["快艇减速","S","减速","十字下"],["艇载武器切换","E","切换","Y"],["吊台移动 / 下放","W、S / 空格","前后 / 下放","上下 / A"]],
 		[["门锁按键","数字键","点按设备","十字键与 A"],["关卡提示","H","提示","Y"],["重试","R","重试","X"],["示范 / 接手","C","示范","Back"],["继续对白","空格 / 点击","点空白处","A"],["切换自动对白","A","自动","自动"],["跳过场景","F","跳过","Y"],["暂停","Esc / P","暂停","Start"],["静音","M","设置","设置"]]]
 	entries.append([
@@ -208,9 +224,9 @@ func _guide()->void:
 		["左右换肩","C","换肩","按下左摇杆"],
 		["艇载武器","左键开火 · E 切换","拖动开火","RT / Y"],
 		["换弹","R","换弹","A"],
-		["切武器","1 至 7 或滚轮","切换","十字左"],
-		["靠掩体蹲下","按住 V","按住格挡","按住 LB"],
-		["靶场计时","E","30 秒挑战","Y"]])
+		["常备刀和手枪","1 刀 / 2 消音手枪","点切换或图标","十字左轮换"],
+		["主武器一 / 二","3 / 4","点切换或图标","十字左轮换"],
+		["换手中主武器","对准枪长按 F","长按拾取","长按 A"]])
 	entries.append([
 		["移动","WASD","左摇杆","左摇杆"],
 		["蹲下 / 起身","Ctrl","蹲下","按下右摇杆"],
@@ -237,17 +253,17 @@ func _guide()->void:
 		["前出到指定位置","瞄准地面按 G","瞄准后按指令","LT + 十字下"],
 		["救起阿宁","贴近按 F","点按扶起","A"],
 		["一起操作设备","靠近后按 F","点交互","A"],
-		["狙击镜 / 霰弹枪","4 加右键 / 5","切换后瞄准","十字左 / LT"],
-		["冲锋枪 / 轻机枪","6 / 7","切换","十字左"],
+		["同步狙击 · 先红后蓝","G 指一人，射击另一人","指令标一人，打另一人","LT + 十字下标记"],
+		["引导炮火","瞄准坦克按 G","瞄准坦克点指令","LT + 十字下"],
 		["投掷烟雾弹","H","点烟幕","按右摇杆"],
 		["回看通话","暂停后选小队频道","小队频道","小队频道"]])
 	if g.desktop:
 		tabs.append("双人")
 		entries.append([
-			["六处小队战场","按 F2 加入或退出","键鼠配一个手柄","按 View 加入"],
+			["九处小队战场","按 F2 加入或退出","键鼠配一个手柄","按 View 加入"],
 			["移动 / 疾跑","WASD / Shift","周恪在左或上","左摇杆 / LB"],
 			["瞄准 / 开火","右键 / 左键","邵宁在右或下","LT / RT"],
-			["切枪 / 换弹","1 至 7 / R","弹匣各自保留","Y 或十字左 / X"],
+			["切枪 / 换弹","1 至 4 / R","弹匣各自保留","Y 或十字左 / X"],
 			["闪避 / 滑铲","空格 / W 加空格","向前闪避可滑铲","B"],
 			["换肩 / 标记","C / G","标记保持五秒","按右杆 / 十字下"],
 			["烟雾掩护","H","各携一枚","十字上"],
@@ -326,12 +342,13 @@ func _pause()->void:
 	var entries:=[["resume","继续","play"]]
 	if prev in ["fight","work","failed"] and not (prev=="work" and g.job.done):
 		var trial:bool=prev=="work" and g.job_id=="roofs" and g.training and not g.screening
-		entries.append(["retry","重新练习" if practice else ("重新起跑" if trial else "从检查点重试"),"retry"])
+		entries.append(["retry","重置这一步" if g.beat.get("id","")=="tutorial" else "重新练习" if practice else ("重新起跑" if trial else "从检查点重试"),"retry"])
 		if trial and g.job and g.job.race and not g.job.race.prior.is_empty():
 			entries.append(["pace","最佳残影   "+("开" if g.shelf.show_pace else "关"),"eye"])
 	elif prev in ["film","logs"]:entries.append(["skip","跳过这段","skip"])
 	if g.fight and g.fight.is_operation:
 		if g.desktop and prev=="fight":entries.append(["local","F2   交给电脑" if g.duo.active else "F2   本机双人","play"])
+	if (g.fight and g.fight.is_operation) or not g.run.get("radio_log",[]).is_empty():
 		entries.append(["channel","小队频道","signal"])
 	if not practice:entries.append(["journal","行动记录","journal"])
 	entries.append_array([["guide","操作指南","guide"],["settings","设置","gear"],["leave","返回小队行动" if g.get("_from_squad")==true else "返回训练" if g.training and not (practice and g.range_home) else "返回首页","exit"]])

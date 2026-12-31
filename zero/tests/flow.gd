@@ -75,6 +75,11 @@ func start()->void:
 	await settle()
 	current="navigation"
 	press(KEY_ENTER)
+	verify(g.tutorial!=null and g.mode=="fight","interactive training")
+	if not preload("tutorial_driver18.gd").walk(g):
+		verify(false,"induction")
+		quit(1)
+		return
 	verify(g.mode=="film" and g.beat.id=="failure","start")
 	time(31)
 	press(KEY_A)
@@ -130,7 +135,7 @@ func start()->void:
 	press(KEY_X);time(20)
 	verify(sim.player.hand=="sniper" and sim.player.ammo==5,"X selects sniper")
 	press(KEY_7);time(20)
-	verify(sim.player.hand=="lmg" and sim.player.ammo==60,"last slot")
+	verify(sim.player.hand=="sniper" and sim.player.ammo==5,"slot 7 cannot bypass the two primaries")
 	press(KEY_X);time(12)
 	verify(sim.player.hand=="knife","X wraps to knife")
 	var hp:float=sim.player.hp
@@ -257,7 +262,7 @@ func start()->void:
 	var legacy:=slot.merged({"version":2,"at":3,"perks":{"mag":1}},true)
 	for key_name in ["cleared","armed","weapon","pier"]:legacy.erase(key_name)
 	var migrated:Dictionary=g.shelf.restore(JSON.stringify(legacy))
-	verify(not migrated.is_empty() and migrated.version==5 and not migrated.has("perks") and migrated.at==g.lookup.holdfire and migrated.armed,"legacy draft resumes at next scene")
+	verify(not migrated.is_empty() and migrated.version==6 and not migrated.has("perks") and migrated.at==g.lookup.holdfire and migrated.armed,"legacy draft resumes at next scene")
 	legacy.choice=1
 	for pair in [[14,"service_stair"],[36,"infirmary"],[37,"skiff"],[72,"cache"],[86,"credits"]]:
 		legacy.at=pair[0]

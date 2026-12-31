@@ -147,7 +147,10 @@ func migration()->void:
 	store.testing=true
 	store.open(g.cuts)
 	for i in 80:
-		var k:=i+int(i>=9)+3*int(i>=9)+int(i>=13)+2*int(i>=48)
+		# v3 positions shift by inspection, four exterior ground missions,
+		# the first lift, rail depot, greenhouse, road, flight, ferry, second
+		# lift and radar station. The two lifts remain replayable.
+		var k:=i+6*int(i>=9)+int(i>=13)+6*int(i>=48)
 		var old:=Storage.start(491)
 		old.at=i;old.version=3;old.choice=1;old.weapon="pistol";old.kills=14
 		for field in ["reader","incidents","bypassed","silent"]:old.erase(field)
@@ -157,7 +160,7 @@ func migration()->void:
 		check(store.read(local),"1.1 migration "+str(i))
 		check(store.seen==k and store.slot.at==k and store.slot.weapon=="pistol" and store.slot.kills==14,"1.1 beat "+str(i))
 		var recovered:=store.restore(JSON.stringify(old))
-		check(recovered.get("at")==k and recovered.get("version")==5,"cloud beat "+str(i))
+		check(recovered.get("at")==k and recovered.get("version")==6,"cloud beat "+str(i))
 		check(store.read(store.dump()) and store.seen==k and store.slot.at==k,"no second shift "+str(i))
 		if i==33:check(store.slot.stage==3 and store.slot.pier and g.cuts[k].id=="skiff","retain boat")
 		if i==79:check(store.watched and g.cuts[k].id=="credits","keep unlocked ending")

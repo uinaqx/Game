@@ -3,6 +3,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform highp vec4 joints[81];
 uniform float detail = 1.;
+uniform vec3 cloth_dye=vec3(1.);
 uniform float trigger = 0.;
 uniform bool omit_right_hand = false;
 uniform float flash = 0.;
@@ -77,6 +78,10 @@ void vertex() {
     // During the lighter insert a dedicated articulated hand takes over.
     // All palm and finger islands are separate from the cuff.
     if (omit_right_hand && i>=33 && i<=42) VERTEX=vec3(0.);
+    // Vest, trousers, carrier and sleeves share one dye. Keep the sewn
+    // piping, lenses, skin and weapon-joint finishes true to the palette.
+    int weave=int(COLOR.a*16.+.5);
+    if(i<69 && (weave==0 || weave==9 || weave==10 || weave==13)) COLOR.rgb*=cloth_dye;
     if (!OUTPUT_IS_SRGB) COLOR.rgb = pow(COLOR.rgb,vec3(2.2));
 }
 
@@ -131,6 +136,18 @@ void fragment() {
         ALBEDO *= 1.+texture_gain+.061*fine_grain;
         ROUGHNESS = type==15 ? .49 : type==8 ? .89 : .793;
         SPECULAR = type==15 ? .38 : .222;
+        if(type==10){
+            // Canvas magazine pouch, matte pack, woven straps. Bind space
+            // keeps the surface changes registered as the chest turns.
+            float flap=step(rest.z,-.178);
+            float carrier=step(.147,rest.z);
+            ROUGHNESS=.793-.173*flap+.072*carrier;
+            SPECULAR=.241+.148*flap-.082*carrier;
+            if(detail>2.5 && coarse>.0){
+                ROUGHNESS+=fine_grain*.115;
+                ALBEDO*=1.+.081*coarse*(seed(floor(rest*vec3(97.,135.,104.)))-.5);
+            }
+        }
         EMISSION += rim*s*(type==8 ? .37 : .215);
     } else if (type==1 || type==11 || type==13 || type==12) {
         // Neoprene, worn hide, moulded ceramic and the bead-blasted gun finish.
@@ -145,6 +162,10 @@ void fragment() {
             ALBEDO *= 1.+fine_grain*.066;
             ROUGHNESS = (type==11 ? .55 : type==13 ? .496 : .643)+.09*fine_grain;
             SPECULAR = type==1 ? .26 : .33;
+            if(type==1 && rest.y<-.116 && rest.y>-.291){
+                ROUGHNESS=.536+fine_grain*.08;
+                SPECULAR=.348;
+            }
         }
     } else if (type==2 || type==5) {
         METALLIC = type==5 ? .56 : .49;

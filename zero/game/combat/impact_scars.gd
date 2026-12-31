@@ -132,3 +132,18 @@ func clear()->void:
 	_used=0
 	multimesh.visible_instance_count=0
 	visible=false
+
+# Only clear the marks on moving metal. Holes on the surrounding concrete
+# and every other decal survive the lift. Keep the ring packed for reuse.
+func discard_panel(panel:AABB)->void:
+	var keep:=0
+	for i in _used:
+		if panel.has_point(_positions[i]):continue
+		if keep!=i:
+			_positions[keep]=_positions[i]
+			multimesh.set_instance_transform(keep,multimesh.get_instance_transform(i))
+			multimesh.set_instance_custom_data(keep,multimesh.get_instance_custom_data(i))
+		keep+=1
+	if keep!=_used:
+		_used=keep
+		_next=keep

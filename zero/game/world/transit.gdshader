@@ -18,6 +18,7 @@ uniform float door;
 varying vec3 ws;
 varying vec3 wn;
 varying vec3 sunlight;
+varying vec3 transient;
 
 void vertex(){
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -520,7 +521,11 @@ void fragment(){
 		light+=sun;
 		sun=vec3(.0);
 	}
-	sunlight=sun*(1.-haze);
+	vec3 peak=light+sun;
+	float gain=1./(1.+.72*max(.0,max(peak.r,max(peak.g,peak.b))-.847));
+	light*=gain;
+	sunlight=sun*gain*(1.-haze);
+	transient=(.258*COLOR.rgb+.054)*(1.-clamp(UV.x,.0,1.))*(1.-haze);
 	ALBEDO=vec3(1.);
 	EMISSION=mix(light,air,haze);
 }
@@ -528,5 +533,9 @@ void fragment(){
 void light(){
 	if(LIGHT_IS_DIRECTIONAL){
 		DIFFUSE_LIGHT+=sunlight*sunlight*ATTENUATION;
+	}else{
+		float incidence=max(.0,dot(NORMAL,LIGHT));
+		float hot=pow(max(.0,dot(NORMAL,normalize(VIEW+LIGHT))),28.);
+		DIFFUSE_LIGHT+=(transient*incidence+.092*hot)*LIGHT_COLOR*min(1.,ATTENUATION)*.558;
 	}
 }

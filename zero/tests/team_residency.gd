@@ -1,5 +1,9 @@
 ## Stress test with the GL backend. Alternate all four presets and
 ## compare a return to the menu with the same previous scene and tier.
+## Pass -- coast to restrict to 1.9 or -- nine for all nine fields.
+## Test the cold cycle too. Shared LOD resources may be populated on the
+## first use of a higher preset. Compare two full sweeps after all four
+## presets have been seen and check every return for orphaned nodes.
 ## godot --path game --resolution 608x342 --script ../tests/team_residency.gd
 extends SceneTree
 var g
@@ -27,9 +31,14 @@ func go():
 	var normal_mask:int=cam.cull_mask
 	var base=usage()
 	print("BASE ",base)
-	for n in 8:
+	var cmd:=OS.get_cmdline_user_args()
+	var sites:Array=range(14,20)
+	if "coast" in cmd:sites=[20,21,22]
+	if "nine" in cmd:sites=preload("res://front/routes.gd").ORDER
+	var rounds:=12
+	for n in rounds:
 		var peak:=0
-		for i in range(14,20):
+		for i:int in sites:
 			g.shelf.prefs.quality=[0,2,3,1][(i+n)%4]
 			g.apply()
 			g.practice_fight(i)
@@ -59,17 +68,21 @@ func go():
 		g.apply()
 		await draw()
 		var stop:=usage()
+		if n>=4 and cycles[n-4][3]==stop[3] and cycles[n-4][4]!=stop[4]:print("BUFFER change ",n," ",stop[4]-cycles[n-4][4])
 		print("ROUND ",n," RETURN ",stop," MAX ",peak)
 		cycles.append(stop)
 	for c in cycles:
 		if c[1]>0:okay=false
 	# Compare returns following the same last-rendered geometry tier.
-	for n in range(4,8):
+	for n in range(4,rounds):
 		for i in [0,2,3,4]:
 			var delta:int=cycles[n][i]-cycles[n-4][i]
+			# Track nodes and resources from the very first return.
+			# The two caches are compared across all warmed tiers.
+			if n<8 and i>=3:continue
 			if delta>int([0,0,4,524288,524288][i]):
 				print("FAIL: drift ",n," metric ",i," ",delta)
 				okay=false
 	g.purge();g.free();await draw()
-	print("LONG_SQUAD ",48," scenes, 96 view pairs. Stable ",okay," exit ",usage())
+	print("LONG_SQUAD ",rounds*sites.size()," scenes, ",rounds*sites.size()*2," view pairs. Stable ",okay," exit ",usage())
 	quit(0 if okay else 1)

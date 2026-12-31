@@ -131,6 +131,7 @@ func join(g)->void:
 
 func detach(g,forget:bool=false)->void:
 	if forget:device=-1
+	if g.get("locker")!=null:g.locker.ground(g,true,-100-JOY_BUTTON_A,false)
 	reset()
 	if not active:return
 	active=false
@@ -155,6 +156,8 @@ func detach(g,forget:bool=false)->void:
 
 func connection(g,id:int,connected:bool)->void:
 	if connected or id!=device:return
+	if g.mode=="locker" and g.locker.second:g.locker.handle(g,"back")
+	if g.get("locker")!=null:g.locker.cancel_holds(g)
 	detach(g,true)
 	g.toast("手柄已断开，阿宁交给电脑控制")
 
@@ -183,6 +186,9 @@ func sync(g)->void:
 
 func event(g,e:InputEvent)->bool:
 	if not g.desktop:return false
+	if g.mode=="locker" and active and (e is InputEventJoypadButton or e is InputEventJoypadMotion):
+		if e.device==device and g.locker.second:g.locker.pad_input(g,e)
+		return true
 	if e is InputEventKey and (e.keycode==KEY_F2 or e.physical_keycode==KEY_F2) and e.pressed and not e.echo:
 		if _can_start(g):toggle(g)
 		elif device>=0 and not active:
@@ -203,6 +209,8 @@ func event(g,e:InputEvent)->bool:
 		if g.mode in ["fight","pause"]:g.action("pause")
 		return true
 	if g.mode!="fight":return true
+	if e is InputEventJoypadButton and e.button_index==JOY_BUTTON_A and g.get("locker")!=null:
+		if g.locker.ground(g,true,-100-JOY_BUTTON_A,e.pressed):return true
 	if e is InputEventJoypadMotion:
 		match e.axis:
 			JOY_AXIS_LEFT_X:_analog.x=e.axis_value
@@ -237,7 +245,7 @@ func before(g,dt:float)->void:
 	_help=maxf(.0,_help-dt)
 	var stick:=_stick(_turn,.155)
 	var direction:=_stick(_analog,.18)
-	var precision:bool=_lt and not mission.ally.down and not mission.partner.waiting and mission.ally.reload<=.0 and mission.ally.action not in ["dodge","slide"] and mission.ally.get("switch_time",.0)<=.0
+	var precision:bool=_lt and mission.ally.hand!="knife" and not mission.ally.down and not mission.partner.waiting and mission.ally.reload<=.0 and mission.ally.action not in ["dodge","slide"] and mission.ally.get("switch_time",.0)<=.0
 	_ads=Optic.shoulder(_ads,precision,mission.ally.hand,dt)
 	_shoulder=move_toward(_shoulder,_side,dt*9.)
 	var scale:float=[.7,1.,1.4][int(g.shelf.prefs.look)]
@@ -258,7 +266,7 @@ func before(g,dt:float)->void:
 		if not place.is_finite() or mission.ally.aim_zone=="miss":
 			var floor_hit=Plane(UP,.0).intersects_ray(_other.global_position,ray)
 			place=floor_hit if floor_hit is Vector3 and floor_hit.distance_to(mission.ally.pos)<55. else _other.global_position+ray*28.
-		mission.command_point(place)
+		if not mission.battle or not mission.battle.command(mission,1,_other.global_position,ray):mission.command_point(place)
 	_edge.clear()
 
 func after(g)->void:
@@ -293,7 +301,7 @@ func _camera(g,dt:float)->void:
 	_arm=minf(clearance,_arm+dt*(11. if a.hand=="sniper" else 7.))
 	var eye:=body+body.direction_to(safe)*_arm
 	var target:=body+forward.rotated(across,_pitch)*18.
-	var recoil:=.0 if stage.reduced else float(a.recoil)*float(Arsenal.GUNS[a.hand].kick)*lerpf(.0075,.0014,magnify)
+	var recoil:=.0 if stage.reduced or a.hand=="knife" else float(a.recoil)*float(Arsenal.GUNS[a.hand].kick)*lerpf(.0075,.0014,magnify)
 	var view:=eye.direction_to(target).rotated(across,recoil)
 	_other.look_at_from_position(eye,eye+view,UP)
 	_other.fov=Optic.fov(lerpf(52.5,stock.w,_ads)+23.3*narrow,narrow,magnify)

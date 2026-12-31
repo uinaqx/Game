@@ -24,6 +24,24 @@ func _mesh(key:String)->ArrayMesh:
 	if not _meshes.has(key):_meshes[key]=Kit.new().bake_part(key,_tier)
 	return _meshes[key]
 
+# Called once per staged operator. Reserve meshes share a cache with
+# live poses and can never leave a tripod floating at the staging point.
+func warm(stage,row:Dictionary)->void:
+	if _tier!=clampi(stage.tier,0,3):_profile(stage)
+	match row.get("kind",""):
+		"marksman":
+			_mesh("cloak")
+			_mesh("scope")
+		"gunner":
+			for piece in ["apron","mount","machine","traverse"]:_mesh(piece)
+		"grenadier":
+			_mesh("belt")
+			_mesh("bomb")
+		"warden":
+			for piece in ["bomb","rocket","tube"]:_mesh(piece)
+		"smg":_mesh("rig")
+		"shotgun":_mesh("bandolier")
+
 func _rigid(key:String)->MeshInstance3D:
 	var obj:=MeshInstance3D.new()
 	obj.name=key.capitalize()
@@ -110,6 +128,8 @@ func _actor(stage,unit:Cast,f:Dictionary)->void:
 		_garment(unit,"apron",f.uid)
 		if f.get("fixed",false):_station(stage,unit,f)
 	elif f.kind=="grenadier":_garment(unit,"belt",f.uid)
+	elif f.kind=="shotgun":_garment(unit,"bandolier",f.uid)
+	elif f.kind=="smg":_garment(unit,"rig",f.uid)
 	var rocket:bool=f.pattern=="rocket" and f.hp>.0 and f.action in ["aim","shoot"]
 	if rocket:
 		unit._gun.visible=true

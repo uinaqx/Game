@@ -17,6 +17,8 @@ var _old_heading:=.0
 var _target_heading:=.0
 var _meter:=.0
 var _reset_low:=false
+# A person rescued in the open is not part of the enemy roster.
+var _guest:Dictionary={}
 var _pace:=.0
 
 func active()->bool:return index>=0
@@ -35,9 +37,9 @@ func _fits(sim,at:Vector3,nose:Vector3)->bool:
 	var end:=at+nose*(SPAN+.74)
 	return sim.space.clear(at) and sim.space.clear(end) and sim.space.can_run(at,end)
 
-func begin(sim,i:int)->bool:
-	if active() or i<0 or sim._ending:return false
-	var f:Dictionary=sim.foes[i]
+func begin(sim,i:int,guest:Dictionary={})->bool:
+	if active() or i<0 or (sim._ending and guest.is_empty()):return false
+	var f:Dictionary=sim.foes[i] if guest.is_empty() else guest
 	var p:Dictionary=sim.player
 	var direction:Vector3=p.pos.direction_to(f.pos)
 	if direction.is_zero_approx():direction=sim.forward(p)
@@ -60,8 +62,12 @@ func begin(sim,i:int)->bool:
 	_target_heading=atan2(-_direction.x,-_direction.z)
 	_old_heading=f.yaw+f.fall_axis
 	f.fall_axis=.0;f.impulse_left=.0;f.hit=.0
-	_reset_low=sim.low
-	sim.low=false;sim.casting=.0
+	_guest=guest
+	if guest.is_empty():
+		_reset_low=sim.low
+		sim.low=false;sim.casting=.0
+	elif sim.wall.active():
+		sim.wall.release(sim)
 	sim._bank_reload()
 	sim._state="";sim._time_left=.0;sim._buffer.clear()
 	sim.parry_left=.0;sim.guarding=false
@@ -78,18 +84,21 @@ func release(sim,instant:bool=false)->void:
 	if instant:_drop(sim)
 
 func _drop(sim)->void:
-	var f:Dictionary=sim.foes[index]
+	var f:Dictionary=sim.foes[index] if _guest.is_empty() else _guest
 	f.action="death";f.amount=1.;f.phase=1.;f.vel=Vector3.ZERO
 	f.death_age=maxf(f.death_age,1.);f.fall_axis=.0
 	var p:Dictionary=sim.player
 	if p.hp>.0 and p.action=="drag":
 		p.action="idle";p.phase=.0;p.amount=1.;p.vel=Vector3.ZERO;p.stride=Vector2.ZERO
-	sim.low=_reset_low and (not sim.alert or sim._searching)
+	if _guest.is_empty():sim.low=_reset_low and (not sim.alert or sim._searching)
+	else:
+		f.action="down"
+		_guest={}
 	index=-1;lowering=false;lift=.0
 
 func advance(sim,dt:float)->void:
 	if not active():return
-	var f:Dictionary=sim.foes[index]
+	var f:Dictionary=sim.foes[index] if _guest.is_empty() else _guest
 	var p:Dictionary=sim.player
 	var was:Vector3=p.pos
 	if lowering:

@@ -58,7 +58,7 @@ func run()->void:
 	g.shelf.prefs.quality=0
 	var cache:Dictionary=g.film.geography
 	check(cache.is_empty(),"menu")
-	g.fresh()
+	g.enter(g.lookup.failure)
 	var shell:WeakRef=weakref(g.film.stage._location.get_node("Shell").mesh)
 	var mat:WeakRef=weakref(g.film.stage._location._paint)
 	g.enter(g.lookup.f00)

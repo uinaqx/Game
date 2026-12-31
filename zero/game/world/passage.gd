@@ -1,4 +1,5 @@
 extends Node3D
+const Exposure=preload("res://world/exposure.gd")
 const Cast=preload("res://world/link_runner.gd")
 const Gait=preload("res://cast/op_gait.gd")
 const Kit=preload("res://world/passage_clinic.gd")
@@ -30,6 +31,8 @@ var arms:=preload("res://world/travel_weapon.gd").new()
 var _weather:=Air.new()
 var _sky:=ShaderMaterial.new()
 var _inside:Array[MeshInstance3D]=[]
+var _air_profile:Environment
+var _light_mix:=-1.
 var _phase:=.0
 var runner_z:=-7.
 var _disappear:=false
@@ -39,6 +42,7 @@ func _mesh(mesh:Mesh,at:Vector3=Vector3.ZERO)->MeshInstance3D:
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
 	node.material_override=surface
+	node.layers=2
 	node.position=at
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sun.shadow_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -76,20 +80,18 @@ func setup(view:Camera3D,quay:bool,quality:int,reduced:bool,send:Callable,unlock
 	env.background_mode=Environment.BG_SKY
 	env.background_color=Color("b6b1a2" if medical else "3b393e")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("c6c2bb")
-	env.ambient_light_energy=.82
-	env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
+	env.ambient_light_color=Exposure.WALK_COLOR
+	env.ambient_light_energy=Exposure.WALK_ENERGY
+	Exposure.air(env,Color("cdc8bd" if medical else "737182"),medical,.0051)
+	_air_profile=env
 	camera.environment=env
 	sun=DirectionalLight3D.new()
-	sun.shadow_enabled=quality>0
-	sun.directional_shadow_max_distance=30.
-	sun.shadow_bias=.029
-	sun.shadow_normal_bias=1.3
-	sun.shadow_opacity=.86
+	Exposure.relay(sun,quality,30.)
 	sun.light_color=Color("e7e3d2")
-	sun.light_energy=1.23
+	sun.light_energy=1.08
 	add_child(sun)
 	sun.look_at(-dir,Vector3.UP)
+	Exposure.side_light(self,"LandingFill",1,Vector3(1.,.19,.6),Color("e5e9e4"),.49)
 	if medical:
 		_inside.append(_mesh(models.medical))
 		_inside.append(_mesh(models.duty_station))
@@ -211,7 +213,7 @@ func _eye_clear(at:Vector3)->bool:
 
 func refresh_detail(q:int,reduced:bool)->void:
 	low_motion=reduced
-	sun.shadow_enabled=q>0
+	Exposure.relay(sun,q,30.)
 	surface.set_shader_parameter("shadows",q>0)
 	_sky.set_shader_parameter("fine_light",q==3)
 	_weather.set_quality(q)
@@ -249,6 +251,17 @@ func _chase(dt:float)->void:
 		open_t=move_toward(open_t,float(runner_z>=-28.1),dt*2.17)
 	surface.set_shader_parameter("runner_z",runner_z)
 
+# Follow the threshold over four metres, so a runner sees a gentle
+# half-second adaptation. Turning back out of the yard reverses the blend.
+func _adapt_to_pier()->void:
+	var blend:=smoothstep(10.,14.,-pos.z)
+	if is_equal_approx(_light_mix,blend):return
+	_light_mix=blend
+	_air_profile.ambient_light_color=Color("b6c2bd").lerp(Exposure.DECK,blend)
+	_air_profile.ambient_light_energy=lerpf(.812,Exposure.WALK_ENERGY,blend)
+	sun.light_energy=lerpf(.864,1.054,blend)
+	sun.light_color=Color("d7e8df").lerp(Color("fff2dc"),blend)
+
 func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})->void:
 	clock+=dt
 	_weather.seek(clock,low_motion)
@@ -257,6 +270,7 @@ func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})-
 	arms.operate(self,dt,move,look,held)
 	_move(dt,move,sprint)
 	if medical:
+		_adapt_to_pier()
 		open_t=move_toward(open_t,float(open),dt*1.56)
 		other.rotation.y=lerp_angle(other.rotation.y,atan2(other.position.x-pos.x,other.position.z-pos.z),1.-exp(-dt*3.22))
 		other.pose("idle",fmod(clock*.39,1.))

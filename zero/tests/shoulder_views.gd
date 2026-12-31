@@ -104,7 +104,11 @@ func verify(s,label:String)->void:
 	var r:float=s._sweep(mid,eye)
 	record(eye.is_finite() and g.cam.global_basis.is_finite() and absf(g.cam.global_basis.determinant()-1.)<.001,label+" transform")
 	record(eye.y>.32 and eye.y<7.08 and r+.018>=eye.distance_to(mid),label+" clip "+str([r,mid,eye]))
-	record(g.cam.fov>=35. and g.cam.fov<=90.,label+" lens")
+	var minimum:=35.
+	if s.magnify>.0:
+		record(s.sim.player.hand=="sniper" or s.magnify<.001,label+" scope mounted on rifle")
+		minimum=Stage.Optic.fov(35.,.0,s.magnify)-.001
+	record(g.cam.fov>=minimum and g.cam.fov<=90.,label+" lens "+str([g.cam.fov,s.magnify]))
 
 func real_play(which:int)->void:
 	seed(3407+which)

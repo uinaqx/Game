@@ -2,6 +2,7 @@
 ## A player and a camera cross the sill, with combat held until control
 ## returns. The two complete sets need never be drawn at the same time.
 extends Node3D
+const Exposure=preload("res://world/exposure.gd")
 const Gait=preload("res://cast/op_gait.gd")
 const Y:=Vector3.UP
 const Z:=Vector3.BACK
@@ -12,21 +13,30 @@ var _fov:=.0
 var _start:=Vector3.ZERO
 var _phase:=.0
 var _mat:ShaderMaterial
+var _env:Environment
+var _arrival_color:Color
+var _arrival_energy:float
 var _previous:=.0
 var _landed:=false
 var _place:=0
 var _time:=.0
+var _side:=1.
 var _local:Transform3D
 
 func _mesh(data:ArrayMesh)->MeshInstance3D:
 	var piece:=MeshInstance3D.new()
 	piece.material_override=_mat
+	piece.layers=2
 	piece.mesh=data
 	piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(piece)
 	return piece
 
 func setup(g,old:Dictionary)->void:
+	_env=g.cam.environment
+	if _env:
+		_arrival_color=_env.ambient_light_color
+		_arrival_energy=_env.ambient_light_energy
 	_place=old.id
 	var shot:Camera3D=g.cam
 	var stage=g.fight
@@ -34,6 +44,7 @@ func setup(g,old:Dictionary)->void:
 	_fov=shot.fov
 	_start=stage.sim.player.pos
 	_phase=old.phase
+	_side=old.get("side",1.)
 	_time=old.clock
 	_mat=old.material
 	_mat.set_shader_parameter("threshold",true)
@@ -45,7 +56,23 @@ func setup(g,old:Dictionary)->void:
 	for leaf in old.leaves:_parts.append(_mesh(leaf))
 	present(g,.0)
 
+func _restore_exposure()->void:
+	if not _env:return
+	_env.ambient_light_color=_arrival_color
+	_env.ambient_light_energy=_arrival_energy
+	_env=null
+
+func _exit_tree()->void:
+	_restore_exposure()
+
 func present(g,t:float)->void:
+	# Only the shared actor lighting changes. Static geometry retains the
+	# landing material and its own probe coordinates through the swap.
+	if _env:
+		var adapt:=smoothstep(.0,DURATION,t)
+		_env.ambient_light_color=Exposure.WALK_COLOR.lerp(_arrival_color,adapt)
+		_env.ambient_light_energy=lerpf(Exposure.WALK_ENERGY,_arrival_energy,adapt)
+		if t>=DURATION:_restore_exposure()
 	var dt:=maxf(.0,t-_previous)
 	_previous=t
 	var u:=smoothstep(.0,.312,t)
@@ -71,7 +98,7 @@ func present(g,t:float)->void:
 	if not _landed and t>.226:
 		g._cue("ironstep_b" if _place in [1,2,3,4,8,9,11,12,14] else "step_b",.62,.97)
 		_landed=true
-	var eye:=origin+Vector3(.91,2.12,3.20)
+	var eye:=origin+Vector3(.91*_side,2.12,3.20)
 	var look:=origin+Vector3(.0,1.31,-11.28)
 	var frame:=Transform3D(Basis.looking_at(look-eye,Y),eye)
 	var view:Camera3D=g.cam

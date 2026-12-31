@@ -14,7 +14,7 @@ var _meters:=preload("res://ui/combat_meters.gd").new()
 func _brief()->void:
 	var id:String=g.job_id
 	var trial:bool=id=="roofs" and g.training and not g.screening
-	var wide:=id in ["skiff","gondola","roofs"]
+	var wide:=id in ["skiff","gondola","roofs","overwatch"]
 	if not wide:draw_rect(frame,Color("0a141c"))
 	_edge()
 	if not tall:
@@ -64,6 +64,8 @@ func _brief()->void:
 	var op:String=g.beat.controls
 	if id=="roofs":
 		op="左摇杆移动，按住 RB 冲刺。按 A 起跳。按得越久跳得越高，空中还能转向。" if pad else ("左侧摇杆移动，点冲刺切换跑速。按住跳跃能跳得更高，在空中也能转向。" if mobile else "WASD 移动，按住 Shift 冲刺，空格起跳。长按跳得更高，空中还能改方向。")
+	elif id=="overwatch" and not mobile:
+		op="右摇杆移动，Y 切换镜头，LT 放大，RT 开火。" if pad else "鼠标移动准星，E 切换镜头，按住右键放大，左键开火。"
 	elif id=="skiff" and not mobile:op="左摇杆转舵，RT 开火，Y 切换武器。" if pad else "按住 A、D 转舵，S 减速。左键开火，E 切换火箭弹。"
 	elif id=="gondola":
 		var move:="按十字键上或下" if pad else "点前进或后退" if mobile else "按 W 或 S"
@@ -162,7 +164,7 @@ func _job()->void:
 	if name_=="gondola":
 		_gondola(game)
 		return
-	if name_=="skiff":
+	if name_ in ["skiff","overwatch"]:
 		game.paint(self,frame)
 		ring_icon("pause","pause",w-44.,44.,49.)
 		if game.done:_interact_button()
@@ -310,7 +312,7 @@ func _offscreen(way:Vector2,warning:String,remaining:=.0)->void:
 func _response(sim,f:Dictionary,col:Color)->bool:
 	if f.warning_left>.2 or not sim.Tactics.danger(sim,f):return false
 	var p:Dictionary=sim.player
-	if f.pattern=="shot" and p.in_cover and sim.space.shield_from(f.pos,p.pos).is_finite():return false
+	if not Sights.has_tell(f):return false
 	var evade:bool=f.warning=="red"
 	if p.stun>0. or (evade and sim.dodge_cd>0.) or (not evade and sim.guarding):return true
 	var action:="dodge" if evade else "guard"
@@ -379,7 +381,7 @@ func _fuse(sim,shell:Dictionary,other:Camera3D=null)->void:
 	_panels.append(area)
 
 func _threatens_player(foe:Dictionary)->bool:
-	return foe.warning!="" and foe.munitions.is_empty() and not foe.get("aim_ally",false)
+	return Sights.has_tell(foe)
 
 func _tells(sim)->void:
 	var cam:Camera3D=g.cam
@@ -391,6 +393,7 @@ func _tells(sim)->void:
 		var enemy:Dictionary=sim.foes[i]
 		if not sim._ending and not sim.lost and not sim.won and not enemy.munitions.is_empty():
 			for shell in enemy.munitions:
+				if shell.kind!="grenade":continue # rockets use the world landing arc only
 				if (imminent.is_empty() or shell.left<imminent.left) and sim.Tactics.Special._exposed(sim,shell):imminent=shell
 		if enemy.hp<=0. or enemy.get("archived",false):continue
 		if _threatens_player(enemy):order.push_front(i)
@@ -402,8 +405,7 @@ func _tells(sim)->void:
 		var danger:=_threatens_player(f)
 		if f.get("entry",-1)>=0 and f.get("entry_t",0.)<.34:continue
 		var red:bool=danger and f.warning=="red"
-		var remaining:float=.0 if f.sweep else f.warning_left
-		if danger and f.pattern in ["grenade","rocket"]:remaining=f.release-f.cast_age
+		var remaining:float=f.release-f.cast_age if danger and f.pattern=="grenade" else f.warning_left
 		var col:=Sights.DODGE if red else (Sights.BLOCK if danger else WHITE)
 		var explain:bool=g.guide_timer>0. and g.first_tip in ["刀","枪"]
 		var now:=danger and explain and _response(sim,f,col)
@@ -416,7 +418,6 @@ func _tells(sim)->void:
 		if not frame.has_point(head):
 			if head.is_finite():bearing=(head-frame.get_center()).normalized()
 			if danger:_offscreen(bearing,f.warning,remaining)
-			elif focus and imminent.is_empty():_offscreen(bearing,"")
 			continue
 		if danger and not _glint(f,eye,head,used,remaining):
 			_offscreen(bearing,f.warning,remaining)
@@ -505,7 +506,7 @@ func _fight_touch(sim,training_range:=false)->void:
 	if g.fight.infiltrating and (not sim.alert or sim._searching):
 		_action_button("crouch",x-81.,y-96.,82.,MOSS if sim.low else WHITE,1.,"站起" if sim.low else "蹲下","user")
 		_action_button("distract",x-185.,y-74.,82.,AMBER,1.-sim.case_timer/sim.CASING_COOLDOWN,"投掷" if sim.case_timer<=0. else "%.1f"%sim.case_timer,"sound")
-	elif not training_range:
+	elif not training_range and not sim.layout.get("tutorial",false):
 		_action_button("heavy",x-81.,y-96.,82.)
 		_action_button("special",x-185.,y-74.,82.,AMBER,1.-p.cooldown/p.special_max,"%.1f"%p.cooldown if p.cooldown>0. else "特殊")
 		_action_button("ultimate",x-125.,y-189.,85.,AMBER if ready else TEXT,p.focus*.01,"终结" if ready else "%d%%"%p.focus)
@@ -533,12 +534,14 @@ func _fight_touch(sim,training_range:=false)->void:
 func _fight_hint(sim)->void:
 	var touch:=mobile and not pad
 	if g.guide_timer<=0. or sim.won or sim.lost or _optic_box.has_area():return
+	# A radio line or nearby item owns the lower band while it is present.
+	if g.line_left>.0 or (g.get("drops")!=null and not g.drops.near().is_empty()):return
 	var text:String=""
 	var tint:=WHITE
 	if g.first_tip=="刀":
 		text="按住攻击连斩    金光格挡    红光闪避" if touch else ("RB 连斩   LB 格挡   B 闪避" if pad else "按住左键连斩    V 弹反    空格闪避    Shift 疾跑")
 	elif g.first_tip=="枪":
-		text="点切换后选武器    拖动开火键瞄准" if touch else ("RT 开火    LT 瞄准    十字左换武器" if pad else "1 至 7 选武器    滚轮切换    右键瞄准    R 换弹")
+		text="点切换后选武器    拖动开火键瞄准" if touch else ("RT 开火    LT 瞄准    十字左换武器" if pad else "1 刀    2 消音手枪    3、4 主武器    R 换弹")
 	if text=="":return
 	var x:=w*.5
 	var y:=h-144.
@@ -563,10 +566,47 @@ func _fight_hint(sim)->void:
 		progress(Vector2(bar.position.x+7.,bar.end.y-2.),bar.size.x-14.,sim.counter/1.08,MOSS,2.)
 	for i in rows.size():txt(rows[i],x,bar.position.y+7.+dy*(i+.5),sz,tint,0,width-10.,3)
 
+# Keep normal subtitles on one line. For a narrow phone allow two rows;
+# if the cue still does not fit, change clauses on the authored timer.
+# Layout is cached for the whole cue, including when the game is paused.
+var _words_key:=""
+var _words_layout:Dictionary={}
+
+func _field_layout(text:String,width:float,rows:int,large:bool)->Dictionary:
+	var key:="%d/%d/%d/"%[floori(width),rows,int(large)]+text
+	if _words_key==key:return _words_layout
+	_words_key=key
+	var stop:=22 if large else 18
+	var size:=26 if large else 22
+	var whole:=_caption_layout(text,width,size)
+	while size>stop and whole.size()>rows:
+		size-=1
+		whole=_caption_layout(text,width,size)
+	var pages:Array=[whole]
+	if whole.size()>rows:
+		var best:=INF
+		# A page turn should be at a natural pause, never strand the
+		# speaker label or a closing quotation mark by itself.
+		var middle:=text.length()*.5
+		for i in range(ceili(middle*.64),floori(middle*1.36)+1):
+			if text[i] in "。？！、，：…—”」）" or text[i-1] in "“「（　":continue
+			var score:=absf(middle-i)-(4. if text[i-1] in "。？！、，：…—" else .0)
+			if score>=best:continue
+			var left_lines:=_caption_layout(text.left(i),width,size)
+			if left_lines.size()>rows:continue
+			var right_lines:=_caption_layout(text.substr(i),width,size)
+			if right_lines.size()>rows:continue
+			best=score
+			pages=[left_lines,right_lines]
+		if best==INF:
+			pages.clear()
+			for i in range(0,whole.size(),rows):pages.append(whole.slice(i,i+rows))
+	_words_layout={"size":size,"pages":pages}
+	return _words_layout
+
 func _field_words()->void:
 	var alpha:=minf(smoothstep(.0,.15,g.line_span-g.line_left),smoothstep(.0,.32,g.line_left))
 	var message:String=g.field_line
-	var size:=26 if g.shelf.prefs.large else 22
 	var touch:=mobile and not pad
 	var span:=w-(380. if tall and touch else 108. if tall else 590. if touch else 384.)
 	var center:=Vector2(w*.5,h-103.)
@@ -575,11 +615,19 @@ func _field_words()->void:
 		# The vertical gap between the upper edge of the stick and the
 		# aim controls has room for a pair of short lines in portrait.
 		center=Vector2((w-346.)*.5,h-304.) if tall else Vector2((w-125.)*.5,h-69.)
-	var rows:=2 if tall and touch else 1
-	while size>16 and measure(message,size)>span*rows:size-=1
-	var lines:=_caption_layout(message,span,size) if rows==2 else PackedStringArray([message])
+	var layout:=_field_layout(message,span,2 if tall and touch else 1,g.shelf.prefs.large)
+	var size:int=layout.size
+	var lines:PackedStringArray=layout.pages.back()
+	var elapsed:float=1.-g.line_left/maxf(.001,g.line_span)
+	var count:=0
+	for page_lines:PackedStringArray in layout.pages:
+		for line_text in page_lines:count+=line_text.length()
+		if elapsed<=count/float(maxi(1,message.length())):
+			lines=page_lines
+			break
 	# Stay clear of the gun and status. No dialogue box, no input capture.
-	var tw:=minf(measure(message,size)+64.,span+60.)
+	var tw:=.0
+	for row in lines:tw=maxf(tw,minf(measure(row,size,Serif)+64.,span+60.))
 	var height:=50.+(lines.size()-1)*(size+5.)
 	var area:=Rect2(center.x-.5*tw,center.y-height*.5,tw,height)
 	# A line can start mid-zoom next to an open door. Leave both the
@@ -587,7 +635,7 @@ func _field_words()->void:
 	var fixed:Array[Rect2]=[]
 	if _optic_box.has_area():fixed.append(_optic_box)
 	for item in zones:
-		if item[0]=="breach":fixed.append(item[1])
+		if item[0] in ["breach","take_drop"]:fixed.append(item[1])
 	fixed.sort_custom(func(a:Rect2,b:Rect2):return a.position.y>b.position.y)
 	for rect in fixed:
 		if rect.intersects(area):area.position.y=rect.position.y-area.size.y-7.
@@ -611,7 +659,9 @@ func _fight()->void:
 	if _optic_box.has_area():_panels.append(_optic_box)
 	_sights.observe(sim)
 	var training_range:bool=sim.layout.get("range",false)
-	if training_range:_weapon(sim,true)
+	var lesson:bool=sim.layout.get("tutorial",false)
+	if lesson:_weapon(sim)
+	elif training_range:_weapon(sim,true)
 	else:
 		_sights.incoming(self,sim)
 		_status(sim)
@@ -623,13 +673,21 @@ func _fight()->void:
 		_panels.append(Rect2(pivot-Vector2(83.,83.),Vector2(166.,166.)))
 	elif not training_range and sim.counter>0.:
 		progress(Vector2(23.,103.),212.,sim.counter/1.08,MOSS,2.)
-	if training_range:sim.draw_hud(self)
+	if training_range or lesson:sim.draw_hud(self)
+	if lesson and sim.lesson==7 and mobile and not pad:
+		var cx:float=(w-265.)*.5 if tall else (w-82.)*.5
+		var cy:float=h-36. if tall else h-174.
+		var r:=Rect2(cx-102.,cy-29.,204.,58.)
+		var active:=zone("take_drop",r)
+		_shade_at(r,.74)
+		_glyph("ammo",cx-74.,cy,24.,MOSS)
+		txt("长按拾取",cx+18.,cy,21,MOSS if active else WHITE,0,142.,2)
 	if g.fight.infiltrating:_inspection(sim)
 	if (sim.index==4 or g.fight.get("is_operation")==true) and not g.fight.infiltrating and g.prompt()!="":
 		_interact_button()
 	for item in zones:_panels.append(item[1])
-	if not training_range and sim.index>0:_wall_state(sim)
-	if not training_range and (not g.fight.infiltrating or (sim.alert and not sim._searching)):_tells(sim)
+	if not (training_range or lesson) and sim.index>0:_wall_state(sim)
+	if not (training_range or lesson) and (not g.fight.infiltrating or (sim.alert and not sim._searching)):_tells(sim)
 	_sights.paint(self,sim,_panels)
 
 func _wall_state(sim)->void:

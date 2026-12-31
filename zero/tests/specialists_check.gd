@@ -46,9 +46,11 @@ func sniper()->void:
 	var s:=lane("marksman",28.)
 	var f:=s.foes[0]
 	steps(s,24)
-	check(f.warning=="red" and f.anticipation>1.2,"scope visible at long range")
-	steps(s,46)
-	check(f.locked and f.warning_left>.28,"last sight picture locks early")
+	check(f.warning=="gun" and f.anticipation>1.2,"scope aims without a coloured warning")
+	for _i in 45:
+		if f.locked:break
+		steps(s,1)
+	check(f.locked and f.warning_left>.40,"last sight picture locks early")
 	var aim:Vector3=f.aim
 	steps(s,35,Vector2.RIGHT)
 	check(f.aim==aim and rounds.size()==1 and s.stats.injury==0.,"step out of a scoped lane")
@@ -58,7 +60,7 @@ func turret()->void:
 	var f:=s.foes[0]
 	var seat:Vector3=f.pos
 	steps(s,35)
-	check(f.fixed and f.warning=="gold" and rounds.is_empty(),"mounted gun visibly winds up")
+	check(f.fixed and f.warning=="gun" and rounds.is_empty(),"mounted gun visibly winds up")
 	steps(s,102)
 	check(f.pos==seat and f.action=="reload" and f.recovery>.74,"stationary with reload opening")
 	check(rounds.size()==9 and s.stats.injury>0.,"a real burst")

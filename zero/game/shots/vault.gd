@@ -12,7 +12,9 @@ const Raised=preload("res://shots/vault_target.gd")
 const Cast=preload("res://cast/operator.gd")
 const Relic=preload("res://shots/relic.gd")
 const Effects=preload("res://combat/impact.gd")
-const Carbine=preload("res://cast/op_rifle.res")
+const Sidearm=preload("res://cast/op_pistol.res")
+const Suppressor=preload("res://cast/quiet_attachment.gd")
+const TIP=Suppressor.TIP
 const Contact=preload("res://shots/vault_contact.res")
 const Print=preload("res://shots/vault_print.webp")
 const Typeface=preload("res://ui/body.otf")
@@ -31,7 +33,7 @@ const READER:=Vector3(-2.292,1.576,1.594)
 const CHAIR:=Vector3(-1.845,0.,2.278)
 const FIRING:=Vector3(-.419,0.,1.498)
 const SITE:=Vector3(.006,0.,-2.529)
-const RIFLE_REST:=Vector3(.029,.052,-.119)
+const PISTOL_REST:=Vector3(.029,.052,-.119)
 const STRIKE:=Vector3(-.061,1.321,.219)
 const FINAL:=Vector3(-.598,0.,-2.774)
 const BUNKER:=Vector3(-.08,0.,-3.94)
@@ -50,10 +52,10 @@ class Rescuer extends Cast:
 		super._mix()
 		Raised.ease_stride(_m)
 		if landing>=.0 and _action=="idle":
-			# Briefly draw the rifle in, then send it clear of both legs.
-			# Arrive at its authored release point already travelling left.
+			# Draw the pistol briefly to the body before it slips to his right.
+			# Arrive at its authored release point already moving away from both legs.
 			var q:=clampf(landing/.191,.0,1.)
-			var pull:=global_basis.inverse()*Vector3(.046,.005,-.012)*(6.75*q*q*(1.-q))
+			var pull:=global_basis.inverse()*Vector3(-.022,.003,-.024)*(6.75*q*q*(1.-q))
 			for i in 2:_m.hands[i].origin+=pull
 		if _action not in ["kneel","cradle"]:return
 		# Open the near knee outside her sleeve and keep it there through
@@ -100,7 +102,9 @@ var _hand:Relic
 var stage:Node3D
 var box:Relic
 var lighter:Relic
-var rifle:MeshInstance3D
+var sidearm:MeshInstance3D
+var _sleeves:MeshInstance3D
+var _jacket:Suppressor
 var _air:Air
 var _real:ShaderMaterial
 var _impostor:ShaderMaterial
@@ -220,8 +224,8 @@ func setup(camera:Camera3D,quality:int,reduced:bool,_group:String)->void:
 	box=_prop("detonator")
 	lighter=_prop("lighter")
 	box.state(1.)
-	rifle=MeshInstance3D.new()
-	rifle.mesh=Carbine
+	sidearm=MeshInstance3D.new()
+	sidearm.mesh=Sidearm
 	var metal:=ShaderMaterial.new()
 	metal.shader=Cast.Surface
 	var joints:=PackedVector4Array()
@@ -231,8 +235,24 @@ func setup(camera:Camera3D,quality:int,reduced:bool,_group:String)->void:
 		joints.append(Vector4(0,0,1,0))
 	metal.set_shader_parameter("joints",joints)
 	metal.set_shader_parameter("detail",float(_level))
-	rifle.material_override=metal
-	add_child(rifle)
+	sidearm.material_override=metal
+	add_child(sidearm)
+	# The same suppressor, finish and two-handed stance as in free play.
+	# Share the mesh between the rig and the independent falling prop.
+	_jacket=Suppressor.new()
+	hero.add_child(_jacket)
+	hero.weapon("pistol")
+	_jacket.present(hero,true,_level)
+	var extension:=MeshInstance3D.new()
+	extension.mesh=_jacket._jacket.mesh
+	extension.material_override=metal
+	sidearm.add_child(extension)
+	_sleeves=MeshInstance3D.new()
+	_sleeves.mesh=hero._art.mesh
+	_sleeves.material_override=hero._art.material_override
+	_sleeves.custom_aabb=hero._art.custom_aabb
+	_sleeves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sidearm.add_child(_sleeves)
 	_fx=Effects.new()
 	add_child(_fx)
 	_fx.setup(_level,_still)
@@ -380,11 +400,11 @@ func _fixture_lights()->void:
 func _prepare_drop()->void:
 	hero.position=Rescuer.ARRIVAL
 	hero.rotation.y=Rescuer.HEADING
-	hero.weapon("rifle")
+	hero.weapon("pistol")
 	hero.pose("idle",.248)
 	_weapon_start=hero.global_transform*hero.bones.weapon
-	_drop_at=_weapon_start.origin+Vector3(-.822,.0,.197)
-	_drop_at.y=.032
+	_drop_at=_weapon_start.origin+Vector3(.374,.0,.393)
+	_drop_at.y=.024
 
 ## Aim a subject at an authored point on the frame in both landscape and portrait.
 func _take(eye:Vector3,point:Vector3,vertical:float,center:Vector2=FOCUS,depth:float=0.,aperture:float=1.825,bank:float=.0,world_up:Vector3=Y)->void:
@@ -523,8 +543,8 @@ func _underlight()->void:
 		sm.set_shader_parameter("cue",Vector4(_sec,_door,_scan,_power))
 		sm.set_shader_parameter("signal_lights",Vector4(lowglow,_revealed,_truth,_emp))
 		sm.set_shader_parameter("shadow",Vector4(hero.position.x,hero.position.z,back.x,back.z))
-		var resting:=1.-smoothstep(.032,.328,rifle.position.y) if rifle.visible and _act>=7 else .0
-		sm.set_shader_parameter("carbine",Vector3(rifle.position.x,rifle.position.z,resting))
+		var resting:=1.-smoothstep(.032,.328,sidearm.position.y) if sidearm.visible and _act>=7 else .0
+		sm.set_shader_parameter("sidearm",Vector3(sidearm.position.x,sidearm.position.z,resting))
 	_air.tick(_sec)
 
 func _sample_defaults()->void:
@@ -536,7 +556,7 @@ func _sample_defaults()->void:
 	hero.visible=true
 	heavy.visible=_act>=2 and _act<=5
 	doctor.visible=_act>=5
-	rifle.visible=false
+	sidearm.visible=false
 	box.visible=false
 	lighter.visible=false
 	_sparks.visible=false
@@ -605,6 +625,7 @@ func frame(key:String,t:float,u:float,speaker:String,mouth:float)->void:
 	_seed=float(absi(key.hash())%53)*.218
 	_voice=clampf(mouth,.0,1.) if speaker=="周恪" else .0
 	_sample_defaults()
+	_sleeves.visible=false
 	match key:
 		"approach","iris":_entry()
 		"open":_open()
@@ -615,6 +636,7 @@ func frame(key:String,t:float,u:float,speaker:String,mouth:float)->void:
 		"reach":_release()
 		"hold","proof","truth","grief","needle":_embrace()
 		_:_entry()
+	_jacket.present(hero,true,_level)
 	_machinery()
 	_underlight()
 
@@ -625,7 +647,7 @@ func _inside_feed()->void:
 	_truth=1.
 	_revealed=1.
 	_warning_dot.visible=false
-	rifle.visible=false
+	sidearm.visible=false
 	box.visible=false
 	heavy.visible=false
 	doctor.visible=true
@@ -711,7 +733,7 @@ func _entry()->void:
 	var search:=_u if _name=="iris" else .0
 	hero.position=Vector3(-.649,0.,4.693).lerp(CHAIR,walk)
 	hero.rotation.y=lerpf(.414,.587,walk)
-	hero.weapon("rifle")
+	hero.weapon("pistol")
 	var lean:=smoothstep(.432,.897,_u) if _name=="approach" else 1.-.947*smoothstep(.58,1.,_u)
 	# Lead the reader with the eyes, stop on the lens for the live scan,
 	# then lower the chin toward the admission text after the projector cuts.
@@ -777,20 +799,23 @@ func _open()->void:
 	var sidestep:=smoothstep(.392,2.187,tm)
 	hero.position=CHAIR.lerp(FIRING,sidestep)
 	hero.rotation.y=lerpf(.587,-.122,smoothstep(.103,.683,tm))
-	hero.weapon("rifle")
+	hero.weapon("pistol")
 	var track:=1.-smoothstep(.263,.791,tm)
 	var duck:=_pulse(.246,.574,.948,tm)
 	var catch:=_pulse(1.771,2.08,2.414,tm)
-	var shoulder:=smoothstep(1.561,2.401,tm)
+	var shoulder:=smoothstep(.625,1.593,tm)
 	var stop:=_pulse(3.286,3.357,3.559,tm)
 	hero.head_turn=Vector3(-.054*duck+.024*catch-.02*stop,
 		-.173*track-.109*_pulse(.968,1.401,1.906,tm),.035*duck)
 	hero.chest_turn=Vector3(-.081*duck-.035*catch,-.09*track,-.042*duck+.031*catch)
 	_walk(hero,FIRING-CHAIR,(tm-.392)/1.795,1.795)
-	hero.pose("idle",fposmod((7.35+tm)*.27,1.))
+	# Leave the muzzle lowered while he waits for an answer. Sample the
+	# jaw on both tracks so starting in the middle of this line also works.
+	hero.pose("idle",fposmod((7.35+tm)*.27,1.),1.,.0,_voice)
 	if shoulder>.0:
 		hero.blend_step(.124*shoulder)
-		hero.pose("aim",.0,.929,.037+.024*catch-.013*stop)
+		hero.pose("carry",.0,1.,-.216+.024*catch-.013*stop,_voice)
+	_face(hero,"alert",_voice,_pulse(1.33,1.37,1.46,tm),Vector2(.042,-.073))
 	heavy.position=BUNKER
 	heavy.rotation.y=PI+.081
 	heavy.head_turn=Vector3(-.067,-.079+.117*_pulse(1.566,2.346,3.369,tm),.0)
@@ -824,11 +849,11 @@ func threat_point()->Vector2:
 	return cam.unproject_position(_view)
 
 func _breech(sight:float,drop:float,fixation:float)->Vector3:
-	# Low ready in the tall frame keeps the near optic off the raised hand
+	# Low ready in the tall frame keeps the pistol off the raised hand
 	# and his visor. Both points stay visible even at a 320:720 aspect.
-	var x:=lerpf(.102,.071,_portrait)
-	var y:=-.193-.008*sight-drop+(.072-.071*_portrait)*fixation
-	return Vector3(x,y,-.215)+Basis.from_euler(RIFLE_REST).y*.069
+	var x:=lerpf(.062,.041,_portrait)
+	var y:=-.175-.004*sight-drop+(.066-.036*_portrait)*fixation
+	return Vector3(x,y,-.398)+Basis.from_euler(PISTOL_REST).y*TIP.y
 
 func _decision()->void:
 	var hit:=_name=="trigger"
@@ -840,7 +865,7 @@ func _decision()->void:
 	var falling:=clampf((sec-.211)/1.145,.0,1.)
 	heavy.position=BUNKER.lerp(SITE,approach)
 	# Unfiltered replay and the visor must tell the same story: she checks
-	# her raised hand once, then searches the face behind the rifle.
+	# her raised hand once, then searches the face behind the sidearm.
 	var check_hand:=_pulse(1.305,1.561,1.946,gait)
 	var lift:=_pulse(.84,1.288,1.906,gait)
 	var plant:=_pulse(1.207,1.544,1.911,gait)
@@ -861,9 +886,9 @@ func _decision()->void:
 		heavy.pose("collapse",falling)
 	_unit_prop(heavy,box,true)
 	hero.visible=false
-	hero.weapon("rifle")
+	hero.weapon("pistol")
 	hero.pose("aim",.0,1.,-.068)
-	# Camera and rifle share a line of sight, with the recoil independent.
+	# Camera and sidearm share a line of sight, with the recoil independent.
 	var kick:=_pulse(.2,.246,.392,sec)
 	var jolt:=_pulse(1.608,1.732,2.018,sec)
 	var sight:=smoothstep(.997,2.868,gait)
@@ -877,18 +902,22 @@ func _decision()->void:
 	var zoom:=lerpf(32.,19.2,sight)+drop*14.2+_portrait*(12.+sight*5.)-fixation*(1.872+2.135*_portrait)
 	_take(eye,aim,zoom,Vector2(.501,.462),1.429,1.03,.041*kick-.058*jolt if not _still else 0.)
 	var shift:=lerpf(.0,.137,drop)
-	rifle.visible=sec<1.487
+	sidearm.visible=sec<1.487
 	var lens:=cam.global_transform
-	var rest:=Basis.from_euler(RIFLE_REST)
+	var rest:=Basis.from_euler(PISTOL_REST)
 	var breech:=_breech(sight,shift,fixation)
+	# He lowered the muzzle to hear an answer. Even after the box is
+	# recognised he is deliberately holding it down, until the drill cue.
+	var stand_down:=1.-smoothstep(.0,.197,sec)
+	breech+=Vector3(.013,-.058,.016)*stand_down
 	# Fix the bore axis on the coat before recoil. The trigger event and the
 	# ray share an authored instant. Later samples use the same world points,
 	# including when the frame is reached by seeking instead of playing.
 	var mark:=SITE+STRIKE
 	var aim_local:=cam.to_local(mark)-breech
 	var snap:=Basis(Quaternion(-rest.z,aim_local.normalized()))*rest
-	var follow:=smoothstep(1.719,3.286,gait)*(1.-smoothstep(.214,.916,sec))
-	var line:=rest.slerp(snap,follow)
+	var follow:=(1.-stand_down)*(1.-smoothstep(.214,.916,sec))
+	var line:=(rest*Basis(X,-.124*stand_down)).slerp(snap,follow)
 	# The support arm catches the climb after the shot. This secondary
 	# return is zero at the firing sample and has no effect on registration.
 	var recover:=_pulse(.278,.409,.681,sec)
@@ -896,7 +925,9 @@ func _decision()->void:
 	var roll:=.037*_pulse(.229,.289,.417,sec)-.024*recover-.098*weight
 	var actual:=line*Basis.from_euler(Vector3(.131*kick-.026*recover,.014*recover,roll))
 	var offset:=Z*(.026*kick-.009*recover)+Vector3(.031,-.024,.0)*weight
-	rifle.global_transform=lens*Transform3D(actual,breech-actual.y*.069+offset)
+	sidearm.global_transform=lens*Transform3D(actual,breech-actual.y*TIP.y+offset)
+	_sleeves.visible=sidearm.visible
+	_sleeves.transform=hero.bones.weapon.affine_inverse()
 	if hit:
 		if sec>=.2 and sec<1.635:
 			_final_shot(sec-.2,mark)
@@ -910,7 +941,7 @@ func _decision()->void:
 func _final_shot(age:float,mark:Vector3)->void:
 	# Freeze the camera at t=.2 to recover the very same muzzle origin even
 	# on random seek. The subsequent puff and armour sparks remain in world
-	# space when the rifle recoils, and the camera follows the collapse.
+	# space when the sidearm recoils, and the camera follows the collapse.
 	var eye:=Vector3(-.28,1.599,.913)
 	if not _still:
 		eye+=.0019*Vector3(sin(_seed+.656),sin(_seed+.1428),sin(.434))
@@ -921,7 +952,7 @@ func _final_shot(age:float,mark:Vector3)->void:
 	var eyes:=Basis.looking_at(aim-eye,Y)*Basis(Quaternion(ray,Vector3.FORWARD))
 	var breech:=_breech(1.,.0,1.)
 	var anchor:=eye+eyes*breech
-	_firing_at=anchor+anchor.direction_to(mark)*.601
+	_firing_at=anchor-anchor.direction_to(mark)*TIP.z
 	_struck_at=mark
 	_fx.fx("shot",_firing_at,mark,Color("ffe0a8"))
 	_fx.tick(.0)
@@ -937,7 +968,7 @@ func _final_shot(age:float,mark:Vector3)->void:
 func _short(tm:float)->void:
 	# The only opaque mechanism between him and her comes off in his left hand.
 	hero.visible=true
-	rifle.visible=false
+	sidearm.visible=false
 	_beam.visible=false
 	heavy.visible=false
 	box.visible=false
@@ -950,7 +981,7 @@ func _short(tm:float)->void:
 	hero.pose("idle",.23)
 	var head:Transform3D=hero.global_transform*hero.bones.head
 	var hand0:Transform3D=hero.global_transform*hero.bones.hand_l
-	# He lets go of the fore-end at chest height as the visor cuts out.
+	# He lets go of the grip at chest height as the visor cuts out.
 	hand0.origin=hero.to_global(Vector3(-.224,1.094,-.314))
 	var pivot:=Vector3(.0,.105,-.17)
 	var twist:=_pulse(1.866,1.981,2.167,tm)
@@ -1064,7 +1095,7 @@ func _recognise()->void:
 	var initial:=Rescuer.ARRIVAL
 	hero.position=FIRING.lerp(initial,dash)
 	hero.rotation.y=lerpf(-.023,Rescuer.HEADING,dash)
-	hero.weapon("rifle")
+	hero.weapon("pistol")
 	# He finds her eyes after looking at the lighter. The head follows the
 	# eye movement; the first breath stops just before he says her name.
 	var focus:=smoothstep(.356,.827,tm)
@@ -1099,12 +1130,12 @@ func _recognise()->void:
 
 func _loose_weapon(q:float)->void:
 	var travel:=clampf(q/.493,0.,1.)
-	# Follow the centre of mass, not the empty grip. The receiver hits on
+	# Follow the centre of mass, not the empty grip. The slide hits on
 	# the .69 cue. Its small second impact rolls it flat on the dust cover.
-	var axis:=Basis.from_euler(Vector3(.01745,.573,-1.48353))
+	var axis:=Basis.from_euler(Vector3(.0,.573,-1.563))
 	var from:=_weapon_start.basis.orthonormalized()
 	var roll:=from.slerp(axis,travel*(.71+.29*travel))
-	var mass:=Vector3(.0,.041,-.117)
+	var mass:=Vector3(.0,.034,-.056)
 	var center:=_weapon_start*mass
 	var stop:=_drop_at+axis*mass
 	var arc:=center.lerp(stop,travel)
@@ -1114,8 +1145,8 @@ func _loose_weapon(q:float)->void:
 	roll*=Basis.from_euler(Vector3(.028,-.058,.103)*recoil)
 	arc.y+=.045*recoil
 	arc.z+=smoothstep(.488,.729,q)*.102
-	rifle.visible=true
-	rifle.global_transform=Transform3D(roll,arc-roll*mass)
+	sidearm.visible=true
+	sidearm.global_transform=Transform3D(roll,arc-roll*mass)
 
 func _release()->void:
 	var tm:=3.4*_u
@@ -1142,7 +1173,7 @@ func _release()->void:
 		.094+.363*down+.292*scoop,-.056+.031*impact-.023*pressure)
 	hero.head_turn=hero.head_turn.lerp(Vector3(-.152,.791,-.05),brace)
 	if tm<.541:
-		hero.weapon("rifle")
+		hero.weapon("pistol")
 		hero.pose("idle",.248)
 	if tm>=.191:
 		_loose_weapon(tm-.19)
@@ -1159,8 +1190,9 @@ func _release()->void:
 		Vector2(-.146-.138*pressure,-.357-.147*catch))
 	if tm<.991:
 		var e:=smoothstep(.175,.683,tm)
-		var at:=_weapon_start.origin.lerp(_drop_at+Y*.057,e)
-		_take(Vector3(-.233,.415,-.187),at,34.-e*8.2+_portrait*17.,Vector2(.466,.512),.44,1.648,-.042)
+		var at:=_weapon_start.origin.lerp(_drop_at+Y*.053,e)
+		if sidearm.visible:at=at.lerp(sidearm.to_global(Vector3(.0,.03,-.093)),.79)
+		_take(Vector3(.525,.341,-.416),at,39.-e*11.+_portrait*20.,Vector2(.466,.512),.44,1.648,-.042)
 	else:
 		var center:=doctor.point("eyes").lerp(hero.point("eyes"),.522)
 		var eye:=Vector3(1.651,.891,-3.173).lerp(Vector3(1.254,.781,-3.235),_x)
