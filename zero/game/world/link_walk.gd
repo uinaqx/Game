@@ -636,14 +636,14 @@ func near_panel(at:Vector3)->bool:
 
 func inside(at:Vector3,radius:float)->bool:
 	var local_at:=_local(at)
-	if not _leaves.is_empty() and at.z<threshold_z+.79 and at.z>threshold_z-(1.81 if link==2 else .89):
+	if not _leaves.is_empty() and at.z<threshold_z+.79 and at.z>threshold_z-.89:
 		if _retract<.77 or absf(at.x)>1.15-radius:return false
 	return not _blocked(local_at,radius)
 
 func _passable(at:Vector3,area:Rect2,solids:Array[Rect2])->bool:
 	if at.z>area.end.y:return inside(at,.39)
 	if not area.has_point(Vector2(at.x,at.z)):return false
-	if not _leaves.is_empty() and at.z>threshold_z-(1.81 if link==2 else .89) and not inside(at,.39):return false
+	if not _leaves.is_empty() and at.z>threshold_z-.89 and not inside(at,.39):return false
 	for wall in solids:
 		if wall.has_point(Vector2(at.x,at.z)):return false
 	return true
@@ -694,7 +694,7 @@ func _probe_eye(center:Vector3,end:Vector3)->Vector3:
 	var extent:=ray.length()
 	if extent<.001:return end
 	var best:=end
-	var cap:=threshold_z-(2.21 if link==2 else .93 if not _leaves.is_empty() else .3)
+	var cap:=threshold_z-(.93 if not _leaves.is_empty() else .3)
 	if maxf(end.z,center.z)<cap:return end
 	# Only geometry on the entry deck can constrain the boom outside the
 	# surveyed combat rectangle. Slide near walls before shortening it.

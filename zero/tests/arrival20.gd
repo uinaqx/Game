@@ -25,6 +25,37 @@ func photo(label:String)->void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(out+"/%02d_%s.jpg"%[step,label],.953)
 
+# Entry meshes remain present after crossing. Check the whole combat
+# rectangle, not just the first few metres where the checkpoint changes.
+func check_backdrop(stage,path)->void:
+	var area:Rect2=stage.data.bounds
+	var attrs:Array=path.shell.mesh.surface_get_arrays(0)
+	var indices:PackedInt32Array=attrs[Mesh.ARRAY_INDEX]
+	var points:PackedVector3Array=attrs[Mesh.ARRAY_VERTEX]
+	var world:Transform3D=stage.global_transform.affine_inverse()*path.shell.global_transform
+	# Door casing, jambs and bridge rails can straddle the sill itself.
+	var boundary:=area.end.y-(.5 if path.open_end() else .9)
+	var intrusions:=0
+	for i in range(0,indices.size(),3):
+		var p:Vector3=world*points[indices[i]]
+		var q:Vector3=world*points[indices[i+1]]
+		var r:Vector3=world*points[indices[i+2]]
+		var lo:=p.min(q).min(r)
+		var hi:=p.max(q).max(r)
+		if hi.y<.16 or lo.y>3. or lo.z>=boundary or hi.z<=area.position.y:continue
+		if hi.x<=area.position.x or lo.x>=area.end.x:continue
+		intrusions+=1
+	verify(intrusions==0,"entry triangles inside combat floor: "+str(intrusions))
+	if step!=3:return
+	# The fire escape used to draw a false horizon across the car
+	# and both exterior aisles. Probe its own BVH, including the exit
+	# direction and the corridor beyond the normal approach trace range.
+	for x:float in [-10.,.0,5.4,9.4,16.]:
+		for h:float in [.55,1.54,2.24]:
+			var a:=Vector3(x,h,-33.)
+			var b:=Vector3(x,h,-77.)
+			verify(path.arms.route.cast(a,b).zone=="miss" and path.arms.route.cast(b,a).zone=="miss","freight sightline "+str(a))
+
 func attempt(id:String)->void:
 	g.menu()
 	g.run=S.start(854)
@@ -35,6 +66,7 @@ func attempt(id:String)->void:
 	var stage=g.fight
 	var sim=stage.sim
 	var path=stage.approach_deck
+	check_backdrop(stage,path)
 	var head=stage.actors[0]
 	var entry:Vector3=sim.player.pos
 	var enemies:Array[Object]=[]
@@ -122,6 +154,7 @@ func attempt(id:String)->void:
 	for q in [0,3]:
 		g.shelf.prefs.quality=q
 		g.apply()
+		check_backdrop(stage,path)
 		verify(path==stage.approach_deck and path.is_visible_in_tree() and path.shell.mesh!=null,"change quality while backtracking")
 	g.menu()
 	verify(not is_instance_valid(head) and not is_instance_valid(path),"floor and deck freed as one")

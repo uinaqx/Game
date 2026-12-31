@@ -669,7 +669,8 @@ func _freighter()->void:
 	_hawse()
 	_repair_yard()
 	_bridge_house()
-	_to_world(idx,Vector3(-12.73,.0,-18.),Z.rotated(Y,.32))
+	# Keep the diagonal stern outboard of the dry dock's western walkway.
+	_to_world(idx,Vector3(-16.73 if joined else -12.73,.0,-18.),Z.rotated(Y,.32))
 
 func _hawse()->void:
 	# The flukes sit on a shell-following plate. Profiled faces keep the

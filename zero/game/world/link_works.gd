@@ -183,9 +183,9 @@ func _doorframe(at:Vector3,normal:Vector3,w:float,tone:Color,code:String,closed:
 	_frame(Vector3.ZERO,1.262,tone.lightened(.063))
 	# A recessed sill, dust curtains and a back panel show through the
 	# split doors while the next interior is being unloaded and loaded.
-	if terminal and (not joined or _id==2):
+	if terminal and not joined:
 		_box(-Y*.143-Z*1.274,Vector3(2.71,.282,2.98),GRAPHITE)
-		if not joined:_box(Y*1.52-Z*2.594,Vector3(3.01,3.212,.294),INK)
+		_box(Y*1.52-Z*2.594,Vector3(3.01,3.212,.294),INK)
 		for side:float in PAIR:
 			_box(X*side*1.307+Y*1.52-Z*1.34,Vector3(.128,3.135,2.327),VENT)
 			_box(X*side*1.225+Y*1.52-Z*1.074,Vector3(.043,2.794,.087),FROST,.38,.617)
@@ -551,7 +551,8 @@ func _bridge()->void:
 	for sign_x:float in PAIR:
 		var s:=X*sign_x
 		_box(s*11.36-Y*5.61-Z*9.87,Vector3(14.692,.493,57.),TARP,PIER_STEEL)
-		for j in 9:
+		# The inspection yard supplies its own cargo, lamps and perimeter.
+		for j in (7 if joined else 9):
 			var q:=s*9.41-Z*(3.92*j-7.6)-Y*5.33
 			_box(q+s*5.8+Y*2.703,Vector3(.22,5.41,3.431),SLATE)
 			var count:=1+int(abs(sin(j*2.197+sign_x))*3.5)
@@ -566,8 +567,8 @@ func _bridge()->void:
 					for k in 18:_box(box+X*.328*(k-8.5)+Z*1.343,Vector3(.071,2.238,.049),col.darkened(.121))
 		var st:=_p.size()
 		_factory(s)
-		_to_world(st,Vector3(.0,-3.617,3.749),Z)
-		for j in 4:
+		_to_world(st,Vector3(.0,-3.617,3.749)+(s*4. if joined else Vector3.ZERO),Z)
+		for j in (3 if joined else 4):
 			var pole:=s*5.123-Y*5.49-Z*(8.441*j-1.683)
 			_cyl(pole,pole+Y*11.2,.161,STEEL,8,.084)
 			_box(pole+Y*11.341,Vector3(.577,.472,.751),GRAPHITE)
@@ -790,7 +791,8 @@ func _service(path:Array[Vector3])->void:
 				_box(q+X*side*.411-Y*.371+Z*.113,Vector3(.394,.071,.045),FROST,.25,.836)
 	_mark_turn(Vector3(.0,-2.22,-11.618),-X,Z)
 	_box(Vector3(.0,.0,-11.817),Vector3(3.134,8.664,.426),KELP)
-	_box(Vector3(-12.058,-1.719,-8.786),Vector3(.393,10.13,15.992),VENT)
+	var end_z:=_stop.z if joined else -16.782
+	_box(Vector3(-12.058,-1.719,(end_z-.79)*.5),Vector3(.393,10.13,-.79-end_z),VENT)
 	# Damp well floor, cantilever supports, runway and maintenance lamps.
 	_box(Vector3(-4.481,-8.812,-6.061),Vector3(23.121,.571,28.004),GLOSS,WATER)
 	_box(Vector3(-4.517,4.95,-5.681),Vector3(23.076,.391,27.73),ASH)
@@ -985,7 +987,8 @@ func _observatory()->void:
 			_stick(start+clearance+Y*1.047,end+clearance+Y*1.047,.158,.078,METAL,BRUSHED)
 			_stick(start+clearance+Y*1.131,end+clearance+Y*1.131,.149,.032,INK)
 			_stick(start+clearance+Y*3.68,end+clearance+Y*3.68,.414,.671,NAVY)
-		_box(s*8.917+Y*1.69-Z*6.474,Vector3(.334,11.87,24.13),NAVY)
+		var end_z:=_stop.z if joined else -18.539
+		_box(s*8.917+Y*1.69+Z*((5.591+end_z)*.5),Vector3(.334,11.87,5.591-end_z),NAVY)
 		for j in 8:
 			var z:=3.057-j*2.713
 			var drop:=-.84*smoothstep(4.,10.4,-z)
@@ -1025,7 +1028,7 @@ func _observatory()->void:
 			_cyl(tube+Z*4.671,tube-Z*17.797,.156,TIN if j%2 else INK,11)
 			for k in 6:
 				_cyl(tube+Z*(3.73-k*3.672),tube+Z*(3.619-k*3.672),.184,TIN,9)
-		_box(s*5.744-Y*.041-Z*17.641,Vector3(5.741,8.811,.316),GLOSS)
+		_box(s*5.744-Y*.041+Z*(_stop.z if joined else -17.641),Vector3(5.741,8.811,.316),GLOSS)
 		_box(s*5.744-Y*.041+Z*4.777,Vector3(5.741,8.811,.316),GLOSS)
 		for j in 6:_grid_light(s*4.393+Y*3.168+Z*(2.8-j*3.618),2.244,FROST)
 	_box(Vector3(.0,4.565,-6.229),Vector3(18.125,.302,23.271),GRAPHITE)
@@ -1184,7 +1187,8 @@ func _blowdown(path:Array[Vector3])->void:
 	_box(Vector3(.0,-6.688,-7.4),Vector3(21.33,.428,27.335),pit,WATER)
 	for s:float in PAIR:
 		var side:=X*s
-		_box(side*6.18+Y*2.216-Z*5.93,Vector3(.432,17.725,25.488),hue)
+		var end_z:=_stop.z if joined else -18.674
+		_box(side*6.18+Y*2.216+Z*((6.814+end_z)*.5),Vector3(.432,17.725,6.814-end_z),hue)
 		_rail(Vector3((w-.105)*s,.0,4.24),path[1]+side*(w-.105),-side,TIN,3)
 		_rail(path[2]+side*(w-.105),_stop+side*(w-.105),-side,TIN,3)
 		# Riveted blower casings, physical safety wire and free-running shafts.
@@ -1207,7 +1211,7 @@ func _blowdown(path:Array[Vector3])->void:
 			_rim(center-side*.607,side,.63+j*.176,.013,GRIME,24)
 		for n in 5:
 			var y:=n*2.815-4.27
-			var bar:=side*4.46-Z*5.16+Y*y
+			var bar:=side*4.46-Z*(3.35 if joined else 5.16)+Y*y
 			_box(bar,Vector3(2.63,.546,24.66),INK)
 			_box(bar+Y*.384-side*.863,Vector3(.85,.232,24.654),STEEL)
 			_box(bar+Y*.475-side*1.296,Vector3(.092,.061,24.343),glow,.46,.729)
@@ -1224,14 +1228,14 @@ func _blowdown(path:Array[Vector3])->void:
 			if j%2==0:
 				_box(pipe-side*.531+Y*2.681,Vector3(.927,5.357,.172),GRAPHITE)
 				_box(pipe-side*.912+Y*2.681,Vector3(.196,4.239,.176),glow,.27,.948)
-		var edge:=side*2.224+Z*(-14.41)
+		var edge:=side*2.224+Z*(-13.9 if joined else -14.41)
 		_box(edge+Y*.043,Vector3(.436,6.915,3.72),patina)
 		_box(edge+Y*.823,Vector3(.561,1.162,3.718),STEEL)
 		_box(edge-Y*1.256-side*.241,Vector3(.156,1.55,2.176),ASH)
 		for j in 7:
 			_box(edge-side*.329+Y*(-.676-j*.2),Vector3(.037,.067,1.787),INK)
 		_indicator(edge-side*.465+Z*1.031+Y*.238,-side,ALERT if _alarm else glow,true)
-	for j in 8:
+	for j in (7 if joined else 8):
 		var z:=4.121-j*2.819
 		var top:=Vector3(.0,5.35-clampf((-z-3.38)/5.92,.0,1.)*2.31,z)
 		_box(top,Vector3(12.56,.487,.239),STEEL)

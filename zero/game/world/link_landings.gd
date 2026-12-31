@@ -119,7 +119,7 @@ func _winches(path:Array[Vector3])->void:
 			var q1:=to+side*(_span-.128)-Z*(1.893+j*.233)
 			_cyl(q1+Y*.046,q1+Y*3.28,.064,TIN,8)
 			_cyl(q1+Y*.59,q1+Y*.813,.081,GRAPHITE,8)
-	_port_skyline()
+	if not joined:_port_skyline()
 
 func _hoistway(path:Array[Vector3])->void:
 	var high:=path[1]
@@ -256,8 +256,11 @@ func _fire_escape(path:Array[Vector3])->void:
 		for j in 7:_box(q+Y*(.867+j*.122)-Z*1.021,Vector3(1.793,.043,.104),STEEL)
 		_cyl(q+Y*1.971,q+Y*2.264,.741,STEEL,11)
 	# Windows and recessed concrete spandrels on the wall side.
-	_box(Vector3(-4.848,-8.437,-8.44),Vector3(4.337,22.721,31.351),concrete)
-	for j in 7:
+	# On the shared map the depot owns everything beyond the stair foot.
+	# Stop the facade and its last window before the playable track bed.
+	var front:=_stop.z+.03 if joined else -24.1155
+	_box(Vector3(-4.848,-8.437,(front+7.2355)*.5),Vector3(4.337,22.721,7.2355-front),concrete)
+	for j in (6 if joined else 7):
 		var root:=Vector3(-2.592,.0,3.329-j*3.931)
 		_box(root-Y*8.49,Vector3(.336,23.19,.436),SALT)
 		for k in 4:
@@ -308,7 +311,7 @@ func _fire_escape(path:Array[Vector3])->void:
 		_lead(a+Y*.22,b+Y*.22,1.168,.016)
 	# On the open side the port continues several floors down to the sea.
 	_box(Vector3(6.,-18.71,-13.811),Vector3(132.,.656,119.),SLATE,WATER)
-	for j in 6:
+	for j in (3 if joined else 6):
 		var tower:=Vector3(14.7+sin(j*2.41)*2.163,-12.857,5.91-j*9.114)
 		var top:=4.271+3.311*sin(j*3.64)
 		_box(tower,Vector3(9.364,top*2.+7.32,8.897),CEMENT)
@@ -319,8 +322,11 @@ func _fire_escape(path:Array[Vector3])->void:
 			for i in 6:_box(wall+Z*(i-2.5)*1.428-X*.075,Vector3(.074,1.963,.09),INK)
 		_plant_tank(tower+Y*(top+3.958),3.585+j*.674,1.689,TIN if j%2 else KELP)
 	_gantry(Vector3(27.34,-3.176,-19.471),9.443,RAIL)
-	_port_skyline()
-	if not joined:_north_gallery()
+	# The old horizon is 88 m from the stair origin, right across track 3.
+	# Leave it out of both the draw mesh and the projectile acceleration tree.
+	if not joined:
+		_port_skyline()
+		_north_gallery()
 
 func _north_gallery()->void:
 	var p:=_stop
