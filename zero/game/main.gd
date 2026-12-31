@@ -806,9 +806,7 @@ func _transition(n:int,restoring:bool=false,after_page:bool=false)->void:
 	if not _load(Link.label_for(source),_start_link.bind(n,source)):
 		_start_link(n,source)
 		return
-	var arrive:bool=not restoring and not shelf.prefs.reduced and mode=="work" and job and job.done and (
-		(source==12 and job_id=="skiff") or (source==14 and job_id=="gondola"))
-	transfer.request_pair(self,cuts[n].id,source,arrive)
+	transfer.request_pair(self,cuts[n].id,source)
 
 func _join_stage(n:int,source:int)->void:
 	# Both prebuilt nodes enter the same World3D before the cover is lifted.
@@ -817,7 +815,7 @@ func _join_stage(n:int,source:int)->void:
 	if not deck:
 		deck=Link.new()
 		add_child(deck)
-		var hot:bool=source==12 and run.get("hot_from",-1)>=6
+		var hot:bool=Transfer.Foyer._hot(self,source)
 		deck.setup(cam,source,shelf.prefs.quality,shelf.prefs.reduced,_cue,run.weapon,hot,Link.survey(source,shelf.prefs.quality,hot,true))
 	if not transfer._needed:
 		# Synchronous execution and headless campaign playback use the exact
@@ -836,6 +834,9 @@ func _join_stage(n:int,source:int)->void:
 	_stair_page=source==3
 	_interact_cd=.0
 	guide_timer=.0
+	if source==9:
+		_utter("A036")
+		_utter("A037")
 	if source==11:
 		_utter("A015")
 		_utter("A016")
@@ -849,9 +850,7 @@ func _walk_in(dt:float)->void:
 	var sim=fight.sim
 	var at:Vector3=sim.player.pos
 	if not deck.crossed:
-		if not _aside_played and deck.progress()>.14:
-			_aside_played=true
-			_utter("link"+str(deck.link))
+		_approach_line(deck,.14)
 		if _stair_page and deck.progress()>=.68 and not sim.lost:
 			_stair_page=false
 			if _open_pages("roofs",run.at,true):return
@@ -880,7 +879,9 @@ func _walk_in(dt:float)->void:
 			elif fight.infiltrating:
 				sound.yard_scene(sim,sim.index)
 				if not sim.alert:teach("yard" if fight.is_yard else "bunker","潜行" if fight.is_yard else "潜入",6.)
-			else:sound.scene(Mixer.SKIRMISH[sim.index])
+			else:
+				sound.scene(Mixer.SKIRMISH[sim.index])
+				teach("guns","枪",5.4)
 			checkpoint()
 
 func _start_link(n:int,source:int)->void:
@@ -922,13 +923,16 @@ func _start_link(n:int,source:int)->void:
 	checkpoint()
 
 func _stream_link(_dt:float)->void:
-	if not _aside_played and passage.progress()>.169 and not (training and not screening):
+	_approach_line(passage,.169)
+
+func _approach_line(path:Link,progress:float)->void:
+	if not _aside_played and path.progress()>progress and not (training and not screening):
 		_aside_played=true
 		# The conversation runs over the walk. Keep the cursor and movement.
-		var id:="link"+str(passage.link)
-		if passage.link==4:id+="a" if run.choice==0 else "b"
-		elif passage.link==13:id+="b" if passage.danger else "a"
-		if passage.link!=0:_utter(id)
+		var id:="link"+str(path.link)
+		if path.link==4:id+="a" if run.choice==0 else "b"
+		elif path.link==13:id+="b" if path.danger else "a"
+		if path.link!=0:_utter(id)
 
 func _enter_linked(n:int)->void:
 	var talk:Dictionary=_unspoken()
@@ -960,6 +964,10 @@ func enter(n:int)->void:
 	if screening and n>replay_until:training_back();return
 	var dest:Dictionary=cuts[n]
 	var site:=site_for(dest)
+	# A direct checkpoint has no walk-in. Never reuse a cut-open rear
+	# wall from a previous attempt without its actual landing behind it.
+	if site>=0 and film.geography.get("id",-1)==site and film.geography.get("arrival",-1)>=0:
+		film.geography.clear()
 	var cold:bool=site>=0 and film.geography.get("id",-1)!=site
 	var prepare_walk:bool=dest.kind=="passage" and not transfer.active
 	var deliberate:=mode in ["menu","library","walk","passage","work","failed","choice","result","fight","comic_read"]
@@ -1121,7 +1129,7 @@ func _start_fight()->void:
 		return
 	sound.scene(Mixer.SKIRMISH[int(beat.index)])
 	if beat.index==0:teach("blade","刀",5.3)
-	else:teach("guns","枪",5.4)
+	elif not fight.data.has("arrival"):teach("guns","枪",5.4)
 func _start_brief()->void:
 	film.geography.clear()
 	job_id=beat.id
@@ -1586,7 +1594,14 @@ func _service_path():
 		if deck.near_panel(fight.sim.player.pos):return deck
 	return null
 
+func _entry_door():
+	if mode=="fight" and is_instance_valid(fight) and fight.approach_deck and fight.approach_deck.can_unseal():
+		return fight.approach_deck
+	return null
+
 func prompt()->String:
+	var door=_entry_door()
+	if door:return door.prompt()
 	var path=_service_path()
 	if path:return path.branch.prompt(path.pos)
 	if mode=="fight" and fight and fight.is_operation:return fight.sim.prompt()
@@ -1608,6 +1623,10 @@ func prompt()->String:
 func interact()->void:
 	if _interact_cd>0. or prompt()=="":return
 	_interact_cd=.29
+	var door=_entry_door()
+	if door:
+		door.unseal()
+		return
 	var path=_service_path()
 	if path:
 		if path.branch.toggle(path):

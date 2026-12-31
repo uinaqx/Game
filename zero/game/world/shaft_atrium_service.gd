@@ -320,7 +320,7 @@ func _bearing_wall(front:bool)->void:
 		k.face(Y*13.725,X*32.42,Y*17.67,CONCRETE,F.CAST)
 		for sign_x:float in [-1.,1.]:
 			k.face(Vector3(sign_x*9.17,2.445,.0),X*14.08,Y*4.89,CONCRETE,F.CAST)
-		_boarding()
+		if k.arrival!=14:_boarding()
 	else:
 		_wheelhouse()
 	k.face(Y*18.315+Z*.011,X*31.49,Y*7.8,"616763",F.RIB)

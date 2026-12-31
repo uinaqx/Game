@@ -75,6 +75,7 @@ void vertex(){
 	model=VERTEX;
 	ws=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz-landing_shift;
 	wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	if(sector==4 && landing_shift.z>0.){ws.xz*=-1.;wn.xz*=-1.;}
 	if(threshold){
 		ws=(to_landing*vec4(ws,1.)).xyz;
 		wn=mat3(to_landing)*wn;
@@ -280,6 +281,7 @@ vec3 spill(vec3 at,vec3 n){
 
 void fragment(){
 	vec3 eye=CAMERA_POSITION_WORLD-landing_shift;
+	if(sector==4 && landing_shift.z>0.)eye.xz*=-1.;
 	if(sector==13 && landing_shift.z>0. && ride_view>.0 && ws.z>player.z+.54){
 		// Cut back only the entry deck in front of the running hoist.
 		// The near edge retreats with the dolly. A sightline to the actual

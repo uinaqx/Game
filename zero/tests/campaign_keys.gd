@@ -28,6 +28,19 @@ func steer(dir:Vector2,sprint:bool=true)->void:
 		var down:bool=dir.dot(g.controls.DIR[code])>.38
 		if down!=g.controls.keys.has(code):key(code,down)
 
+func joined_deck()->void:
+	var stage=g.fight
+	var deck=stage.approach_deck
+	if deck.can_unseal():tap(KEY_F)
+	var next:Vector3=deck.to_global(deck.goal())
+	if deck.goal()==deck.destination() and absf(stage.sim.player.pos.x)<.55:next.z-=3.5
+	var delta:Vector3=next-stage.sim.player.pos
+	if deck.link==4 and deck.pos.x>1.3:stage.yaw=move_toward(stage.yaw,.0,.112)
+	var axis:=Vector2(delta.x,delta.z)
+	if absf(delta.x)<.24:axis.x=.0
+	if absf(delta.z)<.24:axis.y=.0
+	steer(axis.normalized().rotated(stage.yaw))
+
 func successor(at:int)->int:
 	if at==g.lookup.f04:return g.lookup.f05
 	if at==g.lookup.calm:return g.lookup.f07

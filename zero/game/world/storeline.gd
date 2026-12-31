@@ -652,7 +652,9 @@ func _perimeter()->void:
 	for back:bool in [true,false]:
 		k.push(Z*(BACK if back else FRONT),PI if back else .0)
 		var hoist:=Rect2(-11.298,1.402,6.022,7.519)
-		if back:
+		if back and k.arrival==6:
+			k.entry_wall(24.59,HALL_H,"879089")
+		elif back:
 			k.box(Y*(HALL_H*.5)-Z*.229,Vector3(24.59,HALL_H,.414),"879089",F.CAST)
 			k.face(Y*2.404-Z*.017,X*23.968,Y*4.788,"536055",F.TILE)
 		else:
@@ -660,7 +662,7 @@ func _perimeter()->void:
 			Bay.reveal(k,23.968,.01,4.798,-.017,Rect2(hoist.position,Vector2(hoist.size.x,3.396)),"536055",F.TILE)
 			_freight(hoist)
 		k.face(Y*4.919-Z*.014,X*23.946,Y*.113,PLASTER)
-		k.face(Y*1.471-Z*.013,X*23.847,Y*.224,"c3c6b8",F.ENAMEL)
+		if not back or k.arrival!=6:k.face(Y*1.471-Z*.013,X*23.847,Y*.224,"c3c6b8",F.ENAMEL)
 		for side:float in SIDES:
 			k.box(X*(side*4.684)+Y*5.763+Z*.091,Vector3(.613,11.516,.339),RAIL)
 			k.box(X*(side*4.683)+Y*.651+Z*.122,Vector3(.741,1.316,.346),INK)
@@ -668,7 +670,8 @@ func _perimeter()->void:
 				_glazing(X*(side*8.284)+Y*2.651+Z*.07,6.017,1.675,5,side<.0)
 				_glazing(X*(side*8.284)+Y*7.254+Z*.081,6.692,3.335,5,side>.0)
 			k.box(X*(side*8.3)+Y*.546+Z*.093,Vector3(6.316,.193,.211),INK)
-		if back:_hatch(4.495,3.608,"01")
+		if back:
+			if k.arrival!=6:_hatch(4.495,3.608,"01")
 		else:
 			k.box(Vector3(-3.351,2.532,.044),Vector3(1.79,.622,.118),INK,F.ENAMEL)
 			k.text("装卸井",Vector3(-3.351,2.532,.11),.262,IVORY,1.274)

@@ -100,7 +100,7 @@ func walk(source:int)->void:
 			if g.mode=="comic_read":
 				check(source==3,"only stairs have a mid-walk comic")
 				keys.tap(KEY_F)
-			keys.steer(Vector2.UP)
+			keys.joined_deck()
 			g.advance(1./30.)
 			check(stage==g.fight and controller==g.fight.sim and not g.transfer.active,"cross without a curtain")
 			var distance:float=controller.player.pos.distance_to(prior)
@@ -112,7 +112,7 @@ func walk(source:int)->void:
 			if i%5==0:await process_frame
 		keys.steer(Vector2.ZERO,false)
 		check(deck.crossed and g.run.link<0 and g.shelf.slot.link<0 and g.mode=="fight","walked into same room")
-		check(g.fight.actors[0]==coat and coat.position.distance_to(prior)<.002 and moved>=deck._extent-.1,"same operator and feet")
+		check(g.fight.actors[0]==coat and coat.position.distance_to(prior)<.002 and moved>=deck._extent-(1.3 if source in [0,4,9] else .1),"same operator and feet")
 		check(g.controls.wants_lock() and controller.player.hand=="rifle","original weapon and view")
 		check(not g.fight.infiltrating or controller.breached==(g.run.hot_from>=6),"alarm on threshold")
 		await snapshot("match")

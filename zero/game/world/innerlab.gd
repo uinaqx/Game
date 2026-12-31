@@ -831,7 +831,11 @@ func _shell()->void:
 	k.layer=k.background
 	# The roof never cuts off a view of the raised crown.
 	k.box(Vector3(.0,HEIGHT+.267,-16.574),Vector3(31.9,.534,54.84),SEAL,F.GRILLE)
-	k.box(Vector3(.0,6.916,9.816),Vector3(31.842,14.,.42),FRAME,F.TILE)
+	if k.arrival==10:
+		for s:float in [-1.,1.]:
+			k.box(Vector3(s*8.6305,6.916,9.816),Vector3(14.581,14.,.42),FRAME,F.TILE)
+		k.box(Vector3(.0,8.528,9.816),Vector3(2.68,10.776,.42),FRAME,F.TILE)
+	else:k.box(Vector3(.0,6.916,9.816),Vector3(31.842,14.,.42),FRAME,F.TILE)
 	k.box(Vector3(.0,7.326,-42.07),Vector3(31.822,14.678,.25),FRAME,F.RIB)
 	var span:=HALF+1.284
 	for s:float in [-1.,1.]:
@@ -877,7 +881,8 @@ func _shell()->void:
 			k.pop()
 		k.pop()
 	k.push(Vector3(.0,.0,9.431),PI)
-	_wall_segment(-5.636,5.636,0)
+	if k.arrival==10:k.entry_wall(11.272,4.16,PANEL)
+	else:_wall_segment(-5.636,5.636,0)
 	k.box(Vector3(.0,7.378,.072),Vector3(29.431,6.637,.142),PANEL,F.TILE)
 	k.box(Vector3(.0,4.63,.173),Vector3(28.977,.856,.596),COAL,F.RIB)
 	k.box(Vector3(.0,9.656,.428),Vector3(29.964,.266,1.088),FRAME,F.INOX)

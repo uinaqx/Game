@@ -92,14 +92,10 @@ func travel(to:Vector2)->bool:
 func wait_for_room(label:String)->void:
 	var transfer=g.transfer
 	expect(transfer.active,"requested loading for "+label)
-	var joined:=label in ["bridge","ashore","track"]
+	var joined:=label in ["bridge","ashore","track","off"]
 	var prebuilt=null
 	var approach=null
 	var previous:=.0
-	var early:=false
-	var leaving:=false
-	var handoff:=false
-	var landed:=false
 	var through:=false
 	var stepped:=false
 	for j in 4800:
@@ -116,21 +112,6 @@ func wait_for_room(label:String)->void:
 		previous=transfer._progress
 		if joined:
 			expect(not transfer.board and not transfer.crossing,"single pre-entry load")
-		if transfer.board:
-			expect(label=="off" and transfer.board.route==14,"manual disembark")
-			if transfer.phase==0 and transfer.age>=.26 and not early:
-				await shot(label+"-before")
-				early=true
-			if transfer.phase==2 and not handoff:
-				await shot(label+"-step")
-				handoff=true
-			if transfer.phase>=3 and not landed:
-				await shot(label+"-after")
-				landed=true
-			if transfer.phase==5 and transfer.tail>.14 and not leaving:
-				expect(g.passage.actor.position.z>g.passage.pos.z,"walking out of the lift")
-				await shot(label+"-exit")
-				leaving=true
 		if transfer.crossing:
 			through=true
 			if transfer.phase>=3:
@@ -143,8 +124,7 @@ func wait_for_room(label:String)->void:
 		var current=g._boarder.car if branch==13 and g._boarder else g.fight
 		expect(is_instance_valid(prebuilt) and current==prebuilt,"use preloaded destination "+label)
 	if label=="off":
-		expect(early and handoff and landed and leaving,"matched disembark cameras")
-		if path():expect(path().actor.position.is_equal_approx(path().pos),"feet on exit bridge")
+		expect(g.fight and path() and path().link==14 and g.fight.sim.inherited,"live hall at disembarkation")
 	if label=="fight":
 		expect(through and stepped,"open crossing into freight hall")
 		expect(g.controls.keys.has(KEY_W) and g.controls.active.get(KEY_SHIFT)=="run" and g.controls.active.size()==1,"retained sprint")
@@ -228,7 +208,7 @@ func cross_joined()->void:
 	if branch==12:driver.key(KEY_W,false)
 	var where:Vector3=s.player.pos
 	advance(8)
-	expect((where.distance_to(s.player.pos)>.98)==(branch==11),"respect held or released forward input")
+	expect((where.distance_to(s.player.pos)>.98)==(branch!=12),"respect held or released forward input")
 	expect(s.stats.roll==0 and s.stats.shot==0 and g.controls.wants_lock(),"shoulder controls")
 	expect(not g.transfer.active and stage.sim==s and g.cam==camera and stage.approach_deck==road,"no deferred rebuild")
 	driver.steer(Vector2.ZERO,false)

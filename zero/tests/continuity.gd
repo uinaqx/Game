@@ -226,7 +226,7 @@ func travel()->void:
 			keys.tap(KEY_3);ticks(20)
 			check(s.player.hand=="rifle" and s.player.ammo==21,"transit rifle magazine retained")
 		if joined:
-			check(not s.approaching and g.controls.wants_lock(),"opening fire engages the same room")
+			check(s.approaching and s.stats.shot>0 and g.controls.wants_lock(),"opening fire does not cross the threshold")
 			# The first slide's cooldown expires while the rifle is up.
 			check(s.dodge_cd<=.0,"slide cooldown elapsed")
 		await travel_slide(s,"" if joined else id,"aim" if joined else "carry")

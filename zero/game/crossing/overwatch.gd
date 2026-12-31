@@ -243,6 +243,7 @@ func _camera_step(dt:float)->void:
 		flight.sight=flight.image(self)
 	else:
 		flight.aim(self,_input)
+	flight.slew(self,dt)
 	_input=Vector2.ZERO
 	_examine(dt)
 

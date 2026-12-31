@@ -42,8 +42,16 @@ func build(link:int,tier:int,alerted:bool,path:Array[Vector3],w:float)->void:
 	_hull()
 	_shaft()
 	_throat()
-	_advance()
-	_hall()
+	if joined:
+		# A short steel lip meets the live hall, not the old painted vista.
+		_slab(-2.128,2.128,_stop.z-.16,LOCK,.0,FLOOR)
+		for s:float in PAIR:
+			var a:=Vector3(2.035*s,.0,LOCK)
+			_rail(a,Vector3(a.x,.0,_stop.z),-X*s,ALLOY,2)
+			_stick(a+Y*.012,Vector3(a.x,.012,_stop.z),.079,.016,PAINT)
+	else:
+		_advance()
+		_hall()
 
 # Flat details share the lighting, depth and draw surface of the plate below.
 func _face(p:Vector3,u:Vector3,v:Vector3,c:Color,material:float=.32,power:float=.0)->void:

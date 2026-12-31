@@ -123,18 +123,19 @@ func spotted(index:int)->void:
 func passage(source:int,index:int)->void:
 	var to:String="f%02d"%index
 	g._transition(g.lookup[to])
-	expect(g.mode=="passage" and g.passage.danger and g.run.link==source,"lit alarm route")
+	expect(g.mode=="fight" and g.fight.approach_deck.danger and g.run.link==source,"lit alarm route")
 	restored()
-	expect(g.mode=="passage" and g.passage.danger and g.passage.link==source,"resumed managed crossing")
+	var deck=g.fight.approach_deck
+	var room=g.fight
+	expect(g.mode=="fight" and deck.danger and deck.link==source,"resumed managed crossing")
 	controls.tap(KEY_F);tick(2)
-	expect(g.mode=="passage","no remote use")
+	expect(not deck.crossed and not deck._sill_open,"no remote use")
 	for t in 400:
-		if g.prompt()!="":break
-		controls.walk(DT)
+		if deck.crossed:break
+		controls.joined_deck()
 		g.advance(DT)
 	controls.steer(Vector2.ZERO,false)
-	expect(g.mode=="passage" and g.prompt()!="","at the door")
-	controls.tap(KEY_F)
+	expect(g.mode=="fight" and room==g.fight and deck.crossed,"same room through entry")
 	expect(g.run.link==-1 and g.run.hot_from==root_index,"link reset")
 	held(index)
 func test_midrun(index:int)->void:
@@ -147,7 +148,7 @@ func test_midrun(index:int)->void:
 	if index==6:
 		g.enter(g.lookup.splinter)
 		g._jump_dialog()
-		expect(g.mode=="passage" and g.passage.link==6 and g.passage.danger,"skipping movie preserves alarm")
+		expect(g.mode=="fight" and g.fight.approach_deck.link==6 and g.fight.approach_deck.danger,"skipping movie preserves alarm")
 		passage(6,7)
 	if index==8:passage(8,9)
 	if index==9:passage(9,10)

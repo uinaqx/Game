@@ -525,7 +525,9 @@ async function exercise(browser,url,k){
           await p.keyboard.up('w');await p.keyboard.up('Shift');
           await save('arrived');
           await press('f');
+          await p.keyboard.down('w');
           await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()).run.link===-1,null,{timeout:160000});
+          await p.keyboard.up('w');
           await bands(43);
         }
         const row=await read();

@@ -178,7 +178,7 @@ func run(route:int)->void:
 				print("STUCK JOIN ",route_id," ",g.fight.sim.player.pos," ",g.fight.approach_deck.pos)
 				test(false,"joined arrival timeout")
 				break
-			input.steer(Vector2.UP)
+			input.joined_deck()
 			g.advance(DT);time+=DT
 			if g.run.link<0:
 				input.steer(Vector2.ZERO,false)

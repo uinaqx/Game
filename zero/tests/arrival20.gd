@@ -43,6 +43,12 @@ func attempt(id:String)->void:
 	verify(path.shared and path.link==step and not path.actor and not path.arms.effect,"one actor and one FX rig")
 	verify(g.run.link==step and g.shelf.good(g.shelf.slot),"clean arrival checkpoint")
 	verify(path==sim.space.approach and g._service_path()==null,"one stage, no distant switch")
+	var aisle:=Vector3(.0,1.42,path.threshold_z)
+	var near:=aisle+Vector3.BACK*2.65
+	var far:=aisle+Vector3.FORWARD*1.41
+	if not path.open_end():
+		verify(sim.space.cast(near,far).zone!="miss","closed door stops bullets")
+		verify(not sim.space.can_shoot(near-Vector3.UP*1.37,far-Vector3.UP*1.37),"no AI shooting through closed doors")
 	if step==2:
 		for i in 165:g.advance(DT)
 		verify(stage.people.chief.is_finite() and stage.people._clock==.0 and not g._chief_seen,"target waits for entry")
@@ -57,7 +63,7 @@ func attempt(id:String)->void:
 	var photos:={}
 	print("walk ",id," ",entry," rear=",path.threshold_z," enemies=",enemies.size()," camera=",eye)
 	for i in 430:
-		keys.steer(Vector2.UP)
+		keys.joined_deck()
 		if g.mode=="comic_read":
 			verify(step==3 and not seen and g.pages20.source=="roofs","once on stairs")
 			seen=true
@@ -69,6 +75,7 @@ func attempt(id:String)->void:
 		var before:Vector3=sim.player.pos
 		g.advance(DT)
 		var here:Vector3=sim.player.pos
+		if g.cam.global_position.distance_to(eye)>.66:print("camera step ",i," ",eye," -> ",g.cam.global_position," feet ",here)
 		peak=maxf(peak,g.cam.global_position.distance_to(eye))
 		eye=g.cam.global_position
 		verify(g.cam.global_transform.is_finite(),"finite camera")
@@ -88,6 +95,8 @@ func attempt(id:String)->void:
 	verify(g.shelf.good(g.shelf.slot) and g.shelf.slot.link<0,"clean floor checkpoint")
 	print("entered ",id," frame=",crossed_at," at=",sim.player.pos," peakΔ=",snappedf(peak,.001))
 	if crossed_at<0:return
+	verify(sim.space.cast(near,far).zone=="miss","open aperture from approach")
+	verify(sim.space.cast(far,near).zone=="miss","open aperture facing back")
 	keys.steer(Vector2.ZERO,false)
 	verify(peak<.66,"continuous boom across boundary")
 	if step==2:
@@ -157,7 +166,8 @@ func run()->void:
 	if not args.is_empty() and args[0]!="none":
 		out=args[0]
 		DirAccess.make_dir_recursive_absolute(out)
-	for id in ["inspection","f02","f03","f17","f06"]:
+	for id in S.LINKS:
+		if S.LINKS[id]==13:continue
 		if args.size()>2 and id not in args:continue
 		step=g.Store.LINKS[id]
 		g.shelf.prefs.quality=int(args[1]) if args.size()>1 else 0

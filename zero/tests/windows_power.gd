@@ -81,8 +81,16 @@ func smoke()->void:
 	g.run.choice=0
 	g.run.hot_from=6
 	g._transition(g.lookup.f07)
-	assert(g.run.link==6 and g.passage.danger)
-	g._leave_link()
+	var deck=g.fight.approach_deck
+	assert(g.run.link==6 and deck.danger and g.fight.sim.approaching)
+	g.fight.sim.player.pos=Vector3(.0,.021,deck.threshold_z+1.42)
+	g.advance(.034)
+	g.interact()
+	for tick in 14:g.advance(.034)
+	assert(deck._retract==1.)
+	g.fight.sim.player.pos=Vector3(.0,.0,deck.threshold_z-1.)
+	g.advance(.034)
+	assert(deck.crossed and g.run.link<0)
 	assert(g.fight.sim.breached and g.fight.sim.inherited and g.run.hot_from==6)
 	assert(g.fight.sim.space.used_bake and g.sound._mode==g.sound.SKIRMISH[7])
 	print("Passed packed doors, patrol handoff, data graph, new cues and lighting")

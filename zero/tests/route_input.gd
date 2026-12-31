@@ -129,7 +129,7 @@ func mainline(branch:int,hz:int)->void:
 				check(g.passage==null and entrance.approaching and entrance.index==g.Link.JOINED[link],"inhabited approach")
 				check(not entrance.foes.is_empty() and deck.get_parent()==g.fight,"defenders before crossing")
 			if g.age>18.:check(false,"joined approach timed out");break
-			driver.steer(Vector2.UP)
+			driver.joined_deck()
 			g.advance(dt)
 			if g.run.link<0:
 				driver.steer(Vector2.ZERO,false)

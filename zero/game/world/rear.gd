@@ -20,8 +20,8 @@ const ACCENTS:=["c59f61","ccb880","d9a86f","ca9053","a6afba","adc1a6",
 static func survey(layout:Dictionary)->Array[AABB]:
 	var r:Rect2=layout.bounds
 	var stops:Array[AABB]=[]
-	if layout.get("arrival",-1) in [1,2,11,12]:
-		var gap:=1.35 if layout.arrival==2 else 1.84
+	if layout.get("arrival",-1)>=0:
+		var gap:=1.35 if layout.arrival in [0,2,4,6,8,10] else 1.84
 		for edge:float in [r.position.x-WIDTH,gap]:
 			stops.append(AABB(Vector3(edge,0.,r.end.y),Vector3(r.end.x+WIDTH-gap,HEIGHT,WIDTH)))
 	else:stops.append(AABB(Vector3(r.position.x-WIDTH,0.,r.end.y),Vector3(r.size.x+2.*WIDTH,HEIGHT,WIDTH)))

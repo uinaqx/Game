@@ -398,6 +398,11 @@ func _patrol(f:Dictionary,dt:float)->void:
 	f.vel=(f.pos-prev)/dt
 	gait(f,dt)
 	f.pitch=.0
+func _wait_at_entry()->bool:
+	# Continue quiet patrols. An inherited alarm must not consume its
+	# warning or send the whole garrison to the lift before disembarkation.
+	return inherited
+
 func _enemy_tick(dt:float)->void:
 	notice_left=move_toward(notice_left,.0,dt)
 	_scan-=dt;_last_warn-=dt;blocked_drag=move_toward(blocked_drag,.0,dt)

@@ -503,7 +503,7 @@ func _strip_chart(pos:Vector3,w:float,h:float,id:int)->void:
 
 func _end(back:bool)->void:
 	k.push(Vector3(0.,0.,REAR if back else FRONT),PI if back else 0.)
-	if back and k.arrival==2:
+	if back and k.arrival in [0,2,4]:
 		for side:float in [-1.,1.]:
 			k.box(Vector3(side*(inner+1.401)*.5,roof*.5,-.39),Vector3(inner-1.401,roof,.849),paint,F.CAST)
 			k.box(Vector3(side*1.384,1.513,-.21),Vector3(.17,3.092,.81),STEEL)

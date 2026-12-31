@@ -114,11 +114,10 @@ func forecast(g)->void:
 		_plan(g,dest,-1)
 	_step_ahead(g)
 
-func request_pair(g,dest:String,id:int,arrival:bool)->void:
+func request_pair(g,dest:String,id:int)->void:
 	_plan(g,dest,id)
 	_needed=true
 	_road=true
-	if arrival and id!=12:aboard(g,id)
 	_capture(g)
 	if forecast_room.united:
 		# A single loading cover precedes the full scene. No second dissolve,

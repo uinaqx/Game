@@ -107,6 +107,11 @@ func _init(layout:Dictionary,allow_baked:bool=true) -> void:
 				else:_add_box("steel",Vector3(-6.037,y,9.427),Vector3(12.074,.06,.068))
 			for j in 7:
 				if j!=3 or joined_entry!=12:_add_box("steel",Vector3(j*2.-6.033,.0,9.427),Vector3(.066,1.13,.068))
+		elif joined_entry>=0:
+			var gap:=2.13 if joined_entry==14 else 1.73 if joined_entry==9 else 1.34
+			var header:=4.89 if joined_entry==14 else 3.58 if joined_entry==9 else 3.14
+			for edge:float in [-x,gap]:_add_box("wall",Vector3(edge,.0,z+depth),Vector3(x-gap,top,.5))
+			_add_box("wall",Vector3(-gap,header,z+depth),Vector3(2.*gap,top-header,.5))
 		else:_add_box("wall",Vector3(-x,.0,z+depth),Vector3(x*2.,top,.5))
 		if h>0.:_add_box("ceiling",Vector3(-x,h,z),Vector3(2.*x,.5,depth))
 	elif layout.has("deck"):_architecture(layout.deck,layout.get("second",false))
@@ -170,7 +175,7 @@ func _architecture(deck:int,second:bool)->void:
 		_add_box("wall",Vector3(-w-.5,0.,-29.),Vector3(.5,h,46.))
 		_add_box("wall",Vector3(w,0.,-29.),Vector3(.5,h,46.))
 		_add_box("wall",Vector3(-w,0.,-29.42),Vector3(2.*w,h,.5))
-		if joined_entry==2:
+		if joined_entry in [0,2,4]:
 			for edge:float in [-w,1.23]:_add_box("wall",Vector3(edge,0.,17.82),Vector3(w-1.23,h,.5))
 			_add_box("wall",Vector3(-1.23,3.1,17.82),Vector3(2.46,h-3.1,.5))
 		else:_add_box("wall",Vector3(-w,0.,17.82),Vector3(2.*w,h,.5))
@@ -319,6 +324,9 @@ func can_cut(a:Vector3,b:Vector3) -> bool:
 	return true
 
 func can_shoot(a:Vector3,b:Vector3) -> bool:
+	if approach and maxf(a.z,b.z)>approach.threshold_z-.85:
+		var height:=Vector3.UP*1.37
+		if cast(a+height,b+height).zone!="miss":return false
 	for rect in high:
 		if entry(a,b,rect)<=1.:return false
 	return true

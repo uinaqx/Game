@@ -88,6 +88,8 @@ func leaf(sign_x:float,last:bool)->ArrayMesh:
 	if _id==8:tone=TEAL
 	var size:float=.625
 	_chamfer(Y*1.444,Vector3(2.*size-.006,2.882,.137),.021,.016,tone)
+	# A rebated seal overlaps the clearance between the two moving leaves.
+	if sign_x<.0:_box(Y*1.444+X*size-Z*.052,Vector3(.047,2.878,.079),INK)
 	_box(Y*1.438-X*sign_x*.602+Z*.076,Vector3(.041,2.875,.027),INK)
 	_box(Y*.212+Z*.081,Vector3(1.19,.353,.028),TIN,.77)
 	_box(Y*2.735+Z*.081,Vector3(1.19,.093,.022),ASH)
@@ -181,7 +183,7 @@ func _doorframe(at:Vector3,normal:Vector3,w:float,tone:Color,code:String,closed:
 	_frame(Vector3.ZERO,1.262,tone.lightened(.063))
 	# A recessed sill, dust curtains and a back panel show through the
 	# split doors while the next interior is being unloaded and loaded.
-	if terminal:
+	if terminal and (not joined or _id==2):
 		_box(-Y*.143-Z*1.274,Vector3(2.71,.282,2.98),GRAPHITE)
 		if not joined:_box(Y*1.52-Z*2.594,Vector3(3.01,3.212,.294),INK)
 		for side:float in PAIR:
@@ -581,7 +583,7 @@ func _atrium(path:Array[Vector3])->void:
 	var w:=_span
 	_slab(-w,w,-2.8,4.59,.0,CEMENT)
 	_slab(-w,5.4+w,-11.-w,-8.8,3.,CEMENT)
-	_slab(5.4-w,5.4+w,-2.8,1.85,6.,CEMENT)
+	_slab(5.4-w,5.4+w,-2.8,_stop.z+.4,6.,CEMENT)
 	_flight(path[1],path[2],w,Color("928e84"))
 	_flight(path[5],path[6],w,Color("9e9383"))
 	# A grid of backlit prismatic glass looks over the harbour.
@@ -622,7 +624,7 @@ func _atrium(path:Array[Vector3])->void:
 		var bank:=Vector3(2.7+side*4.433,3.,-8.88)
 		_rail(bank,bank-Z*3.819,-X*side,RAIL)
 		_rail(X*(side*1.756)+Z*4.43,X*(side*1.756)-Z*2.8,-X*side,RAIL)
-		_rail(Vector3(5.4+side*1.756,6.,-2.8),Vector3(5.4+side*1.756,6.,1.29),-X*side,RAIL)
+		_rail(Vector3(5.4+side*1.756,6.,-2.8),Vector3(5.4+side*1.756,6.,_stop.z-.16),-X*side,RAIL)
 		_box(bank-Z*1.93-Y*.392,Vector3(.226,.622,4.11),ASH)
 	_rail(Vector3(1.76,3.,-8.936),Vector3(3.64,3.,-8.936),-Z,RAIL)
 	_rail(Vector3(-1.74,3.,-12.59),Vector3(7.09,3.,-12.59),Z,RAIL)
@@ -673,7 +675,14 @@ func _atrium(path:Array[Vector3])->void:
 		_box(bank+Y*5.117+Z*.469,Vector3(.088,2.78,.25),GLOW_WARM,.68,.86)
 		_glow(bank+Y*5.76+Z*.711,GLOW_WARM,1.149)
 	# The floor several storeys below and the skylight high above it.
-	_box(Vector3(2.7,.0,5.371),Vector3(11.5,31.,.52),TARP)
+	if joined:
+		_box(Vector3(.255,.0,5.371),Vector3(6.61,31.,.52),TARP)
+		_box(Vector3(7.845,.0,5.371),Vector3(1.21,31.,.52),TARP)
+		_box(Vector3(5.4,-4.75,5.371),Vector3(3.68,21.5,.52),TARP)
+		_box(Vector3(5.4,12.55,5.371),Vector3(3.68,5.9,.52),TARP)
+		_grid_light(Vector3(5.4,9.451,4.918),1.84,GLOW_WARM)
+		_arrow(Vector3(5.4,6.009,2.54),Z,1.,LETTER,.23)
+	else:_box(Vector3(2.7,.0,5.371),Vector3(11.5,31.,.52),TARP)
 	_box(Vector3(2.7,-6.31,-4.7),Vector3(14.5,.41,21.3),ASH)
 	_box(Vector3(2.7,12.224,-4.7),Vector3(12.75,.423,21.5),Color("a1a8ac"),GLASS_PANEL)
 	for k in 8:
@@ -786,7 +795,7 @@ func _service(path:Array[Vector3])->void:
 	_box(Vector3(-4.481,-8.812,-6.061),Vector3(23.121,.571,28.004),GLOSS,WATER)
 	_box(Vector3(-4.517,4.95,-5.681),Vector3(23.076,.391,27.73),ASH)
 	# Cut the wall all the way through to the lower archive landing.
-	var opening:=Vector3(-9.58,-4.81,-16.872)
+	var opening:=_stop if joined else Vector3(-9.58,-4.81,-16.872)
 	_box(opening+Y*6.791,Vector3(30.2,6.413,.391),GRAPHITE)
 	_box(opening-Y*2.184,Vector3(30.2,4.361,.391),GRAPHITE)
 	for s:float in PAIR:
@@ -1235,7 +1244,7 @@ func _blowdown(path:Array[Vector3])->void:
 				_box(post-Y*1.421-X*s*.312,Vector3(.103,1.338,.227),GLOW_WARM,.26,.82)
 		_grid_light(top-Y*.487,1.55,glow)
 	_box(Vector3(.0,5.76,-6.1),Vector3(13.35,.339,26.145),pit)
-	_box(Vector3(.0,-.416,_stop.z-1.31),Vector3(13.31,14.418,1.12),hue)
+	if not joined:_box(Vector3(.0,-.416,_stop.z-1.31),Vector3(13.31,14.418,1.12),hue)
 	_box(_stop-Z*.328+Y*5.754,Vector3(12.995,3.692,.442),patina)
 	_arrow(-Z*2.167+Y*.029,-Z,.854,LETTER)
 	_arrow(-Z*13.427+Y*(h+.029),-Z,.888,LETTER)

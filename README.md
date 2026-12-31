@@ -1,6 +1,6 @@
-# 零点二秒 · 2.0.0
+# 零点二秒 · 2.0.1
 
-**[Windows 安装包](https://github.com/uinaqx/Game/releases/download/v2.0.0/ZeroPointTwo-2.0.0-Windows-Setup.zip)　·　[免安装 EXE](https://github.com/uinaqx/Game/releases/download/v2.0.0/ZeroPointTwo-2.0.0-Windows-x64.exe)　·　[全部下载与校验值](https://github.com/uinaqx/Game/releases/tag/v2.0.0)**
+**[Windows 安装包](https://github.com/uinaqx/Game/releases/download/v2.0.1/ZeroPointTwo-2.0.1-Windows-Setup.zip)　·　[免安装 EXE](https://github.com/uinaqx/Game/releases/download/v2.0.1/ZeroPointTwo-2.0.1-Windows-x64.exe)　·　[全部下载与校验值](https://github.com/uinaqx/Game/releases/tag/v2.0.1)**
 
 > 「周恪！白袖标，别开枪！是我，邵宁！」
 >
@@ -8,7 +8,7 @@
 
 凌晨两点十七分，周恪接到许棠的死讯。等他一路追到货运机场，本该和许棠在一起的人，却从一架飞机底下钻了出来。
 
-[![停机坪上，邵宁举手示意周恪放下枪](docs/zero/apron-200.png)](https://github.com/uinaqx/Game/releases/tag/v2.0.0)
+[![停机坪上，邵宁举手示意周恪放下枪](docs/zero/apron-200.png)](https://github.com/uinaqx/Game/releases/tag/v2.0.1)
 
 ### 第一次玩
 
@@ -20,13 +20,18 @@
 | --- | --- | --- |
 | ![消防梯与车辆段](docs/zero/rail-200.jpg) | ![港内交火](docs/zero/boat-200.jpg) | ![光学视角下的车队](docs/zero/overwatch-200.jpg) |
 
-### 从 1.9.1 升级
+### 2.0.1 的变化
+
+- **从吊台走进装卸井大厅**　离开吊台后，站在栈桥上就能看到大厅里的守卫。走进交火区和往回撤都不会再切场。这次新接通 7 条路线，主线 12 处步行进场都能直接走进战斗区。
+- **在炮艇上观察两侧**　移动鼠标，镜头会跟着准星向四周小幅转动。飞机继续跟车，按住右键可以放大目标。
+
+### 从 2.0.0 或 1.9.1 升级
 
 退出游戏后覆盖安装即可沿用存档。安装版与免安装版共用同一份进度。初次启动默认全屏、省电画质、30 帧。按 **F11** 切换窗口，设置里可以单独调整人声音量。
 
-2.0.0 内置 18 个角色的 414 条普通话录音。在 8 处剧情衔接中可以用 **A / D** 或滚轮翻看 14 页重绘漫画，按 **F** 跳过本段。新增的 21 句漫画对白与 1 句桥头提醒目前只显示字幕。查验场、船坞、泵站、车辆段和潮闸的入口与战斗区已连在一起，过桥前就能看见对岸的巡逻兵。
+2.0.1 内置 18 个角色的 414 条普通话录音。在 8 处剧情衔接中可以用 **A / D** 或滚轮翻看 14 页重绘漫画，按 **F** 跳过本段。新增的 21 句漫画对白与 1 句桥头提醒目前只显示字幕。
 
-[操作与存档](zero/README.md) · [Godot 4.7.2 工程](zero/game/project.godot) · [本版测试](docs/zero/checks-200.md) · [制作与声音说明](zero/制作与校验.md) · [B 站 Toy](zero/B站发布说明.md) · [旧版 1.9.1 与行动图解](https://github.com/uinaqx/Game/releases/tag/v1.9.1) · [旧版 1.7.1](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
+[操作与存档](zero/README.md) · [Godot 4.7.2 工程](zero/game/project.godot) · [本版改动与测试](zero/制作与校验.md) · [2.0.0 测试记录](docs/zero/checks-200.md) · [B 站 Toy](zero/B站发布说明.md) · [旧版 1.9.1 与行动图解](https://github.com/uinaqx/Game/releases/tag/v1.9.1) · [旧版 1.7.1](https://github.com/uinaqx/Game/releases/tag/v1.7.1)
 
 ---
 

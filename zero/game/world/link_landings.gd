@@ -21,7 +21,8 @@ func build(link:int,tier:int,alerted:bool,path:Array[Vector3],w:float)->void:
 		4:_fire_mains()
 		6:_sterilizers()
 		8:_hoistway(path)
-		9:_archive()
+		9:
+			if not joined:_archive()
 		10:_pressure_tests()
 
 # Recessed safety bars at opposite ends of the car rise before the car

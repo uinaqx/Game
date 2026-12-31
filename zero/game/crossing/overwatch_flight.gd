@@ -12,6 +12,29 @@ var bank:=.0
 var portrait:=1.
 var _size:=Vector2.ZERO
 var _last_zoom:=.0
+# Pan is measured as a fraction of the image. The aircraft keeps its
+# own path, even with the pointer held against a stop at full zoom.
+const TRAVEL:=Vector2(.145,.12)
+var pan:=Vector2.ZERO
+var _neutral:=Basis.IDENTITY
+
+func _orient(g)->void:
+	var scale:=tan(deg_to_rad(g.cam.fov)*.5)*2.
+	var axis:=Vector3(pan.x*scale*g.box.x/g.box.y,-pan.y*scale,-1.)
+	g.cam.basis=_neutral*Basis.looking_at(axis,UP)
+
+func slew(g,dt:float)->void:
+	# Preserve the ground point under the reticle as the mount catches
+	# up. Only the optics move, never a round already in flight.
+	var desired:=Vector2.ZERO
+	if not g._auto and sight.is_finite():
+		var travel:Vector2=(sight/g.box-Vector2(.5,.5))*2.55
+		desired=travel.clamp(-Vector2.ONE,Vector2.ONE)*TRAVEL
+		if g.reduced:desired*=.56
+	pan=pan.lerp(desired,1.-exp(-dt*10.))
+	_orient(g)
+	sight=image(g)
+	if not g._auto:aim(g,Vector2.ZERO)
 
 func track(g)->void:
 	var cam:Camera3D=g.cam
@@ -54,6 +77,8 @@ func track(g)->void:
 	cam.set_perspective(fov,1.38,far_plane)
 	cam.look_at_from_position(eye,aim,UP)
 	if absf(bank)>.00001:cam.rotate_object_local(Vector3.BACK,bank)
+	_neutral=cam.basis
+	_orient(g)
 
 func height(g)->float:
 	return g.PLANE if g.scanned else ROOF

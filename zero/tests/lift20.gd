@@ -232,7 +232,7 @@ func _connect_story()->void:
 			if not g.transfer.active:break
 			g.advance(DT)
 			if j%3==0:await process_frame
-		_expect(g.mode=="passage" and g.passage.link==14 and not is_instance_valid(before) and not is_instance_valid(path),"Failed exit or leaked pump gallery")
+		_expect(g.mode=="fight" and g.fight.approach_deck.link==14 and g.fight.sim.approaching and not is_instance_valid(before) and not is_instance_valid(path),"Failed exit or leaked pump gallery")
 	# A checkpoint made on the car enters directly and still needs the selected weapon.
 	g._load_override=false
 	g.enter(g.lookup.gondola)

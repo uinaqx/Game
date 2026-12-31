@@ -81,7 +81,7 @@ var kit:=Works.new()
 var shell:MeshInstance3D
 # A site plus its access deck is one room, one simulation and one camera.
 # The approach is retained even behind a player looking or walking back.
-const JOINED:={1:13,2:3,3:17,11:2,12:6}
+const JOINED:={0:1,1:13,2:3,3:17,4:5,6:7,8:9,9:10,10:11,11:2,12:6,14:8}
 var shared:=false
 var threshold_z:=.0
 var crossed:=false
@@ -91,10 +91,16 @@ var _sill_open:=false
 static func supports(index:int)->bool:return NAMES.has(index)
 static func label_for(index:int)->String:return NAMES.get(index,"通道")
 
-static func survey(id:int,tier:int,hot:bool,as_part:bool=false)->RefCounted:
-	var result:Works=Spur.WAYS[id].new() if id in Spur.WAYS else Works.new()
+static func _route(id:int,united:bool)->Array[Vector3]:
 	var path:Array[Vector3]=[]
 	path.assign(ROUTES[id])
+	# Extend the top landing beyond the lower return and shaft wall.
+	if united and id==4:path[-1]=Vector3(5.4,6.,6.25)
+	return path
+
+static func survey(id:int,tier:int,hot:bool,as_part:bool=false)->RefCounted:
+	var result:Works=Spur.WAYS[id].new() if id in Spur.WAYS else Works.new()
+	var path:=_route(id,as_part)
 	result.joined=as_part
 	result.build(id,clampi(tier,0,3),hot,path,SPANS[id])
 	# Direct, synchronous builds can use Godot's native mesh cache.
@@ -109,7 +115,8 @@ func setup(view:Camera3D,from_index:int,tier:int,reduced:bool,send:Callable,weap
 	danger=alarm
 	_cue=send
 	low_motion=reduced
-	_path.assign(ROUTES[link])
+	shared=prepared!=null and prepared.get("joined")==true
+	_path=_route(link,shared)
 	_half=SPANS[link]
 	# Allow for the nozzle banks and the sloped lab window frames.
 	_inset={6:.339,10:.356}.get(link,.0)
@@ -124,7 +131,6 @@ func setup(view:Camera3D,from_index:int,tier:int,reduced:bool,send:Callable,weap
 	if link==0:_bulkhead=3.96
 	if link==6:_bulkhead=6.71
 	if link in Spur.WAYS:branch=Spur.new(link)
-	shared=prepared!=null and prepared.get("joined")==true
 	_lights()
 	if prepared and prepared.get("_id")==link and prepared.get("_tier")==quality and prepared.get("_alarm")==danger:
 		kit=prepared
@@ -483,6 +489,16 @@ func open_end()->bool:return link in OPEN_ENDS
 func auto_exit()->bool:return not _exiting and open_end() and _s>=_extent-.72
 func at_panel()->bool:return not _exiting and branch!=null and branch.within(pos)
 func ready_at()->bool:return not _exiting and (auto_exit() or pos.distance_to(destination())<=1.91)
+func can_unseal()->bool:
+	return shared and link!=2 and not _leaves.is_empty() and ready_at()
+
+func unseal()->void:
+	if _sill_open:return
+	_sill_open=true
+	_exiting=true
+	_play("release_lock",.81,.94)
+	_play("gate_rise",.44,1.15)
+
 func prompt()->String:
 	if at_panel():return branch.prompt(pos)
 	return ACTIONS[link] if ready_at() else ""
@@ -531,6 +547,9 @@ func piloting()->Vector2:
 	return Vector2(dir.x,dir.z).normalized().rotated(yaw)
 
 func _eye_clear(test:Vector3)->bool:
+	# The chain on the parked cradle blocks feet, but a standing shoulder
+	# camera fits above it and below the steel canopy. Keep the console solid.
+	if shared and link==14 and test.z>=1.47 and test.z<=2.82 and absf(test.x)<1.15 and test.y>1.82 and test.y<2.28:return true
 	# The entry walls and floor continue behind the start pose, which
 	# leaves room for the camera while walking backwards to that threshold.
 	var check:=test
@@ -550,6 +569,9 @@ func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})-
 	surface.set_shader_parameter("player",pos)
 	surface.set_shader_parameter("clock",.0 if low_motion else clock)
 	surface.set_shader_parameter("access",open_t)
+	_machinery()
+
+func _machinery()->void:
 	if link==8:
 		for side in 2:
 			_machine[side].rotation.y=PI*.5
@@ -565,7 +587,8 @@ func advance(dt:float,move:Vector2,look:Vector2,sprint:bool,held:Dictionary={})-
 # In shared sites all coordinates used by combat, traces and save points
 # are absolute. The service deck still models machinery in its local frame.
 func anchor(at:Vector3)->void:
-	position=at-destination()
+	if link==4:rotation.y=PI
+	position=at-basis*destination()
 	surface.set_shader_parameter("landing_shift",position)
 	threshold_z=at.z
 	stage_entry=true
@@ -586,38 +609,41 @@ func first_step(stage)->void:
 		stage.sim.ally.yaw=PI
 		stage.sim.ally.action="carry"
 	stage.pitch=-.145 if link==3 else -.016
-	stage.yaw=.0
+	stage.yaw=PI if link==4 else .0
 	# Clear the old room's aim solution before the first visible shot.
-	stage.sim.player.yaw=.0
+	stage.sim.player.yaw=stage.yaw
 	stage.sim.set_aim_ray()
 	stage.sim._sights()
 	stage._redraw(.0,true)
 
+func _local(at:Vector3)->Vector3:
+	return (at-position)*basis
+
 func footprint(at:Vector3)->float:
 	if at.z<threshold_z-.32:return .0
-	return _footing(at-position)+position.y
+	return _footing(_local(at))+position.y
 
 func grade(at:Vector3)->float:
-	if link not in [1,3] or at.z<threshold_z:return .0
-	var s:=_sample(at-position)
+	if link not in [1,3,4,9,10] or at.z<threshold_z:return .0
+	var s:=_sample(_local(at))
 	return (_at(s+1.).y-_at(s-1.).y)*.5
 
 func reached(at:Vector3)->bool:
 	return at.z<=threshold_z-.85
 
 func near_panel(at:Vector3)->bool:
-	return branch!=null and branch.within(at-position)
+	return branch!=null and branch.within(_local(at))
 
 func inside(at:Vector3,radius:float)->bool:
-	var local_at:=at-position
-	if link==2 and at.z<threshold_z+.79 and at.z>threshold_z-1.81:
+	var local_at:=_local(at)
+	if not _leaves.is_empty() and at.z<threshold_z+.79 and at.z>threshold_z-(1.81 if link==2 else .89):
 		if _retract<.77 or absf(at.x)>1.15-radius:return false
 	return not _blocked(local_at,radius)
 
 func _passable(at:Vector3,area:Rect2,solids:Array[Rect2])->bool:
 	if at.z>area.end.y:return inside(at,.39)
 	if not area.has_point(Vector2(at.x,at.z)):return false
-	if link==2 and at.z>threshold_z-1.81 and not inside(at,.39):return false
+	if not _leaves.is_empty() and at.z>threshold_z-(1.81 if link==2 else .89) and not inside(at,.39):return false
 	for wall in solids:
 		if wall.has_point(Vector2(at.x,at.z)):return false
 	return true
@@ -633,29 +659,55 @@ func advance_foot(at:Vector3,delta:Vector3,area:Rect2,solids:Array[Rect2]=[])->V
 		if _passable(q,area,solids):p=q
 	if p.z<=area.end.y:p.y=.0
 	else:
-		var t:=_sample(p-position)
+		var t:=_sample(_local(p))
 		p.y=position.y+(_deck_floor(t) if _deck else _at(t).y)
 	return p
 
 func sweep_eye(center:Vector3,end:Vector3)->Vector3:
+	var safe:=_probe_eye(center,end)
+	if link==9:
+		# At the inner corner of the service stair the direction of
+		# travel changes abruptly. Use distance along the landing here
+		# so starting a strafe cannot pull the boom in by a whole step.
+		var u:=_local(center)
+		var bend:=smoothstep(5.2,8.55,-u.z)*(1.-smoothstep(9.45,12.7,-u.z))
+		var reach:=lerpf(3.4,1.04,bend)
+		return center+(safe-center).limit_length(reach)
+	if link not in [0,4] or center.z<threshold_z-2.1:return safe
+	# At a right-angle bend a shoulder boom can be parallel to a wall
+	# one step before touching it. Preview a short stretch of travel so
+	# it eases in before the corner, while the current sweep stays hard.
+	var length:=center.distance_to(safe)
+	var motion:Vector3=basis*velocity
+	if motion.length_squared()<.25:return safe
+	for j in range(1,7):
+		var t:=j*.042
+		if t*7.>=length:break
+		var step:=motion*t
+		if not inside(center+step,.22) and center.z+step.z>threshold_z:break
+		var next:=_probe_eye(center+step,end+step)
+		length=minf(length,(center+step).distance_to(next)+t*7.)
+	return center+center.direction_to(safe)*length
+
+func _probe_eye(center:Vector3,end:Vector3)->Vector3:
 	var ray:=end-center
 	var extent:=ray.length()
 	if extent<.001:return end
 	var best:=end
-	var cap:=threshold_z-(2.21 if link==2 else .3)
+	var cap:=threshold_z-(2.21 if link==2 else .93 if not _leaves.is_empty() else .3)
 	if maxf(end.z,center.z)<cap:return end
 	# Only geometry on the entry deck can constrain the boom outside the
 	# surveyed combat rectangle. Slide near walls before shortening it.
 	for i in range(1,19):
 		var point:=center+ray*(i/18.)
 		if point.z<cap:continue
-		if link==2 and point.z<threshold_z+.72:
+		if not _leaves.is_empty() and point.z<threshold_z+.72:
 			if absf(point.x)>.99 or point.y>2.84 or _retract<.69 and point.z<threshold_z-.185 and center.z>threshold_z-.18:
 				best=center.lerp(end,(i-1.)/18.)
 				break
 			continue
 		if point.z<threshold_z:continue
-		var local_at:=point-position
+		var local_at:=_local(point)
 		var floor_y:=_at(_sample(local_at)).y
 		var top:=floor_y+(3.38 if link in [1,2] else 5.28)
 		if not _eye_clear(local_at) or local_at.y>top:
@@ -664,22 +716,21 @@ func sweep_eye(center:Vector3,end:Vector3)->Vector3:
 	return best
 
 func pre_step(p:Dictionary,dt:float)->void:
-	pos=p.pos-position
+	pos=_local(p.pos)
 	_s=_sample(pos)
-	if pos.z<destination().z-3.:return
+	if p.pos.z<threshold_z-3.:return
 	if _deck:
 		var before:=pos
 		_ride_deck(dt)
 		p.pos+=pos-before
 	if link==2 and not _sill_open and _ride==1. and pos.z<=destination().z+2.79:
-		_sill_open=true
-		_exiting=true
-		_play("release_lock",.81,.94)
+		unseal()
 	_gates(dt)
 
 func frame(p:Dictionary,dt:float)->void:
-	pos=p.pos-position
-	velocity=p.vel
+	pos=_local(p.pos)
+	velocity=p.vel*basis
+	_machinery()
 	_s=_sample(pos)
 	cycle=p.walk
 	clock+=dt

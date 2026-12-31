@@ -99,6 +99,21 @@ func _face(p:Vector3,u:Vector3,v:Vector3,n:Vector3,col:Color)->void:
 	var d:=p-u+v
 	quad(a,b,c,d,n,col)
 
+# A real aperture for an incoming shared deck. Leave the center clear
+# in every detail tier, including the concrete, jambs and trim.
+func entry_wall(width:float,height:float,tint,half:float=1.34,lintel:float=3.14)->void:
+	var panel:=width*.5-half
+	for side:float in [-1.,1.]:
+		var x:=side*(half+panel*.5)
+		box(Vector3(x,height*.5,-.21),Vector3(panel,height,.42),tint,Finish.CAST)
+		box(Vector3(x,.22,.045),Vector3(panel,.44,.09),"384140",Finish.RUBBER)
+		face(Vector3(x,1.47,.012),X*panel,UP*.155,"acb1a2",Finish.ENAMEL)
+		box(Vector3(side*(half+.08),lintel*.5,.042),Vector3(.16,lintel,.29),"414d50",Finish.INOX)
+		face(Vector3(side*(half+.08),lintel-.53,.195),X*.063,UP*.67,"d5dfd7",Finish.LIT)
+	box(Vector3(.0,(height+lintel)*.5,-.21),Vector3(half*2.,height-lintel,.42),tint,Finish.CAST)
+	box(UP*(lintel+.127)+Z*.04,Vector3(half*2.+.34,.254,.29),"394749",Finish.STEEL)
+	face(UP*(lintel+.129)+Z*.19,X*1.06,UP*.073,"d5dfd7",Finish.LIT)
+
 func face(p:Vector3,u:Vector3,v:Vector3,tint,kind:int=0)->void:
 	_face(frame*p,frame.basis*u*.5,frame.basis*v*.5,
 			frame.basis*(u.cross(v).normalized()),shade(tint,kind))

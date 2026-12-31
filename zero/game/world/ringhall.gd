@@ -724,6 +724,11 @@ func _endwall(intake:bool)->void:
 	var center:=0. if intake else WARDEN_MARK.x
 	k.layer=k.background
 	k.push(Vector3(.0,.0,z),PI if intake else .0)
+	if intake and k.arrival==9:
+		k.entry_wall(26.52,13.5,IRON_COLOR,1.73,3.58)
+		k.pop()
+		k.layer=k.structure
+		return
 	k.box(Vector3(.0,6.644,-.207),Vector3(26.52,13.723,.352),IRON_COLOR,F.CAST)
 	k.box(Vector3(.0,2.683,-.061),Vector3(26.129,5.473,.134),TERRA if intake else WASH,F.ENAMEL)
 	for i in 13:

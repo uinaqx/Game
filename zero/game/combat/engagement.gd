@@ -444,6 +444,9 @@ func tick(delta:float,move:Vector2,aim:Vector3,held:Dictionary) -> void:
 		_clock-=DT
 		_step()
 
+func _wait_at_entry()->bool:
+	return not layout.get("stealth",false) and not layout.get("sector",false)
+
 func _step() -> void:
 	shot_age+=DT
 	damage_age+=DT
@@ -484,7 +487,7 @@ func _step() -> void:
 			if not foe.get("munitions",[]).is_empty():Tactics.Special.flight(self,foe,dt)
 			if foe.hp<=.0:_fallen(foe,dt)
 		for i in door_times.size():door_times[i]=maxf(.0,door_times[i]-dt)
-	elif approaching and stats.shot==0 and not layout.get("stealth",false) and not layout.get("sector",false):
+	elif approaching and stats.shot==0 and _wait_at_entry():
 		# Distant men already have live rigs. Wait for a sightline rather
 		# than converging on a closed door or firing at the rooftop.
 		for foe in foes:

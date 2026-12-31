@@ -1,5 +1,5 @@
 ## Exercise the actual airframe, sight ray, cannon and convoy. No shell is
-## allowed to follow the cursor once launched. No operator input may pan.
+## allowed to follow the cursor once launched. Panning is optical only.
 extends SceneTree
 const Eye=preload("res://crossing/overwatch.gd")
 const Port=preload("res://crossing/overwatch_port.gd")
@@ -53,7 +53,19 @@ func run()->void:
 		g.flight.aim(g,desired-pixels)
 		g._view(.0)
 		check(g.flight.image(g).distance_to(desired)<.04,"pixel motion "+str(size))
-		check(before.is_equal_approx(c.global_transform),"operator cannot drag aircraft "+str(size))
+		check(before.origin.is_equal_approx(c.global_position),"operator cannot drag aircraft "+str(size))
+		for direction:Vector2 in [Vector2.RIGHT,Vector2.ZERO,Vector2.LEFT,Vector2.ZERO,Vector2.UP,Vector2.ZERO,Vector2.DOWN,Vector2.ZERO]:
+			var dot:=g.box*(Vector2(.5,.5)+direction*.34)
+			g.flight.aim(g,dot-g.flight.image(g))
+			var fixed:Vector2=g.cursor
+			for tick in 30:
+				g.flight.slew(g,g.STEP)
+				check(g.flight.pan.abs().x<=.14501 and g.flight.pan.abs().y<=.12001,"pan stops")
+			check(g.flight.pan.dot(direction)>.059 or direction==Vector2.ZERO,"pan direction "+str(direction))
+			check(before.origin.is_equal_approx(c.global_position) and fixed.distance_to(g.cursor)<.012,"stable ground aim")
+			if direction!=Vector2.ZERO:
+				check((dot-g.flight.image(g)).dot(direction)>g.box.dot(direction.abs())*.04,"world scrolls towards reticle")
+			else:check(g.flight.pan.length()<.036,"recentre")
 		g.flight.aim(g,c.unproject_position(g.point(g.vans[0],g.flight.ROOF))-g.flight.image(g))
 		check(g.vans[0].distance_to(g.cursor)<.008,"roof sight "+str(size))
 		g.near=true
@@ -95,7 +107,7 @@ func run()->void:
 	var eye:=c.global_position
 	var sight:=g.flight.image(g)
 	for i in 12:g.tick(.25)
-	check(c.global_position.distance_to(eye)>17. and g.flight.image(g).distance_to(sight)<.06,"convoy motion with stationary sight")
+	check(c.global_position.distance_to(eye)>17. and g.flight.image(g).distance_to(sight)<g.box.y*.05,"convoy motion with stationary sight")
 	g.reduced=true
 	g.tick(.05)
 	check(g.flight.bank==.0 and g.scene._steady,"reduced motion")

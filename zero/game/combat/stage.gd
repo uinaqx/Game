@@ -493,7 +493,7 @@ func _camera(dt:float,snap:bool)->void:
 	var narrow:float=1.-smoothstep(.48,1.27,aspect)
 	var gun:bool=_landing or sim.player.hand!="knife"
 	var covert:bool=infiltrating and (not sim.alert or sim._searching)
-	var aid:bool=not covert and turn_free<=.0 and not manual and not _landing and not gun
+	var aid:bool=not sim.approaching and not covert and turn_free<=.0 and not manual and not _landing and not gun
 	var sight:Vector3=_target()
 	if is_range and not _range_assist and not sim.aiming and not manual:
 		sight=p+Vector3(.23,1.25,-6.65)
