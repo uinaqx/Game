@@ -1,13 +1,12 @@
-/* All requests remain inside the host. A plain static origin works without the SDK.
+/* The platform SDK is optional. Local game assets work without a network.
  * Saves are local. The optional cloud buttons make one batched call per user action.
  */
 (() => {
   'use strict';
   const doc = document.documentElement;
   const storeKey = 'zero02-v1:' + location.pathname.replace(/index\.html?$/i, '');
-  const safe = {top: 0, right: 0, bottom: 0, left: 0};
   let host = null, disconnect = null, lastUse = -Infinity, generation = 0;
-  let landscapeSent = false, browserLockTried = false;
+  let browserLockTried = false;
   const later = ms => new Promise(resolve => setTimeout(resolve, ms));
   async function guard(promise, ms = 7000) {
     let timer;
@@ -72,6 +71,7 @@
       const v=(event.clientY-rect.top)/rect.height;
       return bridge.turned ? [v*canvas.width,(1-u)*canvas.height] : [u*canvas.width,v*canvas.height];
     },
+    // No in-canvas padding. The outer stage already excludes all four insets.
     left: 0, top: 0, right: 0, bottom: 0,
     cloudReady: false, cloudState: '', cloudValue: '', busy: false,
     readLocal() {
@@ -91,11 +91,8 @@
     async expand() {
       try {
         const sdk = host;
-        if (await supported(sdk,'setContainerMode')) {
-          if (sdk === host) {
-            landscapeSent = true;
-            await guard(sdk.setContainerMode({orientation:'landscape', immersive:true}),2200);
-          }
+        if (sdk && await supported(sdk,'setContainerMode')) {
+          if (sdk === host) await requestLandscape(true);
           return;
         }
         if (document.fullscreenElement) await document.exitFullscreen();
@@ -158,98 +155,152 @@
     } catch { if (token === generation) bridge.cloudState='offline'; }
     finally { if (token === generation) bridge.busy=false; }
   }
+  // CSS pixels in the physical WebView. The game, loader, hit tests and
+  // renderer all use this same safe rectangle. Never add these insets again
+  // in the Godot HUD or scale them by devicePixelRatio.
+  let state = null, revision = 0, readId = 0, canRead = false;
+  let listenerReady = false, requesting = false, attempts = 0;
+  let resizeTimer, verifyTimer, retryTimer, hidden = false;
+  const isCurrent = (sdk, token) => sdk === host && token === generation && !hidden;
+  const positive = (number, fallback) => Number.isFinite(number) && number > 0 ? number : fallback;
+  const mobileHost = () => ['phone','tablet','mobile'].includes(state?.deviceType);
+  const desktopHost = () => ['desktop','pc'].includes(state?.deviceType);
+  const applied = () => state?.orientation === 'landscape' && state?.immersive === true;
   function refresh() {
-    const turned=bridge.touch && innerHeight>innerWidth;
-    bridge.turned=turned;
-    bridge.width=Math.max(1,turned?innerHeight:innerWidth);
-    bridge.height=Math.max(1,turned?innerWidth:innerHeight);
-    doc.style.setProperty('--surface-width',bridge.width+'px');
-    doc.style.setProperty('--surface-height',bridge.height+'px');
+    const visual = window.visualViewport;
+    const visibleW = Math.min(innerWidth, positive(visual?.width,innerWidth));
+    const visibleH = Math.min(innerHeight, positive(visual?.height,innerHeight));
+    const mobileLayout = mobileHost() || (bridge.touch && !desktopHost());
+    const portraitView = mobileLayout && visibleH > visibleW;
+    const viewport = state?.viewport;
+    const hasSize = positive(viewport?.width,0) && positive(viewport?.height,0);
+    // During system rotation a native event may arrive before (or after)
+    // the WebView has resized. Map its coordinates to the current glass.
+    const nativePortrait = hasSize ? viewport.height > viewport.width :
+      state?.orientation ? state.orientation === 'portrait' : portraitView;
+    const swap = mobileLayout && nativePortrait !== portraitView;
+    const width = hasSize ? Math.min(visibleW,swap ? viewport.height : viewport.width) : visibleW;
+    const height = hasSize ? Math.min(visibleH,swap ? viewport.width : viewport.height) : visibleH;
+    const area = state?.safeArea || state?.safeAreaInsets;
+    const css = getComputedStyle(doc);
+    const order = !swap ? ['top','right','bottom','left'] : portraitView
+      ? ['left','top','right','bottom'] : ['right','bottom','left','top'];
+    const [top,right,bottom,left] = ['top','right','bottom','left'].map((side,i) => {
+      const value = area?.[order[i]];
+      if (Number.isFinite(value)) return Math.max(0,value);
+      return Math.max(0,parseFloat(css.getPropertyValue('--inset-'+side)) || 0);
+    });
+    const w = Math.floor(width - left - right), h = Math.floor(height - top - bottom);
+    if (w < 1 || h < 1) return; // Ignore a transient zero-size system surface.
+    const turned = mobileLayout && h > w;
+    bridge.turned = turned;
+    bridge.width = turned ? h : w;
+    bridge.height = turned ? w : h;
+    bridge.modeApplied = applied();
+    bridge.safeArea = {top,right,bottom,left};
+    for (const [key,value] of Object.entries({
+      'stage-x':left + (visual?.offsetLeft || 0), 'stage-y':top + (visual?.offsetTop || 0),
+      'surface-width':bridge.width, 'surface-height':bridge.height,
+      'unit-w':bridge.width/100, 'unit-h':bridge.height/100
+    })) doc.style.setProperty('--'+key,value+'px');
+    doc.classList?.toggle('mobile',mobileLayout);
     doc.classList?.toggle('turned',turned);
-    const css=getComputedStyle(doc);
-    const edges=turned ? {top:'right',right:'bottom',bottom:'left',left:'top'} :
-                         {top:'top',right:'right',bottom:'bottom',left:'left'};
-    for (const [edge, physical] of Object.entries(edges)) {
-      const pad=parseFloat(css.getPropertyValue('--inset-'+physical))||0;
-      const span=edge==='top'||edge==='bottom'?bridge.height:bridge.width;
-      const inset=Math.min(.22*span,Math.max(0,pad,safe[physical]));
-      bridge[edge]=inset/span;
-      doc.style.setProperty('--pad-'+edge,inset+'px');
-    }
+    doc.classList?.toggle('compact',bridge.height<245);
   }
-  async function requestLandscape(sdk = host, token = generation) {
-    if (!sdk || sdk !== host || token !== generation || !bridge.touch || landscapeSent) return;
-    landscapeSent = true;
-    try {
-      if (await supported(sdk, 'setContainerMode')) {
-        if (sdk === host && token === generation) {
-          await guard(sdk.setContainerMode({orientation:'landscape', immersive:true}),2200);
-        }
-      }
-    } catch {
-      if (token === generation) landscapeSent = false;
-    }
-  }
-  function update(state) {
-    const area=state?.safeArea || state?.safeAreaInsets;
-    if (area) for (const edge of Object.keys(safe)) {
-      const inset = Number(area[edge]);
-      safe[edge]=Number.isFinite(inset) ? Math.max(0,inset) : 0;
-      doc.style.setProperty('--host-'+edge,safe[edge]+'px');
-    }
-    if (['phone','tablet','mobile'].includes(state?.deviceType)) {
-      bridge.touch=true;
+
+  function update(next) {
+    if (!next || typeof next !== 'object') return;
+    const wasApplied = applied();
+    const wasMobile = mobileHost();
+    state = next;
+    revision++;
+    if (mobileHost()) bridge.touch = true;
+    refresh();
+    if (applied()) {
+      clearTimeout(verifyTimer);
+      clearTimeout(retryTimer);
+      attempts = 0;
+    } else if (wasApplied || (!wasMobile && mobileHost()) || attempts===0) {
       void requestLandscape();
     }
+  }
+  async function snapshot() {
+    if (!canRead || !host) return;
+    const sdk=host, token=generation, stamp=revision, call=++readId;
+    try {
+      const next = await guard(sdk.getContainerState(),2200);
+      if (isCurrent(sdk,token) && stamp===revision && call===readId) update(next);
+    } catch { /* A live change may still supply the safe area. */ }
+  }
+  function resize() {
     refresh();
-    window.dispatchEvent(new Event('resize'));
+    clearTimeout(resizeTimer);
+    if (canRead) resizeTimer=setTimeout(snapshot,160);
+  }
+  async function requestLandscape(explicit=false) {
+    const sdk=host, token=generation;
+    if (!sdk || !listenerReady || requesting || hidden) return;
+    if (!explicit && (desktopHost() || !bridge.touch || applied() || attempts>=2)) return;
+    requesting=true;
+    try {
+      // A missing container API on ordinary mobile Web must not trigger a
+      // capability probe on every shot or joystick touch.
+      const canSet=explicit || await supported(sdk,'setContainerMode');
+      if (!isCurrent(sdk,token) || applied() || (!explicit && desktopHost())) return;
+      if (!canSet) { attempts=2; return; }
+      attempts++;
+      // A resolved Promise is not a mode acknowledgement. Confirm with
+      // a live event or a fresh snapshot, including on older clients.
+      clearTimeout(verifyTimer);
+      clearTimeout(retryTimer);
+      verifyTimer=setTimeout(snapshot,400);
+      retryTimer=setTimeout(() => {
+        if (isCurrent(sdk,token) && !applied()) void requestLandscape();
+      },2600);
+      await guard(sdk.setContainerMode({orientation:'landscape',immersive:true}),2200);
+    } catch { /* Retain the horizontal surface even if the request is denied. */ }
+    finally { if (isCurrent(sdk,token)) requesting=false; }
   }
   async function attach() {
-    const token = generation;
-    for (let i=0;i<22 && !window.toy && token===generation;i++) await later(250);
+    const token=generation;
+    for (let i=0;i<22 && !window.toy && token===generation && !hidden;i++) await later(250);
     const sdk=window.toy;
-    if (!sdk || sdk===host || token!==generation) return;
+    if (!sdk || sdk===host || token!==generation || hidden) return;
     host=sdk;
-    if (bridge.touch) void requestLandscape(sdk, token);
-    // Let each container ability proceed independently of cloud support. A live
-    // change takes priority over a slower initial snapshot after a rotation.
-    let changed = false;
-    supported(sdk, 'onContainerChange').then(async ok => {
-      if (!ok || token !== generation) return;
+    // Cloud access must never delay layout or the other way around.
+    Promise.all(['setCloudStorage','getCloudStorage'].map(k=>supported(sdk,k))).then(([push,pull])=>{
+      if (isCurrent(sdk,token)) bridge.cloudReady=push&&pull;
+    });
+    const read=supported(sdk,'getContainerState');
+    const listen=await supported(sdk,'onContainerChange');
+    if (!isCurrent(sdk,token)) return;
+    if (listen) {
       try {
-        const off = await sdk.onContainerChange(state => {
-          if (token !== generation) return;
-          changed = true;
-          update(state);
+        // The SDK returns off() synchronously and may immediately call fn.
+        disconnect=sdk.onContainerChange(next=>{
+          if (isCurrent(sdk,token)) update(next);
         });
-        if (token === generation) disconnect = off;
-        else if (typeof off === 'function') off();
-      } catch { /* CSS and the initial snapshot still work. */ }
-    });
-    supported(sdk, 'getContainerState').then(async ok => {
-      if (!ok || token !== generation) return;
-      try {
-        const state = await guard(sdk.getContainerState(), 2200);
-        if (!changed && token === generation) update(state);
-      } catch { /* A live change may still supply the safe area. */ }
-    });
-    const [canPush,canPull] = await Promise.all(
-      ['setCloudStorage','getCloudStorage'].map(k=>supported(sdk,k)));
-    if (token === generation) bridge.cloudReady=canPush&&canPull;
+      } catch { /* Fall back to getContainerState on resize. */ }
+    }
+    listenerReady=true;
+    const supportedRead=await read;
+    if (!isCurrent(sdk,token)) return;
+    canRead=supportedRead;
+    if (!state) void snapshot();
+    void requestLandscape();
   }
   function detach() {
     generation++;
-    host = null;
-    landscapeSent = false;
-    bridge.cloudReady = bridge.busy = false;
-    bridge.cloudState = bridge.cloudValue = '';
-    try { if (typeof disconnect === 'function') disconnect(); }
-    catch { /* Some WebViews have already released their native listener. */ }
-    disconnect = null;
-    for (const edge of Object.keys(safe)) {
-      safe[edge] = 0;
-      doc.style.setProperty('--host-'+edge, '0px');
-    }
+    hidden=true;
+    host=null;
+    listenerReady=canRead=requesting=false;
+    state=null;
+    attempts=0;
+    for (const id of [resizeTimer,retryTimer,verifyTimer]) clearTimeout(id);
+    bridge.cloudReady=bridge.busy=false;
+    bridge.cloudState=bridge.cloudValue='';
+    try { if (typeof disconnect==='function') disconnect(); } catch {}
+    disconnect=null;
     refresh();
   }
   function tryLandscapeGesture(event) {
@@ -257,28 +308,29 @@
       bridge.touch=true;
       refresh();
     }
-    if (!bridge.touch || innerHeight <= innerWidth) return;
+    if (!bridge.touch || hidden) return;
     if (!host && window.toy) { void attach(); return; }
-    if (host) {
-      if (!landscapeSent) void requestLandscape();
-      return;
-    }
-    if (!browserLockTried) {
-      browserLockTried = true;
-      try {
-        const p = screen.orientation?.lock?.('landscape');
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      } catch {}
+    if (host) { void requestLandscape(); return; }
+    if (!browserLockTried && innerHeight>innerWidth) {
+      browserLockTried=true;
+      try { screen.orientation?.lock?.('landscape')?.catch(()=>{}); } catch {}
     }
   }
   refresh();
-  addEventListener('resize',refresh);
-  addEventListener('orientationchange',()=>setTimeout(refresh,180));
-  window.screen?.orientation?.addEventListener?.('change',()=>setTimeout(refresh,180));
-  window.visualViewport?.addEventListener('resize',refresh);
+  addEventListener('resize',resize);
+  addEventListener('orientationchange',resize);
+  window.screen?.orientation?.addEventListener?.('change',resize);
+  window.visualViewport?.addEventListener('resize',resize);
+  window.visualViewport?.addEventListener('scroll',refresh);
   addEventListener('pointerdown',tryLandscapeGesture,{passive:true});
   addEventListener('touchstart',tryLandscapeGesture,{passive:true});
   addEventListener('pagehide',detach);
-  addEventListener('pageshow',evt=>{if(evt.persisted)void attach();});
+  addEventListener('pageshow',evt=>{
+    if (!evt.persisted) return;
+    hidden=false;
+    refresh();
+    void attach();
+  });
+  document.getElementById?.('toy-sdk')?.addEventListener?.('load',()=>void attach());
   void attach();
 })();

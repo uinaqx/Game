@@ -130,6 +130,10 @@ def _stage_compact(temp):
     return staged
 
 
+TOY_SDK = 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js'
+SDK_TAG = f'<script id="toy-sdk" async src="{TOY_SDK}"></script>'
+
+
 class Refs(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -146,7 +150,10 @@ def audit(files):
     assert set(files) == set(PAGE + ASSETS)
     assert len(files) < 2000
     refs = Refs()
-    refs.feed(files['index.html'].decode())
+    html = files['index.html'].decode()
+    assert html.count(SDK_TAG) == 1 and SDK_TAG in html.split('</head>')[0]
+    # This one audited platform script is the only non-package resource.
+    refs.feed(html.replace(SDK_TAG, ''))
     refs.links.extend(re.findall(r'url\(([^)]+)\)', files['boot.css'].decode()))
     for link in refs.links:
         assert link.startswith('./') and link[2:] in files, link
@@ -154,6 +161,8 @@ def audit(files):
         assert raw and Path(name).suffix in ALLOWED and Path(name).name == name, name
         if name.endswith(('.html', '.css', '.js', '.svg')):
             text = raw.decode()
+            if name == 'index.html':
+                text = text.replace(SDK_TAG, '')
             if name.endswith('.svg') or name.endswith('.html'):
                 text = text.replace('http://www.w3.org/2000/svg', '')
             assert not re.search(r'''(?:https?:|wss?:)?//[a-z0-9.-]+\.(?:com|cn|org|net|cc|dev|app|io|site)\b|(?:stun|turn)s?:''', text, re.I), name
@@ -164,7 +173,7 @@ def audit(files):
     assert b'__POST_FILE_SIZES__' not in files['boot.js']
     with zipfile.ZipFile(ROOT / 'pipeline/post8-web.zip') as template:
         assert template.read('godot.wasm') == files['post.wasm'], 'Wrong Web template'
-    print('Toy manifest checked. Local resources only.')
+    print('Toy manifest checked. Local game assets plus the official Toy SDK.')
     print('  %d files | %s bytes before ZIP' % (len(files), format(sum(map(len, files.values())), ',')))
 
 
@@ -203,7 +212,7 @@ def single(files, destination=OFFLINE):
         assert source.count(old) == 1, old
         return source.replace(old, new)
 
-    payload = files['index.html'].decode()
+    payload = once(files['index.html'].decode(), SDK_TAG, '')
     for filename in ('lighter.svg', 'mark.svg'):
         payload = payload.replace('./' + filename, 'data:image/svg+xml;base64,' + encoded(files[filename]))
     payload = once(payload, '<link rel="stylesheet" href="./boot.css">',

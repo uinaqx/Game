@@ -15,18 +15,23 @@
 [hidden] { display:none!important }
 html,body,#game,#splash { width:100%; height:100%; margin:0; padding:0; overflow:hidden; touch-action:none; overscroll-behavior:none }
 body { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
-#game { position:fixed; inset:0; display:block; outline:none }
+/* One CSS-pixel rectangle shared by the first paint, WebGL and input.
+   Godot updates the canvas' own left/top on startup, so position its parent. */
+#stage {
+  position:absolute; left:var(--stage-x,0px); top:var(--stage-y,0px);
+  width:var(--surface-width,100%); height:var(--surface-height,100%);
+  transform-origin:0 0; overflow:hidden; isolation:isolate;
+}
+.turned #stage { transform:rotate(90deg) translateY(-100%) }
+#game { position:absolute; inset:0; display:block; outline:none; width:100%!important; height:100%!important }
 #splash {
-  position:fixed; inset:0;
+  position:absolute; inset:0;
   background:
     linear-gradient(119deg,#080a09 0%,#0c100eaa 19%,#15191600 68%,#0a0d0bbc 100%),
     radial-gradient(ellipse 48% 84% at 75% 40%,#55564d,#262a25 51%,#101310);
   display:flex; justify-content:center; align-items:center;
   gap:min(2.2vw,4vh);
-  padding:max(var(--inset-top),min(22vh,var(--host-top,0px)),1em)
-          max(var(--inset-right),min(22vw,var(--host-right,0px)),3vw)
-          max(var(--inset-bottom),min(22vh,var(--host-bottom,0px)),1em)
-          max(var(--inset-left),min(22vw,var(--host-left,0px)),3vw);
+  padding:0;
   transition:opacity .28s ease;
 }
 #splash::before,#splash::after {
@@ -80,38 +85,33 @@ button:focus-visible { outline:2px solid #f8edd7; outline-offset:3px }
   from { transform:translateY(.7%) rotate(1deg) }
   to { transform:translateY(-1.1%) rotate(-1deg) }
 }
-/* Portrait-only hosts keep their own chrome. Rotate just the two game surfaces. */
-.turned #game,.turned #splash {
-  inset:0 auto auto 0;
-  width:var(--surface-width,100vh); height:var(--surface-height,100vw);
-  transform-origin:0 0;
-  transform:rotate(90deg) translateY(-100%);
-}
-.turned #splash {
-  gap:min(2.2vh,4vw);
-  padding:max(var(--pad-top),10px) max(var(--pad-right),3vh)
-          max(var(--pad-bottom),10px) max(var(--pad-left),3vh);
-}
-.turned .gate { width:min(40vh,72vw,740px); margin-left:1vh }
-.turned .lightbox { width:min(42vh,76vw,920px) }
-.turned .tip { margin-top:2vw }
-.turned .stamp { font-size:clamp(11px,1.2vh,21px) }
-.turned h1 { margin:3vw 0 6vw }
+/* Size the loading artwork against the available game area, including
+   when the app is still reporting a portrait WebView. */
+.mobile #splash { gap:calc(var(--unit-w)*2); padding:0 3% }
+.mobile .gate { width:min(42%,calc(var(--unit-h)*78),740px); margin-left:0 }
+.mobile .lightbox { width:min(44%,calc(var(--unit-h)*82),920px) }
+.mobile .tip { margin-top:calc(var(--unit-h)*3) }
+.mobile .stamp { font-size:clamp(10px,calc(var(--unit-w)*1.2),21px) }
+.mobile h1 { margin:calc(var(--unit-h)*4) 0 calc(var(--unit-h)*6) }
+.mobile.compact .stamp,.mobile.compact .tip { display:none }
+.mobile.compact .error h1 { display:none }
+.mobile.compact .error .lightbox { display:none }
+.mobile.compact .error .gate { width:80% }
 @media(max-aspect-ratio:1/1) {
-  :root:not(.turned) #splash {
+  :root:not(.mobile) #splash {
     flex-direction:column;
     background:
       linear-gradient(155deg,#26292300 14%,#10131066 47%,#101410 89%),
       radial-gradient(ellipse 90% 52% at 54% 25%,#52544b,#262b25 50%,#101310);
     gap:min(4vh,6vw);
   }
-  :root:not(.turned) .lightbox { order:-1; width:min(84vw,46vh,620px) }
-  :root:not(.turned) .gate { width:min(76vw,49vh,600px); margin-left:0 }
-  :root:not(.turned) .stamp { font-size:clamp(11px,2.8vw,18px) }
-  :root:not(.turned) h1 { margin:min(1.8vh,3.7vw) 0 min(4vh,8.5vw) }
-  :root:not(.turned) .tip { margin-top:2.2vh }
-  :root:not(.turned) .status { margin-bottom:1.2vh }
-  :root:not(.turned) #splash::before { mask-image:linear-gradient(165deg,black 27%,transparent 72%) }
+  :root:not(.mobile) .lightbox { order:-1; width:min(84vw,46vh,620px) }
+  :root:not(.mobile) .gate { width:min(76vw,49vh,600px); margin-left:0 }
+  :root:not(.mobile) .stamp { font-size:clamp(11px,2.8vw,18px) }
+  :root:not(.mobile) h1 { margin:min(1.8vh,3.7vw) 0 min(4vh,8.5vw) }
+  :root:not(.mobile) .tip { margin-top:2.2vh }
+  :root:not(.mobile) .status { margin-bottom:1.2vh }
+  :root:not(.mobile) #splash::before { mask-image:linear-gradient(165deg,black 27%,transparent 72%) }
 }
 @media(max-height:355px),(max-width:355px) {
   .error .lightbox { display:none }

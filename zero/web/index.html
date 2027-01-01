@@ -12,8 +12,11 @@
   <meta name="description" content="周恪闯进港北基地，追查恋人许棠的死因。这里的每个人，好像都认识他。">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./boot.css">
+  <script id="toy-sdk" async src="https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
+  <script src="./bridge.js"></script>
 </head>
 <body>
+  <div id="stage">
   <canvas id="game" aria-label="零点二秒，第三人称动作悬疑游戏。" tabindex="0">游戏需要支持 WebGL 2 的浏览器。</canvas>
   <section id="splash" aria-label="游戏加载">
     <div class="lightbox" aria-hidden="true">
@@ -70,7 +73,7 @@
       <noscript>请启用 JavaScript 后再打开游戏。</noscript>
     </div>
   </section>
-  <script src="./bridge.js"></script>
+  </div>
   <script src="./post.js"></script>
   <script src="./boot.js"></script>
 </body>

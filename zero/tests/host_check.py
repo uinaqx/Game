@@ -72,7 +72,8 @@ def check(out, dist, standalone):
             assert not any(word.encode() in blob for word in ('星期八邮局', '分拣信件', 'harbor.webp'))
     release.audit(files)
     shell = check_markup(files['index.html'].decode())
-    assert all(ref.startswith('./') and ref[2:] in files for ref in shell.resources)
+    assert shell.resources.count(release.TOY_SDK) == 1
+    assert all(ref == release.TOY_SDK or (ref.startswith('./') and ref[2:] in files) for ref in shell.resources)
     lengths = json.loads(re.search(rb'const sizes=(\{.*?\});', files['boot.js'])[1])
     assert lengths == {'./' + k: len(files[k]) for k in ('post.wasm','post.pck')}
     assert b'const offline=false;' in files['boot.js']

@@ -27,6 +27,7 @@ if(!args.includes('--subtitle-only')){
   assert.ok(Object.keys(takes).length,'voice bank missing');
 }else assert.deepEqual(takes,{},'subtitle-only build cannot include recordings');
 const mime={html:'text/html; charset=utf-8',js:'text/javascript',svg:'image/svg+xml',css:'text/css',pck:'application/octet-stream',wasm:'application/wasm',txt:'text/plain'};
+const sdkUrl='https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js';
 const pfx='/toy/second/';
 const load=name=>execFileSync('python',['-c',"import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);sys.stdout.buffer.write(z.read(sys.argv[2]))",zip,name],{maxBuffer:96000000});
 const members=execFileSync('python',['-c',"import sys,zipfile;print('\\n'.join(zipfile.ZipFile(sys.argv[1]).namelist()))",zip]).toString().trim().split('\n');
@@ -35,7 +36,7 @@ const server=http.createServer((req,res)=>{
   const name=req.url===pfx?'index.html':req.url.startsWith(pfx)?req.url.slice(pfx.length):'';
   const single=name==='solo.html';
   if(!single&&!packets.has(name))return res.writeHead(404).end();
-  const csp=["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval' blob:"+(single?" 'unsafe-inline'":''),
+  const csp=["default-src 'none'", "script-src 'self' https://s1.hdslb.com 'wasm-unsafe-eval' blob:"+(single?" 'unsafe-inline'":''),
     "worker-src 'self' blob:", "connect-src 'self' data: blob:", "font-src 'self' data:","img-src 'self' data: blob:",
     "style-src 'self' 'unsafe-inline'", "media-src 'self' blob: data:","form-action 'none'","base-uri 'none'"].join('; ');
   const b=single?readFileSync(path.join(out,'零点二秒-离线试玩.html')):packets.get(name);
@@ -62,6 +63,7 @@ const queries={
 // Optional long tests. Keyboard events are sent to the shipping browser;
 // only the controller state is simulated. No game variables are changed.
 if(args.includes('mobile')||args.includes('--full'))queries.mobile=['',true];
+if(args.includes('density')||args.includes('--full'))queries.density=['',true];
 if(args.includes('comicload')||args.includes('--full'))queries.comicload=['lift_up',false];
 if(args.includes('stairs')||args.includes('--full'))queries.stairs=['service_stair',false];
 if(args.includes('ward')||args.includes('--full'))queries.ward=['infirmary',false];
@@ -86,12 +88,12 @@ if(tracks)for(const [name,r] of Object.entries(routes.variants))queries[name]=[r
 const chosen=Object.keys(queries).filter(k=>args.includes(k));
 const states=chosen.length?chosen:tracks?Object.keys(routes.variants):Object.keys(queries);
 if(opt('--profile')){queries.timeTrial=['',true];states.push('timeTrial')}
-const dims={comicload:[640,360],mobile:[320,680],pilotage:[688,387],foreshore:[576,324],whitecap:[576,324],overwatch:[672,378],stairs:[568,320],ward:[568,320],sight:[576,324],runway:[672,378],crane:[300,538],desktop:[896,504],single:[792,445],gates:[360,670],cloud:[390,780],ending:[768,432],vault:[324,624]};
+const dims={density:[736,360],comicload:[640,360],mobile:[320,680],pilotage:[688,387],foreshore:[576,324],whitecap:[576,324],overwatch:[672,378],stairs:[568,320],ward:[568,320],sight:[576,324],runway:[672,378],crane:[300,538],desktop:[896,504],single:[792,445],gates:[360,670],cloud:[390,780],ending:[768,432],vault:[324,624]};
 if(tracks)for(const [name,r] of Object.entries(routes.variants))dims[name]=r.touch?[336,684]:[480,270];
 async function exercise(browser,url,k){
   const [where,touch]=queries[k], [w,h]=dims[k]|| (touch?[336,684]:[752,423]);
   const start=Date.now();
-  const c=await browser.newContext({viewport:{width:w,height:h},locale:'zh-CN',hasTouch:touch,isMobile:touch,deviceScaleFactor:1});
+  const c=await browser.newContext({viewport:{width:w,height:h},locale:'zh-CN',hasTouch:touch,isMobile:touch,deviceScaleFactor:k==='density'?2:1});
   const errors=[],all=[];
   const initial=data(where);
   if(k==='foreshore'||k==='overwatch'||k==='whitecap')Object.assign(initial,{rescue:{doubles:2,alarm:false,observer:k!=='foreshore'}});
@@ -101,8 +103,47 @@ async function exercise(browser,url,k){
   const seed={story:"0.2",revision:6,taught:{},run:initial,seen:initial.at??-1,options:{auto:true,difficulty:0,quality:0},watched:false,badges:0,best:{}};
   if(k==='screening')Object.assign(seed,{watched:true,seen:route.length-1,options:{...seed.options,auto:false}});
   if(k==='timeTrial')Object.assign(seed, JSON.parse(readFileSync(opt('--profile'),'utf8')));
-  await c.route('**/*',r=>{
+  let sdkCount=0;
+  await c.route('**/*',async r=>{
     const u=r.request().url();
+    if(u===sdkUrl && r.request().resourceType()==='script'){
+      sdkCount++;
+      // Simulate the documented SDK loaded from the exact script URL.
+      // Ordinary Web hosts may have no container implementation at all.
+      if(k==='density'){
+        await new Promise(done=>setTimeout(done,650));
+        return r.fulfill({contentType:'application/javascript',body:`(() => {
+          const state={deviceType:'phone',orientation:'landscape',immersive:false,viewport:{width:712,height:338},
+            safeArea:{left:0,right:0,top:0,bottom:0},changedFields:[]};
+          window.events=[];
+          let listener;
+          window.toy={
+            isSupport:async name=>['onContainerChange','setContainerMode','getContainerState'].includes(name),
+            onContainerChange:fn=>{window.events.push('listen');listener=fn;fn(state);return ()=>{}},
+            getContainerState:async()=>state,
+            async setContainerMode({orientation,immersive}){
+              window.events.push(orientation,immersive);
+              Object.assign(state,{orientation,immersive,safeArea:{left:24,right:20,top:54,bottom:26}});
+              listener(state);
+            }
+          }
+        })();`});
+      }
+      const body=k==='mobile' ? `(() => {
+        window.orientations=[];
+        let notify=null;
+        let state={deviceType:'phone',orientation:'portrait',immersive:false,
+          viewport:{width:320,height:680},safeArea:{top:28,bottom:12,left:0,right:0},changedFields:[]};
+        window.reportContainer = next=>{state={...state,...next};notify(state)};
+        window.toy={
+          isSupport:async name=>['onContainerChange','setContainerMode','getContainerState'].includes(name),
+          getContainerState:async()=>state,
+          onContainerChange:fn=>{notify=fn;fn(state);return ()=>{notify=null}},
+          setContainerMode:async o=>window.orientations.push([!!notify,o.orientation,o.immersive])
+        };
+      })();` : '';
+      return r.fulfill({contentType:'application/javascript',body});
+    }
     if(!u.startsWith(url)){errors.push('External: '+u.slice(0,72));return r.abort()}
     all.push(u.slice(url.length));
     return r.continue();
@@ -121,15 +162,6 @@ async function exercise(browser,url,k){
       }
       return write.call(this,a,b);
     };
-    if(k==='mobile'){
-      window.orientations=[];
-      // A host may acknowledge the request while leaving its WebView upright.
-      window.toy={
-        isSupport:async name=>['setContainerMode','getContainerState'].includes(name),
-        getContainerState:async()=>({deviceType:'phone',safeArea:{top:28,bottom:12,left:0,right:0}}),
-        setContainerMode:async o=>window.orientations.push(o.orientation)
-      };
-    }
     if(k==='pad'){
       const pad={index:0,mapping:'standard',id:'Standard USB Gamepad',axes:[0,0,0,0],connected:true,
         buttons:Array.from({length:17},()=>({value:0,pressed:false,touched:false})),timestamp:0};
@@ -249,15 +281,38 @@ async function exercise(browser,url,k){
     await boot();
     console.log('Ready',k,JSON.stringify(await frame()),Math.round((Date.now()-start)*.001)+'s');
     if(['desktop','single','cloud','pigeon'].includes(k))await save('home');
-    if(k==='mobile'){
+    if(k==='density'){
+      assert.deepEqual(await p.evaluate(()=>window.events),['listen','landscape',true]);
+      const layout=await p.evaluate(()=>{
+        const g=document.getElementById('game'),r=g.getBoundingClientRect();
+        const pos=PostOffice.position({clientX:r.x+r.width/2,clientY:r.y+r.height/2},r,g);
+        return [devicePixelRatio,PostOffice.modeApplied,r.left,r.top,r.width,r.height,
+          g.width,g.height,pos[0],pos[1]];
+      });
+      assert.deepEqual(layout.slice(0,6),[2,true,24,54,668,258]);
+      assert.equal(layout[6],2*layout[8]);
+      assert.equal(layout[7],2*layout[9]);
+      assert.ok(layout[6]===668 || layout[6]===1336);
+      assert.ok(layout[7]===258 || layout[7]===516);
+      await save('safe');
+      // Tap the start button inside the shifted canvas at DPR 2.
+      await hit(24+112,54+124);
+      await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()||'{}').run?.tutorial?.step===0,null,{timeout:115000});
+      await p.waitForFunction(()=>window.clips.some(([d,loop])=>!loop&&Math.abs(d-1.265)<.006),null,{timeout:120000});
+      await bands(8);await save('training');
+    }else if(k==='mobile'){
       const surface=()=>p.evaluate(()=>{
         const game=document.getElementById('game'),box=game.getBoundingClientRect();
-        if(Math.abs(box.left)>.5||Math.abs(box.top)>.5||document.elementFromPoint(innerWidth/2,innerHeight/2)!==game)
+        if(document.elementFromPoint(innerWidth/2,innerHeight/2)!==game)
           throw Error('Canvas outside viewport '+JSON.stringify(box));
-        return [PostOffice.turned,game.width,game.height,Math.round(box.width),Math.round(box.height)];
+        return [PostOffice.turned,game.width,game.height,box.left,box.top,box.width,box.height];
       });
-      assert.deepEqual(await surface(),[true,h,w,w,h]);
-      assert.deepEqual(await p.evaluate(()=>window.orientations),['landscape']);
+      assert.equal(sdkCount,1);
+      assert.deepEqual(await surface(),[true,640,320,0,28,320,640]);
+      const calls=await p.evaluate(()=>window.orientations);
+      assert.ok(calls.length>=1 && calls.length<=2);
+      for(const call of calls)assert.deepEqual(call,[true,'landscape',true]);
+      assert.equal(await p.evaluate(()=>PostOffice.modeApplied),false);
       await save('menu');
       // Use physical screen coordinates. Read only ordinary WebAudio and the
       // production save, never inject actions into Godot.
@@ -278,13 +333,25 @@ async function exercise(browser,url,k){
       await send('touchStart',[[2,98,221],[3,549,270]]);
       await send('touchEnd',[]);
       await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()).run.tutorial.step===2,null,{timeout:100000});
+      // Simulate the container and WebView resizing on different frames.
+      await p.evaluate(()=>reportContainer({orientation:'landscape',immersive:true,
+        viewport:{width:680,height:320},safeArea:{left:28,right:12,top:44,bottom:28}}));
+      await bands(5);
+      assert.deepEqual(await surface(),[true,640,248,28,28,248,640]);
       await p.setViewportSize({width:h,height:w});
       await bands(5);
-      assert.deepEqual(await surface(),[false,h,w,h,w]);
+      assert.deepEqual(await surface(),[false,640,248,28,44,640,248]);
+      assert.equal(await p.evaluate(()=>PostOffice.modeApplied),true);
       await save('native');
-      await p.setViewportSize({width:w,height:h});
+      await p.evaluate(()=>reportContainer({viewport:{width:668,height:312},safeArea:{top:76,bottom:46,left:14,right:18}}));
       await bands(5);
-      assert.deepEqual(await surface(),[true,h,w,w,h]);
+      assert.deepEqual(await surface(),[false,636,190,14,76,636,190]);
+      await save('bars');
+      await p.setViewportSize({width:w,height:h});
+      await p.evaluate(()=>reportContainer({orientation:'portrait',immersive:false,
+        viewport:{width:320,height:680},safeArea:{top:28,bottom:12,left:0,right:0}}));
+      await bands(5);
+      assert.deepEqual(await surface(),[true,640,320,0,28,320,640]);
       assert.equal((await read()).tutorial.step,2);
     }else if(k==='comicload'){
       await press('Enter');await pos('lift_up');

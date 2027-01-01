@@ -183,7 +183,7 @@ test('plain browser: CSS safe area, ready event, no host dependency, local saves
   const page = await openPage({ css: { '--inset-top': '16px' } });
   const { bridge, clock, storage, fullscreen } = page;
   await clock.advance(6000);
-  assert.equal(bridge.top, 16 / 800);
+  assert.equal(bridge.safeArea.top, 16);
   assert.equal(bridge.touch, false);
   assert.equal(bridge.cloudReady, false);
   bridge.backup('mock');
@@ -234,7 +234,7 @@ test('absent, negative, throwing and rejected ability checks must never invoke g
   }
 });
 
-test('a late SDK updates the inset fractions, rotation, and immersive mode after capability checks', async () => {
+test('a late SDK lays out the whole surface in CSS px and supersedes the fallback insets', async () => {
   const h = mockHost();
   const page = await openPage({ css: { '--inset-top': '18px', '--inset-left': '12px' } });
   const { win, bridge, css, fire } = page;
@@ -244,23 +244,22 @@ test('a late SDK updates the inset fractions, rotation, and immersive mode after
   assert.equal(bridge.touch, true);
   assert.equal(h.count('expand'), 1);
   assert.deepEqual({ ...h.calls.find(([op]) => op === 'expand')[1] }, { orientation: 'landscape', immersive: true });
-  assert.equal(bridge.left, 44 / 800);
-  assert.equal(bridge.bottom, 12 / 400);
-  assert.equal(bridge.top, 14 / 400);
-  assert.equal(bridge.right, 29 / 800);
+  assert.equal(bridge.safeArea.top, 44);
+  assert.deepEqual([bridge.width,bridge.height],[727,386]);
+  assert.deepEqual([bridge.left,bridge.top,bridge.right,bridge.bottom],[0,0,0,0],'no double margins');
+  assert.equal(css['--stage-x'],'0px');
   assert.equal(bridge.turned,true);
-  assert.equal(css['--host-bottom'], '29px');
+  assert.equal(css['--stage-y'], '44px');
   win.innerWidth = 800;
   win.innerHeight = 400;
   h.push({ safeArea: { top: 0, left: 48, right: 52, bottom: 20 } });
   assert.equal(bridge.turned,false);
-  assert.equal(bridge.left, 48 / 800);
-  assert.equal(bridge.top, 18 / 400);
-  assert.equal(bridge.right, 52 / 800);
-  assert.equal(bridge.bottom, 20 / 400);
+  assert.deepEqual([bridge.width,bridge.height],[700,380]);
+  assert.equal(css['--stage-x'],'48px');
+  assert.equal(css['--stage-y'],'0px');
   css['--inset-bottom'] = '28px';
   win.visualViewport.dispatchEvent(new Event('resize'));
-  assert.equal(bridge.bottom, 28 / 400);
+  assert.equal(bridge.safeArea.bottom,20,'app insets supersede CSS including zero');
   await bridge.expand();
   assert.equal(h.probes.at(-1), 'setContainerMode');
   assert.deepEqual({ ...h.calls.at(-1)[1] }, { orientation: 'landscape', immersive: true });
@@ -277,7 +276,7 @@ test('a stalled cloud capability cannot block safe-area setup', async () => {
   const h = mockHost({ isSupport: name => name === 'setCloudStorage' ? pending() : true });
   const { bridge } = await openPage(h);
   assert.equal(h.count('listen'), 1);
-  assert.equal(bridge.left, 44 / 800);
+  assert.equal(bridge.safeArea.top, 44);
   assert.equal(bridge.cloudReady, false);
 });
 
@@ -286,10 +285,10 @@ test('late container snapshots cannot overwrite a newer live update or resurrect
   const h = mockHost({ getContainerState: () => new Promise(r => { resolve = r; }) });
   const page = await openPage(h);
   h.push({ safeArea: { top: 62 } });
-  assert.equal(page.bridge.top, 62 / 800);
+  assert.equal(page.bridge.safeArea.top, 62);
   resolve({ safeArea: { top: 25 } });
   await settle();
-  assert.equal(page.bridge.top, 62 / 800);
+  assert.equal(page.bridge.safeArea.top, 62);
   page.fire('pagehide');
   page.fire('pageshow', { persisted: true });
   await settle();
@@ -429,7 +428,7 @@ test('cloud requires both methods, while a missing listener still permits a one-
   const h = mockHost({ onContainerChange: undefined, getCloudStorage: undefined });
   const { bridge } = await openPage(h);
   assert.equal(bridge.cloudReady, false);
-  assert.equal(bridge.left, 44 / 800);
+  assert.equal(bridge.safeArea.top, 44);
   bridge.backup('ignored');
   await settle();
   assert.equal(h.count('put'), 0);
@@ -445,7 +444,7 @@ test('a timed-out state query and faulty unsubscribe do not disable live events 
   const page = await openPage(first);
   await page.clock.advance(2500);
   trigger({ safeAreaInsets: { top: 31, left: -25, right: Infinity } });
-  assert.equal(page.bridge.top, 31 / 800);
+  assert.equal(page.bridge.safeArea.top, 31);
   assert.equal(page.bridge.left, 0);
   assert.equal(page.bridge.right, 0);
   page.fire('pagehide');
@@ -454,7 +453,7 @@ test('a timed-out state query and faulty unsubscribe do not disable live events 
   page.fire('pageshow', { persisted: true });
   await settle();
   trigger({ safeArea: { top: 155 } });
-  assert.equal(page.bridge.left, 44 / 800);
+  assert.equal(page.bridge.safeArea.top, 44);
   assert.equal(next.count('listen'), 1);
 });
 
@@ -573,16 +572,16 @@ test('rejected pre-gesture setContainerMode retries on next touch gesture', asyn
 
 test('portrait host without an SDK always shows a landscape surface, including before the first tap', async () => {
   const {win,bridge,fire}=await openPage({touch:true,css:{'--inset-top':'28px','--inset-bottom':'16px'}});
-  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[true,800,400]);
+  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[true,756,400]);
   const rect={left:5,top:7,width:400,height:800},canvas={width:1600,height:800};
   const point=(x,y)=>Array.from(bridge.position({clientX:x,clientY:y},rect,canvas));
   assert.deepEqual(point(405,7),[0,0]);
   assert.deepEqual(point(105,207),[400,600]);
   assert.deepEqual(point(5,807),[1600,800]);
-  assert.deepEqual([bridge.left,bridge.right],[28/800,16/800]);
+  assert.deepEqual([bridge.safeArea.top,bridge.safeArea.bottom],[28,16]);
   win.innerWidth=800;win.innerHeight=400;
   fire('resize');
-  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[false,800,400]);
+  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[false,800,356]);
   assert.deepEqual(point(105,207),[400,200]);
   win.innerWidth=400;win.innerHeight=800;
   fire('resize');
@@ -594,8 +593,90 @@ test('no portrait UI when setContainerMode is denied, stalls, or reports success
     const h=mockHost({setContainerMode:fn});
     const {bridge,clock}=await openPage(h);
     await clock.advance(2300);
-    assert.deepEqual([bridge.turned,bridge.width,bridge.height],[true,800,400]);
-    assert.equal(bridge.left,44/800);
-    assert.equal(bridge.right,29/800);
+    assert.deepEqual([bridge.turned,bridge.width,bridge.height],[true,727,386]);
+    assert.equal(bridge.safeArea.top,44);
+    assert.equal(bridge.safeArea.bottom,29);
   }
+});
+
+test('subscribe before mode request, even for synchronous native events and slow capability probes',async()=>{
+  const order=[];
+  let allowListen, emit;
+  const h=mockHost({
+    isSupport:k=>k==='onContainerChange'?new Promise(done=>{allowListen=done}):true,
+    onContainerChange(fn){
+      order.push('listen');emit=fn;
+      fn({deviceType:'phone',orientation:'portrait',immersive:false,viewport:{width:400,height:800}});
+      return ()=>{order.push('off')};
+    },
+    setContainerMode(mode){
+      order.push('mode');
+      emit({...mode,deviceType:'phone',viewport:{width:780,height:360},safeArea:{top:88,right:9,bottom:40,left:24}});
+    }
+  });
+  const {bridge,win,css,clock,fire}=await openPage({...h,touch:true});
+  fire('touchstart');
+  assert.equal(order.length,0);
+  allowListen(true);
+  await settle();
+  assert.deepEqual(order,['listen','mode']);
+  assert.equal(bridge.modeApplied,true);
+  assert.deepEqual([bridge.width,bridge.height],[747,232]);
+  assert.deepEqual([css['--stage-x'],css['--stage-y']],['40px','24px']);
+  win.innerWidth=800;win.innerHeight=400;
+  fire('resize');
+  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[false,747,232]);
+  assert.deepEqual([css['--stage-x'],css['--stage-y']],['24px','88px']);
+  fire('pagehide');
+  await clock.advance(8000);
+  assert.deepEqual(order,['listen','mode','off']);
+});
+
+test('a resolved request is not success, retry is bounded and a live state can acknowledge it',async()=>{
+  const h=mockHost();
+  const {clock,bridge,fire}=await openPage(h);
+  assert.equal(bridge.modeApplied,false);
+  await clock.advance(12000);
+  for(let i=0;i<9;i++) fire('touchstart');
+  await settle();
+  assert.equal(h.count('expand'),2);
+  h.push({deviceType:'phone',orientation:'landscape',immersive:true,viewport:{width:800,height:400},safeArea:{top:49,bottom:31,right:0,left:0}});
+  assert.equal(bridge.modeApplied,true);
+  assert.deepEqual([bridge.width,bridge.height],[800,320]);
+  h.push({deviceType:'phone',orientation:'portrait',immersive:false,viewport:{width:400,height:800},safeArea:{top:0,bottom:0,right:0,left:0}});
+  await settle();
+  assert.equal(h.count('expand'),3);
+  assert.equal(bridge.modeApplied,false);
+});
+
+test('viewport is observed on snapshot-only clients and visualViewport can shrink below it',async()=>{
+  let current={deviceType:'tablet',orientation:'portrait',immersive:false,viewport:{width:380,height:730},
+    safeArea:{top:106,right:12,bottom:92,left:6}};
+  const h=mockHost({onContainerChange:undefined,getContainerState:()=>current});
+  const {clock,bridge,win,fire,css}=await openPage(h);
+  assert.deepEqual([bridge.width,bridge.height],[532,362]);
+  current={deviceType:'tablet',orientation:'landscape',immersive:true,viewport:{width:760,height:380},
+    safeArea:{top:96,right:4,bottom:48,left:16}};
+  win.innerWidth=800;win.innerHeight=400;
+  fire('resize');
+  await clock.advance(200);
+  assert.deepEqual([bridge.width,bridge.height],[740,236]);
+  assert.equal(bridge.modeApplied,true);
+  Object.assign(win.visualViewport,{width:712,height:348,offsetLeft:2,offsetTop:8});
+  win.visualViewport.dispatchEvent(new Event('resize'));
+  assert.deepEqual([bridge.width,bridge.height],[692,204]);
+  assert.deepEqual([css['--stage-x'],css['--stage-y']],['18px','104px']);
+  await clock.advance(8100);
+  assert.equal(h.count('expand'),1);
+});
+
+test('whole game follows inset-only changes without resizing the WebView',async()=>{
+  const h=mockHost();
+  const {bridge,css}=await openPage(h);
+  h.push({deviceType:'phone',orientation:'portrait',immersive:true,viewport:{width:400,height:800},
+    safeArea:{top:204,bottom:90,left:24,right:12},changedFields:['safeArea']});
+  assert.deepEqual([bridge.width,bridge.height],[506,364]);
+  assert.deepEqual([css['--stage-x'],css['--stage-y']],['24px','204px']);
+  assert.deepEqual(Array.from(bridge.position({clientX:206,clientY:457},
+    {left:24,top:204,width:364,height:506},{width:1518,height:1092})),[759,546]);
 });

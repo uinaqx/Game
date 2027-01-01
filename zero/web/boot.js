@@ -23,7 +23,7 @@
     failed=true;
     clearTimeout(waitTimer);
     clearTimeout(detach);
-    if (!splash.isConnected) document.body.append(splash);
+    if (!splash.isConnected) get('stage').append(splash);
     splash.classList.remove('done');
     splash.classList.add('error');
     step.textContent=message;
