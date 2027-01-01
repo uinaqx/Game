@@ -179,7 +179,7 @@ func stations(site:int)->void:
 			# Real sync, misses and line-of-sight are exercised in rescue19.
 			for group in s.battle.PAIRS:
 				for ticket in group:
-					s.harm(s.foes[ticket],9000.,9000.,"bullet",{"weapon":"sniper","zone":"body"})
+					s.harm(s.foes[s.posts[ticket].actor],9000.,9000.,"bullet",{"weapon":"sniper","zone":"body"})
 				advance(s,1)
 			check(s.task==1 and s.battle.alarm and s.battle.doubles==0,"single shooter clears without sync credit")
 			continue

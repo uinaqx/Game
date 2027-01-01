@@ -63,8 +63,10 @@ static func plan()->Dictionary:
 		"bounds":Rect2(-14.,-124.,28.,134.),"slab":Rect2(-14.34,-125.,28.68,136.),
 		"spawn":Vector3(0.,0.,4.),"exit":Vector3(1.,0.,-122.),"gate_x":1.,
 		"blocks":blocks,"fenders":canopies,"relay":RELAY,
+		# Leave the observation walk empty. Old saves use bits 6/7 for the
+		# blue pair, then 8..13 for the team defending the winch.
+		"tickets":[0,1,6,7,8,9,10,11,12,13],
 		"groups":[RED_POSTS,
-			[Vector3(-10.6,0.,-25.7),Vector3(10.,0.,-30.3),Vector3(-11.,0.,-49.),Vector3(12.,0.,-56.)],
 			BLUE_POSTS,
 			[Vector3(7.3,0.,-78.),Vector3(-8.95,0.,-79.7),Vector3(-7.8,0.,-89.),
 			Vector3(9.8,0.,-92.4),Vector3(8.3,0.,-106.),Vector3(-9.,0.,-116.)]],

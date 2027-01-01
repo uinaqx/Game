@@ -2,8 +2,9 @@
 extends Node3D
 
 # Track centres are on the road. The turret is 2.1 m above this point.
+const NET_STOP:=11.0
 static func tank_at(site:int,slot:int,clock:float)->Vector3:
-	var leg:=10. if site==21 else 11. if slot==0 else 14.
+	var leg:=10. if site==21 else NET_STOP if slot==0 else 14.
 	var target:=-55. if site==21 else -43. if slot==0 else -101.
 	# Slot one must be able to reach its post even if the first gun is
 	# stopped at its entry point before the convoy starts moving.
@@ -223,7 +224,7 @@ func _manoeuvre(battle,t:float,steady:bool)->void:
 		if i<_armed:
 			gear=tank_at(_site,i,age)
 			leader=age
-			halted=down
+			halted=down or a.get("braked",false)
 			_aim(rig,gear,a,down,steady)
 		else:
 			# The column brakes in sequence. Even if the last gun is

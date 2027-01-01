@@ -76,28 +76,29 @@ func _dispose()->void:
 	_position=0
 	_profile=-1
 
-func step(g)->bool:
-	var live=g.fight
+func step(g,preview=null)->bool:
+	var live=preview if preview!=null else g.fight
 	if not is_instance_valid(live) or not live.sparks or DisplayServer.get_name()=="headless" or not RenderingServer.is_render_loop_enabled():
 		if _profile>=0:_dispose()
 		return true
-	return _submit(g,Engine.get_frames_drawn())
+	return _submit(g,Engine.get_frames_drawn(),live)
 
-func _submit(g,frame:int)->bool:
-	var tier:int=g.fight.tier
+func _submit(g,frame:int,live=null)->bool:
+	if live==null:live=g.fight
+	var tier:int=live.tier
 	if _profile>=0 and _profile!=tier:_dispose()
 	if _profile<0:
 		# Per room: preallocate only that room's fixed presentation budget.
-		g.fight.sparks.reserve()
+		live.sparks.reserve()
 		# Decks with two local fills and the outdoor campaign each introduce
 		# a distinct light pass. Only the first visit needs a brief flash.
-		var setting:=2 if g.fight.is_operation else 1 if g.fight.scene.has_node("PortFill") else 0
+		var setting:=2 if live.is_operation else 1 if live.scene.has_node("PortFill") else 0
 		_family=1<<(3*tier+setting)
 		if _lighting&_family:return true
 		_relight=bool(_complete&(1<<tier))
 		_steps=(3 if tier>=2 else 2) if _relight else 3+DRILL.size()
 		_profile=tier
-		_open(g)
+		_open(g,live)
 	if _frame==frame:
 		# A minimized or explicitly stepped scene can keep running while
 		# presentation stops. Never mark an undrawn profile as resident.
@@ -118,7 +119,7 @@ func _submit(g,frame:int)->bool:
 	_port.render_target_update_mode=SubViewport.UPDATE_ONCE
 	return false
 
-func _open(g)->void:
+func _open(g,live)->void:
 	_port=SubViewport.new()
 	_port.name="FirstContact"
 	_port.render_target_update_mode=SubViewport.UPDATE_DISABLED
@@ -131,12 +132,12 @@ func _open(g)->void:
 	g.add_child(_port)
 	var camera:=Camera3D.new()
 	_port.add_child(camera)
-	camera.environment=g.cam.environment
+	camera.environment=live.camera.environment
 	camera.current=true
 	camera.look_at_from_position(Vector3(3.,2.1,5.3),Vector3(.0,.96,1.28),Vector3.UP)
 	# Preserve the actual key, shadow splits and fill configuration. Concrete
 	# under flash uses a different lighting variant in the GL renderer.
-	var scene=g.fight.scene
+	var scene=live.scene
 	for light in scene.get_children():
 		if light is Light3D:
 			var copy:=light.duplicate(0) as Light3D

@@ -52,7 +52,7 @@ async function openPage(options = {}) {
     async exitFullscreen() { fullscreen.push('exit'); }
   };
   const context = {
-    document, Event, navigator: { maxTouchPoints: 0 }, visualViewport: new EventTarget(),
+    document, Event, navigator: { maxTouchPoints: options.touch ? 5 : 0 }, visualViewport: new EventTarget(),
     innerWidth: 400, innerHeight: 800, matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: k => css[k] || '0px' }),
     addEventListener: events.addEventListener.bind(events),
@@ -244,12 +244,16 @@ test('a late SDK updates the inset fractions, rotation, and immersive mode after
   assert.equal(bridge.touch, true);
   assert.equal(h.count('expand'), 1);
   assert.deepEqual({ ...h.calls.find(([op]) => op === 'expand')[1] }, { orientation: 'landscape', immersive: true });
-  assert.equal(bridge.top, 44 / 800);
-  assert.equal(bridge.left, 12 / 400);
+  assert.equal(bridge.left, 44 / 800);
+  assert.equal(bridge.bottom, 12 / 400);
+  assert.equal(bridge.top, 14 / 400);
+  assert.equal(bridge.right, 29 / 800);
+  assert.equal(bridge.turned,true);
   assert.equal(css['--host-bottom'], '29px');
   win.innerWidth = 800;
   win.innerHeight = 400;
   h.push({ safeArea: { top: 0, left: 48, right: 52, bottom: 20 } });
+  assert.equal(bridge.turned,false);
   assert.equal(bridge.left, 48 / 800);
   assert.equal(bridge.top, 18 / 400);
   assert.equal(bridge.right, 52 / 800);
@@ -273,7 +277,7 @@ test('a stalled cloud capability cannot block safe-area setup', async () => {
   const h = mockHost({ isSupport: name => name === 'setCloudStorage' ? pending() : true });
   const { bridge } = await openPage(h);
   assert.equal(h.count('listen'), 1);
-  assert.equal(bridge.top, 44 / 800);
+  assert.equal(bridge.left, 44 / 800);
   assert.equal(bridge.cloudReady, false);
 });
 
@@ -425,7 +429,7 @@ test('cloud requires both methods, while a missing listener still permits a one-
   const h = mockHost({ onContainerChange: undefined, getCloudStorage: undefined });
   const { bridge } = await openPage(h);
   assert.equal(bridge.cloudReady, false);
-  assert.equal(bridge.top, 44 / 800);
+  assert.equal(bridge.left, 44 / 800);
   bridge.backup('ignored');
   await settle();
   assert.equal(h.count('put'), 0);
@@ -450,7 +454,7 @@ test('a timed-out state query and faulty unsubscribe do not disable live events 
   page.fire('pageshow', { persisted: true });
   await settle();
   trigger({ safeArea: { top: 155 } });
-  assert.equal(page.bridge.top, 44 / 800);
+  assert.equal(page.bridge.left, 44 / 800);
   assert.equal(next.count('listen'), 1);
 });
 
@@ -565,4 +569,33 @@ test('rejected pre-gesture setContainerMode retries on next touch gesture', asyn
   await settle();
   assert.equal(attempts, 2);
   assert.deepEqual({ ...h.calls.at(-1)[1] }, { orientation: 'landscape', immersive: true });
+});
+
+test('portrait host without an SDK always shows a landscape surface, including before the first tap', async () => {
+  const {win,bridge,fire}=await openPage({touch:true,css:{'--inset-top':'28px','--inset-bottom':'16px'}});
+  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[true,800,400]);
+  const rect={left:5,top:7,width:400,height:800},canvas={width:1600,height:800};
+  const point=(x,y)=>Array.from(bridge.position({clientX:x,clientY:y},rect,canvas));
+  assert.deepEqual(point(405,7),[0,0]);
+  assert.deepEqual(point(105,207),[400,600]);
+  assert.deepEqual(point(5,807),[1600,800]);
+  assert.deepEqual([bridge.left,bridge.right],[28/800,16/800]);
+  win.innerWidth=800;win.innerHeight=400;
+  fire('resize');
+  assert.deepEqual([bridge.turned,bridge.width,bridge.height],[false,800,400]);
+  assert.deepEqual(point(105,207),[400,200]);
+  win.innerWidth=400;win.innerHeight=800;
+  fire('resize');
+  assert.equal(bridge.turned,true);
+});
+
+test('no portrait UI when setContainerMode is denied, stalls, or reports success without rotating', async () => {
+  for(const fn of [pending,async()=>{throw new Error('blocked')},async()=>true]){
+    const h=mockHost({setContainerMode:fn});
+    const {bridge,clock}=await openPage(h);
+    await clock.advance(2300);
+    assert.deepEqual([bridge.turned,bridge.width,bridge.height],[true,800,400]);
+    assert.equal(bridge.left,44/800);
+    assert.equal(bridge.right,29/800);
+  }
 });

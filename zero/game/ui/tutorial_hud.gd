@@ -12,14 +12,16 @@ const ROUTE:=[Vector3.INF,Vector3.INF,Vector3(0.,1.04,-8.92),
 	Vector3(3.24,.24,-30.47),Vector3(0.,1.34,-38.67)]
 static func _tip(s,touch:bool,pad:bool)->String:
 	var cover:="按十字右" if pad else "按 Z"
-	var attach:="点贴靠" if touch else cover+" 贴住"
-	var release:="点松开" if touch else cover+" 松开"
-	var change:="点右侧的突击步枪" if touch else "按十字左切回步枪" if pad else "按 3 换回突击步枪"
-	var aim:="按住瞄准，再点开火" if touch else "按住 LT，RT 开火" if pad else "按住右键，左键开火"
+	var attach:="点右侧「贴靠」" if touch else cover+" 贴住"
+	var release:="点「松开」" if touch else cover+" 松开"
+	var change:="点右上角的突击步枪" if touch else "按十字左切回步枪" if pad else "按 3 换回突击步枪"
+	var aim:="按住瞄准，拖动对准后点开火" if touch else "按住 LT，RT 开火" if pad else "按住右键，左键开火"
 	if s.help_age>.0 and not s.guidance.is_empty():return s.guidance
 	match s.lesson:
 		0,1:
-			if touch:return "摇杆移动，推到底疾跑，再点闪避"
+			if touch:
+				if s.lesson==0:return "拖动左摇杆移动，推满或点「疾跑」"
+				return "拖动左摇杆选方向，点右下角「闪避」"
 			if pad:return "左摇杆移动，推到底疾跑，再按 B 闪避"
 			return "WASD 移动　长按 Shift 疾跑　空格 闪避"
 		2,3:
@@ -30,9 +32,10 @@ static func _tip(s,touch:bool,pad:bool)->String:
 			if s.lesson==2:return "保持贴靠"
 			if s.left>=s.STRAFE:return "贴着箱子，往右走一段"
 			if s.right>=s.STRAFE:return "贴着箱子，往左走一段"
+			if touch:return "贴住箱子，左右推摇杆各走一段"
 			return "贴住箱子，向左、向右各走一段"
 		4:
-			if touch:return "点右侧的突击步枪" if s.switched else "点右侧的冲锋枪"
+			if touch:return "点右上角的突击步枪" if s.switched else "点右上角的冲锋枪"
 			if pad:return "按十字左切回突击步枪" if s.switched else "按十字左切到冲锋枪"
 			return "按 3 或用滚轮切回突击步枪" if s.switched else "按 4 或用滚轮切到冲锋枪"
 		5:
@@ -42,12 +45,14 @@ static func _tip(s,touch:bool,pad:bool)->String:
 			return aim+"，打中白靶"
 		6:
 			if s.player.hand=="knife":return change
-			if s.marked:return "松开瞄准和开火，退回墙后"
+			if s.marked:
+				if touch:return "停止开火，退出瞄准，退回墙后"
+				return "松开瞄准和开火，退回墙后"
 			if not s.at_box(Room.PARTITION):
 				if s.wall.active():return release+"，绕到高墙正面"
 				if s.player.pos.z< -24.85:return "绕回高墙正面，靠近亮起的墙角"
 				return "靠近高墙右侧的标记，"+attach
-			if s.wall.side==.0:return "贴着墙移动到右端"
+			if s.wall.side==.0:return "向右推摇杆，贴墙移到右端" if touch else "贴着墙移动到右端"
 			return aim+"，击中蓝灰靶" if s.wall.peek>.7 else "按住"+("瞄准" if touch else " LT " if pad else "右键")+"探头"
 		7:
 			if s.wall.active():return "点松开，离开掩体" if touch else cover+" 离开掩体"
@@ -55,7 +60,8 @@ static func _tip(s,touch:bool,pad:bool)->String:
 				if touch:return "点右侧要换下的主武器"
 				return "按十字左选要换下的主武器" if pad else "按 3 或 4，选要换下的主武器"
 			if not s.at_mat():return "绕过高墙，靠近地垫上的霰弹枪"
-			var key:="下方的换枪图标" if touch else " A" if pad else " F"
+			var key:=" A" if pad else " F"
+			if touch:return "先松手，再按住下方换枪图标" if s._wait_take else "按住下方换枪图标，换下手里的枪"
 			if s._wait_take:return "先松开，再长按"+key
 			return "长按"+key+"，换下手里的枪"
 		_:return "走进亮起的出口，挂回练习枪"

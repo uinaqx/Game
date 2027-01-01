@@ -39,13 +39,24 @@ func _header(ui,page:Rect2,leaf:Array,left:float,right:float,portrait:bool)->voi
 	var small:=21 if portrait else 18
 	var hover:bool=ui.zone("skip",Rect2(right-130.,y-h*.5,144.,h))
 	ui.stamp(left+13.,y,21.,ui.VERMILION)
+	var book=ui.g.pages20
+	var load_width:=170. if book.preparing and right-left>675. else .0
+	if book.preparing:
+		var end:=right-158. if load_width>0. else right-12.
+		var base:=y+17. if load_width>0. else y+24.
+		if load_width>0.:
+			ui.txt("加载后自动进入" if book.confirmed else "正在加载",end,y,small-1,ui.TEXT,1,156.,2)
+		elif book.confirmed:
+			ui.txt("已确认",right-145.,y,small-2,ui.TEXT,1,82.,2)
+		ui.line(end-137.,base,end,base,STEEL,2.)
+		ui.line(end-137.,base,end-137.+maxf(2.,137.*book.fraction),base,ui.VERMILION,3.)
 	var start:=left+43.
 	var title:String=leaf[0]
 	var limit:=minf(ui.measure(title,small),right-start-304.)
 	ui.txt(title,start,y,small,PAPER,-1,limit,2)
 	var bar:=start+limit+17.
 	ui.line(bar-3.,y+9.,bar+3.,y-9.,ui.VERMILION,2.)
-	ui.txt(leaf[1],bar+18.,y,small,ui.TEXT,-1,right-154.-bar,2,true)
+	ui.txt(leaf[1],bar+18.,y,small,ui.TEXT,-1,maxf(1.,right-154.-bar-load_width),2,true)
 	var col:Color=PAPER if not hover else GLASS
 	if not ui.mobile or ui.pad:ui.mono("Y" if ui.pad else "F",right-94.,y,16,col,0)
 	ui.txt("跳过",right-38.,y,small,col,1,66.,2)

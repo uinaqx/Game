@@ -281,7 +281,7 @@ func site(id:int,late:bool=false)->void:
 		if id==20 and station==0:
 			for group in s.battle.PAIRS:
 				for ticket in group:
-					s.harm(s.foes[ticket],9000.,9000.,"bullet",{"weapon":"sniper","zone":"body"})
+					s.harm(s.foes[s.posts[ticket].actor],9000.,9000.,"bullet",{"weapon":"sniper","zone":"body"})
 				s.tick(DT,Vector2.ZERO,Vector3.INF,{})
 			check(s.task==1 and s.smoke.charges==[1,1] and s.smoke.cooldown==[.0,.0],"both screens restored at lookout")
 			continue

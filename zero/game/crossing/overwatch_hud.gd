@@ -34,11 +34,10 @@ static func _label(ui,text:String,p:Vector2,color:Color,size:int=17,width:=220.)
 
 static func _targets(g,ui,mid:Vector2)->void:
 	var area:=Rect2(41.,101.,ui.w-82.,ui.h-209.)
-	var light:Color=DAY if not g.scanned else ID
+	var light:=ID
 	var hot:bool=g.jammed() and g.thermal
 	for i in 2:
 		var van:Vector2=g.vans[i]
-		if g.thermal and not g.scanned:light=ALERT if i==0 else SKY
 		var p:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(van+Vector2(.0,.23),2.56)))
 		if not area.has_point(p):
 			if i==0:_pin(ui,mid,p,light)
@@ -48,35 +47,30 @@ static func _targets(g,ui,mid:Vector2)->void:
 		var size:=clampf(up.distance_to(p),14.,69.)
 		_bracket(ui,p,size,1.61*size,light)
 		var call:="07" if i==0 else "12"
-		var msg:="装甲运兵车" if i==0 and not g.scanned and g.thermal else ("待核实" if not g.scanned else call)
-		if g.scanned and p.distance_to(mid)<32.:continue
-		if not g.scanned and not g.thermal:msg="白床单" if i==0 and g.zoom>.72 else "待核实"
+		var msg:=call
+		if p.distance_to(mid)<32.:continue
 		var col:=p+Vector2(size+26.,.0)
-		if not g.scanned:
-			col.x=p.x-(size+74.)
-			if col.x<85. or col.distance_to(ui.to_local_ui(g.flight.image(g)))<89.:col.x=p.x+size+74.
 		if col.x>ui.w-70.:col.x=p.x-size-53.
 		var cross:Vector2=ui.to_local_ui(g.flight.image(g))
 		if col.distance_to(cross)<59.:col.y=p.y-size*1.72-19.
 		if i==1 and p.y>ui.h*.73:continue
 		_label(ui,msg,col,light,16,145.)
-	if not g.scanned:return
 	for i in g.attackers.size():
 		var unit:Dictionary=g.attackers[i]
 		if not g.threatened(i):continue
-		var p:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(unit.pos)))
+		var p:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(unit.pos,-.6 if unit.kind==3 else g.PLANE)))
 		if not area.has_point(p):
 			_pin(ui,mid,p,CAUTION if unit.kind==2 else ALERT)
 			continue
 		if hot and unit.kind!=2:continue
-		var side:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(unit.pos)+Vector3.RIGHT*3.13))
+		var side:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(unit.pos,-.6 if unit.kind==3 else g.PLANE)+Vector3.RIGHT*3.13))
 		var radius:=clampf(side.distance_to(p),15.,66.)
 		var tint:=CAUTION if unit.kind==2 else ALERT
 		_bracket(ui,p,radius,radius,tint)
 		if unit.kind==2:
 			_label(ui,"干扰车",p-Vector2(0,radius+18.),tint)
 		elif unit.aim>.05:
-			var target:Vector2=g.vans[int(unit.fired+floori(unit.at/21.))%2]
+			var target:Vector2=g.vans[posmod(unit.fired+floori(unit.at/21.),2)]
 			var q:Vector2=ui.to_local_ui(g.cam.unproject_position(g.point(target)))
 			ui.draw_dashed_line(p,p.lerp(q,unit.aim),Color(tint,.83),1.52,7.)
 			ui.draw_arc(p,radius+6.,-PI*.5,-PI*.5+TAU*unit.aim,43,tint,2.3,true)
@@ -84,9 +78,8 @@ static func _targets(g,ui,mid:Vector2)->void:
 			ui.progress(p+Vector2(-radius,-radius-5.),radius*2.,unit.hp/unit.max,tint,2.62)
 
 static func _reticle(g,ui,mid:Vector2)->void:
-	var color:Color=ALERT if g.lockout>.0 else ID if g.impact>.0 or g.exposure>.0 else DAY
+	var color:Color=ALERT if g.weapon==0 and g.lockout>.0 else ID if g.impact>.0 else DAY
 	var radius:float=14.+g._shook*5.
-	if not g.scanned:radius=19.
 	for i in 4:
 		var d:=Vector2.from_angle(i*PI*.5)
 		_hair(ui,mid+d*radius,mid+d*(radius+22.),color,1.62)
@@ -96,15 +89,31 @@ static func _reticle(g,ui,mid:Vector2)->void:
 			_hair(ui,mid+d*6.,mid+d*12.,ID,2.04)
 	ui.dot(mid.x,mid.y,2.82,DARK)
 	ui.dot(mid.x,mid.y,1.36,color)
-	if not g.scanned and g.exposure>.0:
-		ui.draw_arc(mid,radius+8.,-PI*.5,-PI*.5+TAU*g.exposure,48,ID,3.,true)
-	if g.scanned:
-		var hot:bool=g.heat>.81
-		ui.draw_arc(mid,32.,.54,2.6,24,DARK,5.,true)
-		ui.draw_arc(mid,32.,.54,.54+maxf(.001,2.06*g.heat),24,ALERT if hot else color,2.56,true)
-	var below:=mid+Vector2.DOWN*(61. if mid.y<ui.h*.67 else -64.)
-	if g.lockout>.0:_label(ui,"机炮冷却",below,CAUTION,18)
-	elif g._note_time>.0:_label(ui,g._note,below,CAUTION,18,310.)
+	var slot:int=g.weapon
+	var left:float=g.lockout if slot==0 else g.cooldown[slot]
+	var frac:float=g.heat if slot==0 else 1.-left/g.COOLDOWNS[slot]
+	ui.draw_arc(mid,32.,.54,2.6,24,DARK,5.,true)
+	ui.draw_arc(mid,32.,.54,.54+maxf(.001,2.06*frac),24,ALERT if slot==0 and frac>.81 else color,2.56,true)
+	if left>.0:
+		_label(ui,"机炮冷却" if slot==0 else "%.1f s"%left,mid+Vector2.DOWN*61.,CAUTION,17)
+
+static func _weapons(g,ui,touch:bool)->void:
+	var gap:=minf(134.,(ui.w-508.)/3.) if not touch else 98.
+	gap=maxf(91.,gap)
+	for i in 3:
+		var left:float=g.lockout if i==0 else g.cooldown[i]
+		var tint:=ID if i==g.weapon else CAUTION if left>.0 else SKY
+		var pos:=Vector2(ui.w*.5+gap*(i-1),ui.h-(74. if touch else 39.))
+		var frac:float=1.-(g.heat if i==0 else left/g.COOLDOWNS[i])
+		if touch:
+			var caption:String=["机炮","火箭弹","导弹"][i] if left<=.0 else "%.1f s"%left
+			ui._round("air"+str(i+1),pos.x,pos.y,87.,tint,frac,caption,["attack","ammo","target"][i])
+			if i==g.weapon:ui.stroke(pos.x,pos.y,45.,ID,2.4)
+		else:
+			var key:String=["左","上","右"][i] if ui.pad else str(i+1)
+			var label:String=key+"  "+(g.NAMES[i] if left<=.0 else "%.1f s"%left)
+			ui.txt(label,pos.x,pos.y,18,tint,0,gap-5.,3)
+			ui.progress(pos+Vector2(-gap*.4,19.),gap*.8,frac,tint,3. if i==g.weapon else 1.5)
 
 static func paint(g,ui,frame:Rect2)->void:
 	var mid:=frame.get_center()
@@ -112,8 +121,8 @@ static func paint(g,ui,frame:Rect2)->void:
 	var h:float=ui.h
 	var small:bool=ui.tall or w<846.
 	var touch:bool=ui.mobile and not ui.pad
-	var glint:Color=ID if g.scanned else DAY
-	var tracking:bool=g.scanned and not g.done
+	var glint:=ID
+	var tracking:bool=not g.done
 	var hot:bool=g.jammed()
 	var radar:="Y" if ui.pad else "切换" if touch else "E"
 	var sight:="LT" if ui.pad else "放大" if touch else "右键"
@@ -135,8 +144,10 @@ static func paint(g,ui,frame:Rect2)->void:
 	ui.mono("D04  /  "+("IR" if g.thermal else "EO"),28.,31.,17,SKY)
 	ui.txt(status,153.,31.,19,DAY,-1,90.,3)
 	ui.mono("x%.1f"%(82.*g.flight.portrait/g.field),229.,31.,16,DAY)
-	var message:="复核标记车辆的身份"
-	if tracking:message="掩护两辆车前往渡场" if not hot else "找到转动的天线，摧毁干扰车"
+	var message:="掩护两辆救护车前往渡场"
+	if g.progress< -288.5:message="掩护救护车穿过货运站"
+	elif g.progress< -108.5:message="守住跨海桥，注意两侧的巡逻艇"
+	elif hot:message="摧毁路边的干扰车"
 	if g.done:message="两辆救护车已抵达渡场"
 	ui.txt(message,28.,65.,20 if not small else 18,glint,-1,344.,3)
 	var left:float=w-285. if not small else 28.
@@ -152,32 +163,23 @@ static func paint(g,ui,frame:Rect2)->void:
 	_reticle(g,ui,aim)
 	if tracking:
 		var start:=Vector2(29.,h-64.)
-		ui.progress(start,minf(212.,w*.38),g.progress/g.FINISH,ID,3.3)
+		ui.progress(start,minf(212.,w*.38),(g.progress-g.START)/(g.FINISH-g.START),ID,3.3)
 		ui.mono("%03d M   /  %02d"%[ceili(g.FINISH-g.progress),g.score],30.,h-33.,16,glint)
-		var heat:="过热" if g.lockout>.0 else "机炮"
-		ui.txt(heat,186.,h-33.,16,CAUTION if g.lockout>.0 else glint,-1,53.,3)
+		ui.txt(g.NAMES[g.weapon],178.,h-33.,16,glint,-1,85.,3)
+	_weapons(g,ui,touch)
 	var hint:=""
-	if not tracking:
-		if g.thermal:hint="按 "+radar+" 切到光学，核实红框里的车" if not touch else "切到光学，看清前车的车顶"
-		elif not g.near:hint="将准星移到前车，按住"+sight+"放大" if not touch else "滑动瞄准前车，按住放大"
-		else:hint="对准前车的白布，保持一秒"
-	elif g._auto:hint="示范中，操作即可接手"
+	if g._auto:hint="示范中，操作即可接手"
 	elif hot and g.thermal:hint="热成像受干扰，切换光学"
-	elif (g.stage==0 and g.t<5.) or g._hint>.0:hint="瞄准红框，用"+trigger+"点射" if not touch else "滑动瞄准红框，短按开火"
+	elif g.clock<5. or g._hint>.0:hint="滑动瞄准，点下方切换武器" if touch else "瞄准后按住"+trigger+"开火，可提前打击目标"
 	if hint!="":
 		var hint_at:=Vector2(w*.5,133. if not small else 177.)
 		if absf(aim.y-hint_at.y)<73. and absf(aim.x-hint_at.x)<262.:
 			hint_at=Vector2(202.,106.) if not small else Vector2(w*.5,h*.67)
 		_label(ui,hint,hint_at,DAY,18 if not small else 17,448.)
 	if touch:
-		if not ui.tall:
-			ui._round("attack",92.,h-178.,88.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
-			ui._round("swap",w-88.,h-260.,84.,DAY,1.,"切换","eye")
-			ui._round("aim",w-220.,h-120.,94.,DAY,1.,"放大","aim")
-			ui._round("attack",w-94.,h-126.,122.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
-		else:
-			ui._round("swap",w-83.,h-268.,79.,DAY,1.,"切换","eye")
-			ui._round("aim",w-201.,h-133.,88.,DAY,1.,"放大","aim")
-			ui._round("attack",w-82.,h-136.,117.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
+		ui._round("attack",92.,h-178.,88.,CAUTION,1.,"开火","attack")
+		ui._round("swap",w-88.,h-260.,84.,DAY,1.,"切换","eye")
+		ui._round("aim",w-220.,h-138.,94.,DAY,1.,"放大","aim")
+		ui._round("attack",w-94.,h-126.,122.,CAUTION,1.,"开火","attack")
 	else:
-		ui.txt(sight+" 放大    "+radar+" 切换镜头    "+trigger+" 开火",w-30.,h-37.,17,DAY,1,w-288.,3)
+		ui.txt(sight+" 放大    "+radar+" 镜头    "+trigger+" 开火",w-30.,h-37.,16,DAY,1,245.,3)

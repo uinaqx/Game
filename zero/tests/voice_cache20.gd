@@ -32,7 +32,7 @@ func run()->void:
 	pack.prefetch("A001")
 	check(pack._bank.size()==1 and pack.is_builtin("A001"),"one request")
 	var tutorial:=pack.stream("A001")
-	check(tutorial!=null and absf(tutorial.get_length()-1.075)<.001,"use edited file")
+	check(tutorial!=null and absf(tutorial.get_length()-1.265)<.001,"use edited file")
 	check(pack.find_take("A001")[1]=="先别急着看靶。" and pack._bank.size()==1,"edited text, missing successor")
 	pack.bind_index(index)
 	check(pack._bank.is_empty(),"rebind")

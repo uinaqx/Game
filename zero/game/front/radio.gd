@@ -166,16 +166,13 @@ func trigger(g,sim,key:String)->void:
 			if key in ["repel","grazed"]:
 				_alerts=_alerts.filter(func(r):return r[2]!="tagged")
 			_urgent(key)
-		"man","hauling","rescued","later","search","observer","east","stop":
+		"man","hauling","rescued","later","search","observer":
 			if key in ["rescued","later","hauling"]:
 				queue=queue.filter(func(r):return r[2]!="man")
-			if key=="east":
-				_urgent(key)
-				return
 			_append(key)
 		"lock","alarm","under","tank","rush","relay":
 			if key in ["alarm","relay"]:
-				queue=queue.filter(func(r):return r[2] not in ["help","stop"] and r[3]!="f20_opening_04")
+				queue=queue.filter(func(r):return r[2]!="help" and r[3]!="f20_opening_04")
 			if key=="alarm":
 				_alerts=_alerts.filter(func(r):return r[2] not in ["lock","relay"])
 				_gap=.0
@@ -205,7 +202,7 @@ func trigger(g,sim,key:String)->void:
 				elif sim.battle.tanks[0].down:_append("remaining")
 				else:_append(key)
 			elif _site==20 and key=="first":
-				queue=queue.filter(func(r):return r[2] not in ["stop","resume"] and r[3]!="f20_opening_04")
+				queue=queue.filter(func(r):return r[2]!="resume" and r[3]!="f20_opening_04")
 				_append(key)
 			else:_append(key)
 			if _site==19 and key=="first" and not g.convoy and g.run.get("rescue",{}).has("observer"):
@@ -236,7 +233,6 @@ func _current_alert(sim,row:Array)->bool:
 		"lock":return sim.get("battle")!=null and sim.battle.ready and not sim.partner.local
 		"under":return sim.get("battle")!=null and sim.battle.blocked(sim)
 		"rush":return sim.task==1
-		"east":return not sim.complete
 		"tank":return sim.get("battle") and sim.battle.marked>=0
 		"relay":return sim.get("battle")!=null and sim.battle.pair==1 and not sim.battle.alarm and sim.battle.assigned<0
 		"aid":return sim.rescue_time>.0 if row[3]=="fXX_aid_01" else sim.ally.down
@@ -249,8 +245,6 @@ func tick(g,sim,dt:float)->void:
 	_quiet=maxf(.0,_quiet-dt)
 	_gap=maxf(.0,_gap-dt)
 	if _site==20 and sim.get("battle")!=null and not _sent.has("help") and sim.battle.pair==0 and not sim.battle.alarm and not sim.partner.local and sim.battle.assigned<0 and sim.elapsed>10. and queue.is_empty():_append("help")
-	if _site==20 and not _resumed and sim.get("battle") and sim.battle.pair==1 and not sim.battle.alarm and sim.player.pos.z> -24. and sim.player.pos.z< -5.:
-		_append("stop")
 	if _site==19 and not _heavy and sim.boss>=0 and sim._live(sim.boss):
 		_heavy=true
 		_urgent("heavy")
@@ -271,7 +265,6 @@ func tick(g,sim,dt:float)->void:
 			var item:Array=queue.pop_front()
 			if _site==20 and sim.get("battle"):
 				if item[2]=="help" and (sim.partner.local or sim.battle.assigned>=0 or sim.battle.pair>0 or sim.battle.alarm):continue
-				if item[2]=="stop" and (sim.battle.alarm or sim.player.pos.z< -30.):continue
 				if item[3]=="f20_opening_04" and (sim.battle.pair>0 or sim.battle.alarm):continue
 			if _site==21 and item[2]=="man" and sim.get("battle") and (sim.battle.aid.rear or sim.battle.aid.saved or sim.battle.aid.requested):continue
 			if _site==22 and sim.get("battle"):

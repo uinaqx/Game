@@ -28,7 +28,7 @@ for names in (['holdfire','corner_a','habit','jam','strike','awake','kit','skiff
     assert timeline==sorted(timeline)
 idx=json.loads((game/'voice/index.json').read_text())
 rows=[k for row in book['cuts']+book['records'] for k in row.get('lines',[])]
-assert len(rows)==len({t['uid'] for t in rows})==106
+assert len(rows)==len({t['uid'] for t in rows})==104
 assert [t['uid'] for t in rows if t.get('hold')]==['silence']
 lines={k['uid']:k for k in rows if not k.get('hold')}
 vdir=game/'voice'
@@ -68,14 +68,14 @@ assert '"habit"' not in story_ui.split('const SFX_LABEL',1)[1].split('}',1)[0]
 assert [f[1] for f in s['habit']['fx']]==['lighter','shut','lighter','shut']
 assert s['trigger']['fx'][:2]==[[0.,'red',.94],[.2,'finalshot',1.]]
 assert s['open']['lines'][0]['uid']=='door_answer'
-assert [line['uid'] for line in book['records'][4]['lines']][-2:]==['rec_return2','rec_return3']
+assert [line['uid'] for line in book['records'][4]['lines']]==['rec_return0','rec_return1']
 assert s['pocket']['fx'][0]==[2.44,'lighter',.35]
 assert s['awake']['span']==s['awake2']['span'] and s['awake']['fx']==s['awake2']['fx']
 assert all(not s[q]['music'] for q in ('breathe','cover','scar','pocket','reply'))
 # The worksheet covers only film and archives. Validate the field, air and
 # training recordings against the same published script as those captions.
 assert all(n in lines for n in ['jam0','wire0','dinner4','proof2','reply0','iris0'])
-assert len(lines)==105 and all(len(t['text'])>0 and t['seconds']>=.25 for t in lines.values())
+assert len(lines)==103 and all(len(t['text'])>0 and t['seconds']>=.25 for t in lines.values())
 from articulation import game_manifest, check as check_dub
 check_dub(game_manifest(book),vdir,idx,json.loads((vdir/'articulation.json').read_text()),
           {f.stem[1:]:f for f in vdir.glob('*.ogg')},subtitle_only='--subtitle-only' in sys.argv)

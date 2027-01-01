@@ -4,24 +4,25 @@ extends Node3D
 const Arsenal=preload("res://combat/arsenal.gd")
 const Map=preload("res://crossing/overwatch_map.gd")
 const Glass=preload("res://crossing/overwatch_hud.gd")
-const UP:=Vector3.UP
-const VERTICAL:=.712 # nominal ground scale used by the keyboard rehearsal
+const Route=preload("res://crossing/overwatch_route.gd")
 const PLANE:=1.66
-const FINISH:=353.
+const START:=Route.START
+const FINISH:=Route.FINISH
 const STEP:=1./60.
 const DRIVE:=6.5
-const DELAY:=.32
-const FLOW:=.119
 const LEAD:=11.
-const CHECK:=173.
-const JAMMER:=5
-# Vehicle type / progress when the convoy crosses its line / road shoulder.
-# Positions exist before the gimbal begins to move.
-const DETAIL:=[
-	[0,37.,-21.],[1,69.,21.],[0,98.,-20.],
-	[0,118.,20.],[1,144.,-23.],[2,204.,20.],
-	[0,220.,-19.],[0,242.,19.],[1,261.,-23.],
-	[0,282.,19.],[0,302.,-20.],[1,323.,22.]]
+const CHECK:=Route.BRIDGE
+const JAMMER:=Route.JAMMER
+const DETAIL:=Route.POSTS
+const DELAYS:=[.19,.32,.49]
+const COOLDOWNS:=[.066,4.,5.]
+const POWER:=[.48,1.87,8.]
+const RADII:=[4.45,7.4,13.5]
+const NAMES:=["机炮","火箭弹","重型导弹"]
+var weapon:=0
+var cooldown:=[.0,.0,.0]
+var salvo:=0
+var _interval:=.0
 signal cue(name:String,volume:float,pitch:float)
 signal message(uid:String)
 var streaming:=false
@@ -32,7 +33,7 @@ var done:=false
 var failed:=false
 var mistakes:=0
 var stage:=0
-var total:=2
+var total:=3
 var clock:=.0
 var score:=0
 var misses:=0
@@ -41,32 +42,24 @@ var t:=.0
 var _carry:=.0
 var _called:Dictionary={}
 var _hint:=.0
-var _note:=""
-var _note_time:=.0
-var thermal:=true
-var scanned:=false
+var thermal:=false
 var near:=false
-var exposure:=.0
 var heat:=.0
 var lockout:=.0
 var firing:=false
 var tap:=false
 var zoom:=.0
-var _cd:=.0
 var _burst_cd:=.0
 var _shook:=.0
 var impact:=.0
 var _input:=Vector2.ZERO
 var _damage:=.0
-var _signal:=.0
-var _driver_signal:=.0
-var _flashed:=-1
 var _auto:=false
 var _over_bridge:=false
 var flight:=preload("res://crossing/overwatch_flight.gd").new()
 var _anchor:Vector2
 var _flash:=.0
-var progress:=.0
+var progress:=START
 var speed:=.0
 var health:=[100.,100.]
 var vans:Array[Vector2]=[]
@@ -92,23 +85,22 @@ static func facing(d:float)->float:
 func setup(view:Camera3D,_choice:int=0,start:int=0,tier:=1)->void:
 	quality=clampi(tier,0,3)
 	cam=view
-	stage=clampi(start,0,1)
-	_over_bridge=stage==1
-	scanned=stage>0
-	thermal=stage==0
-	progress=CHECK if scanned else .0
-	vans=[lane(progress),lane(progress-LEAD)]
+	stage=clampi(start,0,2)
+	_over_bridge=stage==2
+	progress=[START,Route.DEPOT,CHECK][stage]
+	speed=DRIVE
+	vans=[lane(progress,-.62),lane(progress-LEAD,.62)]
 	anchor()
-	cursor=_anchor+Vector2(8.5,3.2) if not scanned else _anchor
+	cursor=_anchor
 	for i in DETAIL.size():
 		var row:Array=DETAIL[i]
 		var pos:=lane(row[1],row[2])
 		var kind:int=row[0]
-		var hp:float=[2.,4.,3.][kind]
+		var hp:float=Route.HP[kind]
 		attackers.append({"kind":kind,"pos":pos,"at":float(row[1]),"lane":row[2],
-			"post":pos,"hp":.0 if stage==1 and i<JAMMER else hp,"max":hp,
+			"post":pos,"hp":.0 if row[1]<progress-28. else hp,"max":hp,
 			"aim":.0,"next":.0,"age":.0,"active":false,"shot":.0,"to":Vector2.ZERO,
-			"fired":0,"destroyed":-60.,"facing":PI if row[2]<0. else .0,"turn":.0})
+			"fired":0,"destroyed":-60.,"facing":.0 if kind==3 or row[2]>0. else PI,"turn":.0})
 	scene=Map.new()
 	add_child(scene)
 	scene.setup(self)
@@ -125,24 +117,22 @@ func build_step()->bool:
 	_view(.0)
 	return true
 
-# Store a compact snapshot when the vans reach the bridge. Kills, hits
-# and wear belong to that run. Re-entering the second leg cannot erase
-# the first half of a score or lose a perfectly defended van.
+# Carry forward damage and kills at the rail depot and the inner bridge.
 func bridge_state()->Dictionary:
-	if stage!=1:return {}
+	if stage==0:return {}
 	var snapshot:={"hits":mistakes,"van7":health[0],"van12":health[1],"guns":[]}
 	for unit in attackers:snapshot.guns.append(unit.hp)
 	return snapshot
 
 func resume_bridge(state:Dictionary)->void:
-	if stage!=1 or state.is_empty():return
+	if stage==0 or state.is_empty():return
 	mistakes=state.hits
 	health=[float(state.van7),float(state.van12)]
 	score=0
 	for i in attackers.size():
 		var unit:=attackers[i]
-		unit.hp=float(state.guns[i])
-		if unit.hp<=.0:score+=1
+		if i<state.guns.size():unit.hp=float(state.guns[i])
+		if unit.hp<=.0 and (not state.get("legacy",false) or i<12 or unit.at>=CHECK):score+=1
 	_view(.0)
 
 func set_camera(view:Camera3D)->void:
@@ -160,15 +150,10 @@ func _say(id:String)->void:
 	_called[id]=true
 	message.emit(id)
 
-func _warn(s:String,seconds:=1.45)->void:
-	if s==_note and _note_time>.33:return
-	_note=s
-	_note_time=seconds
-
 func _view(dt:float)->void:
 	if not is_instance_valid(cam):return
 	flight.track(self)
-	if not _auto:flight.aim(self,Vector2.ZERO)
+	flight.aim(self,Vector2.ZERO)
 	if scene and _ready_room:scene.sync(self,dt)
 
 func gunning()->bool:return true
@@ -176,11 +161,16 @@ func gunning()->bool:return true
 func input(cmd:String)->void:
 	if done or failed:return
 	match cmd:
+		"air1","air2","air3":
+			var slot:=int(cmd.right(1))-1
+			if slot==weapon:return
+			weapon=slot
+			tap=false
+			cue.emit("detent",.54,.87+slot*.19)
 		"swap":
 			thermal=not thermal
 			_flash=.18
 			cue.emit("detent",.53,1.23 if thermal else .84)
-			_note_time=.0
 		"attack","ok":tap=true
 		"hint":_hint=6.
 		"aim":_hint=0.
@@ -192,16 +182,16 @@ func control(_axis0:Vector2,delta:Vector2,attack:bool,aim:bool,demo:bool)->void:
 	if delta.is_finite() and not demo:_input+=delta
 
 func anchor()->void:
-	_anchor=lane(progress+(10. if scanned else .0))
+	_anchor=lane(progress+10.)
 
 func jammed()->bool:
-	return stage==1 and attackers[JAMMER].hp>.0 and progress>=179.
+	return stage==2 and attackers[JAMMER].hp>.0 and progress>=179.
 
 func threatened(i:int)->bool:
 	var unit:=attackers[i]
-	if not scanned or unit.hp<=.0 or unit.at<progress-28.:return false
-	if unit.kind==2:return stage==1
-	return unit.at<progress+42. and (i<JAMMER or stage==1)
+	if unit.hp<=.0 or unit.at<progress-28.:return false
+	if unit.kind==2:return stage==2
+	return unit.at<progress+42.
 
 func choose()->int:
 	var pick:=-1
@@ -216,94 +206,67 @@ func choose()->int:
 			pick=i
 	return pick
 
-func _tutor(dt:float)->void:
-	if not scanned:
-		if thermal:input("swap")
-		near=true
-		_input=cursor.direction_to(vans[0])*minf(dt*26.,cursor.distance_to(vans[0]))
-		firing=false
-		return
-	near=false
-	var id:=choose()
-	firing=false
-	if id<0:
-		_input=cursor.direction_to(_anchor)*minf(dt*23.,cursor.distance_to(_anchor))
-		return
-	var goal:Vector2=attackers[id].pos
-	var v:Vector2=(goal-cursor).limit_length(dt*40.)
-	_input=v
-	firing=cursor.distance_to(goal)<1.6 and heat<.82
-
 func _camera_step(dt:float)->void:
 	anchor()
-	if _auto:_tutor(dt)
 	zoom=move_toward(zoom,1. if near else .0,dt*4.4)
 	flight.track(self)
 	if _auto:
-		cursor+=_input
-		flight.sight=flight.image(self)
-	else:
-		flight.aim(self,_input)
-	flight.slew(self,dt)
+		var id:=choose()
+		var goal:Vector2=_anchor if id<0 else attackers[id].pos
+		_input=(cam.unproject_position(point(goal,-.61 if id>=0 and attackers[id].kind==3 else PLANE))-box*.5).limit_length(box.y*dt*1.2)
+		weapon=0
+		firing=id>=0 and cursor.distance_to(goal)<2. and heat<.9
+	flight.aim(self,_input)
 	_input=Vector2.ZERO
-	_examine(dt)
 
-func _examine(dt:float)->void:
-	if scanned:return
-	var gap:=cursor.distance_to(vans[0]+Vector2(0.,.73))
-	var clean:=near and zoom>.82 and not thermal and gap<3.05
-	exposure=move_toward(exposure,1. if clean else .0,dt*(1.03 if clean else 1.48))
-	if exposure>=1.:
-		scanned=true
-		t=.0
-		_flash=.21
-		_note_time=.0
-		_signal=.96
-		cue.emit("net_reply",.79,.91)
-		# A fast operator can identify the car before the scheduled call.
-		_say("eye_open")
-		_say("eye_sheet")
-		_say("eye_clear")
-		return
-	if firing or tap:
-		tap=false
-		_warn("先确认车顶的白布")
-	if near and not thermal and cursor.distance_to(vans[1])<3.1:_warn("这是十二号。找它前面那辆。",1.2)
+func _launch(slot:int)->void:
+	# Sample the central ray once per muzzle exit. Switching weapons cannot
+	# redirect a missile already in flight or truncate a five-round salvo.
+	var target:Vector3=scene.impact_point(self,cursor)
+	var span:float=DELAYS[slot]
+	shells.append({"from":scene.fire(self,target),"to":cursor,"impact":target,
+		"weapon":slot,"left":span,"span":span})
+	bursts+=1
+	_shook=[.32,.79,1.38][slot]
+	if slot==0:cue.emit(["lightmg1","lightmg2","lightmg3"][bursts%3],.45,.92)
+	elif slot==1:cue.emit("launch",.64,1.16)
+	else:cue.emit("tankshot",.96,.75)
 
 func _shot(dt:float)->void:
-	_cd=maxf(.0,_cd-dt)
+	for i in cooldown.size():cooldown[i]=maxf(.0,cooldown[i]-dt)
 	lockout=maxf(.0,lockout-dt)
 	_burst_cd=maxf(.0,_burst_cd-dt)
-	heat=maxf(.0,heat-dt*(.48 if lockout>.0 else .195))
-	if not (firing or tap) or _cd>.0 or lockout>.0 or not scanned:return
+	var pressed:=firing or tap
 	tap=false
-	_cd=FLOW
-	var at:=cursor
-	for p in vans:
-		if at.distance_to(p)<5.6:
-			_warn("车队太近，停火")
-			return
-	# The centre of the sight is an actual point, sampled once at release.
-	# A moving target can leave the radius before a round arrives.
-	var target:Vector3=scene.impact_point(self,at)
-	var launch:Vector3=scene.fire(self,target)
-	shells.append({"from":launch,"to":at,"impact":target,"left":DELAY})
-	heat+=.121
-	bursts+=1
-	if heat>=1.:
-		lockout=1.79
-		heat=1.
-		cue.emit("latch",.47,.72)
-	_shook=.66
-	cue.emit("tankshot" if bursts%7==1 else "lightmg"+str(1+(bursts%3)),.42 if bursts%7==1 else .51,1.21 if bursts%7==1 else .92)
+	heat=maxf(.0,heat-dt*(.12 if pressed and weapon==0 and lockout<=.0 else .86))
+	if pressed and cooldown[weapon]<=.00001 and (weapon!=0 or lockout<=.0):
+		cooldown[weapon]=COOLDOWNS[weapon]
+		if weapon==1:
+			salvo=5
+			_interval=.0
+		else:
+			_launch(weapon)
+			if weapon==0:
+				heat=minf(1.,heat+.011)
+				if heat>=1.:
+					lockout=.52
+					cue.emit("latch",.47,.72)
+	if salvo>0:
+		_interval-=dt
+		if _interval<=.00001:
+			_launch(1)
+			salvo-=1
+			_interval+=.1
 
-func _hit(p:Vector2,target:Vector3)->void:
+func _hit(p:Vector2,target:Vector3,slot:int)->void:
 	var connected:=false
+	var reach:float=RADII[slot]
 	for unit in attackers:
-		if unit.hp<=.0 or (unit.kind==2 and stage==0):continue
+		if unit.hp<=.0:continue
 		var radius:float=unit.pos.distance_to(p)
-		if radius>5.28:continue
-		var amount:float=unit.hp if Arsenal.one_shot else (1. if radius<3.35 else .46)*Arsenal.PLAYER_HIT
+		if radius>reach:continue
+		var strength:=1.-.6*smoothstep(reach*.68,reach,radius)
+		var amount:float=unit.hp if Arsenal.one_shot else POWER[slot]*strength*Arsenal.PLAYER_HIT
 		unit.hp=maxf(.0,unit.hp-amount)
 		unit.shot=.14
 		connected=true
@@ -312,27 +275,28 @@ func _hit(p:Vector2,target:Vector3)->void:
 			unit.destroyed=clock
 			unit.aim=.0
 			unit.active=false
-			scene.blast(point(unit.pos,1.2),4.86,"armor")
+			scene.blast(point(unit.pos,-.9 if unit.kind==3 else 1.2),4.86,"armor")
 			cue.emit("blast",.69,.967)
-			if unit.kind==2:
+			if unit.kind==2 and progress>=179.:
 				_say("eye_jammed")
 				cue.emit("net_reply",.84,1.14)
-	if connected:impact=.31
+	if connected:impact=.22
 	else:misses+=1
-	if _burst_cd<=.0:
+	if _burst_cd<=.0 or slot!=0:
 		_burst_cd=.118
-		if target.y<.0 and not connected:scene.blast(target,2.07,"water")
-		else:scene.blast(target,1.82 if connected else 1.18,"strike")
+		var splash:=target.y<.0 and not connected
+		scene.blast(target,[1.25,3.4,7.8][slot],"water" if splash else "strike")
+		if slot!=0:cue.emit("blast",.43 if slot==1 else .82,1.1 if slot==1 else .77)
 
 func _enemy_fire(unit:Dictionary)->void:
-	var which:=int(unit.fired+floori(unit.at/21.))%2
+	var which:=posmod(unit.fired+floori(unit.at/21.),2)
 	var at:Vector2=vans[which]
 	unit.to=at
 	unit.fired+=1
 	unit.aim=.0
 	unit.next=[4.4,3.5,2.9][difficulty]
-	var dmg:float=([9.,14.,19.][difficulty])*(1.38 if unit.kind==1 else 1.)
-	reports.append({"from":unit.pos,"to":at,"car":which,"power":dmg,"left":.53})
+	var dmg:float=([9.,14.,19.][difficulty])*[1.,1.38,.0,.88,1.55][unit.kind]
+	reports.append({"from":unit.pos,"to":at,"car":which,"height":-.36 if unit.kind==3 else 2.34,"power":dmg,"left":.53})
 	cue.emit("launch",.46,.88)
 
 func _hit_car(report:Dictionary)->void:
@@ -359,7 +323,7 @@ func _flight(dt:float)->void:
 			if r.left>.0:continue
 			queue.remove_at(j)
 			if r.has("car"):_hit_car(r)
-			else:_hit(r.to,r.impact)
+			else:_hit(r.to,r.impact,r.weapon)
 
 func _enemy(dt:float)->void:
 	for i in attackers.size():
@@ -375,7 +339,11 @@ func _enemy(dt:float)->void:
 			unit.age=.0
 		unit.age+=dt
 		if unit.kind==2:continue
-		if unit.kind==0:
+		if unit.kind==3:
+			var run:float=minf(unit.age*2.6,15.)
+			unit.pos=unit.post+Vector2(-signf(unit.lane)*sin(run*.17)*3.,-run)
+			unit.facing=signf(unit.lane)*.46*cos(run*.17)
+		elif unit.kind==0:
 			var prev:Vector2=unit.pos
 			var m:=smoothstep(.0,5.,unit.age)
 			var later:=minf(maxf(.0,unit.age-3.8),3.2)
@@ -383,7 +351,7 @@ func _enemy(dt:float)->void:
 			unit.pos=lane(unit.at+offset,unit.lane-signf(unit.lane)*m*6.1)
 			var delta:Vector2=unit.pos-prev
 			if delta.length_squared()>.00000001:unit.facing=rotate_toward(unit.facing,atan2(-delta.x,-delta.y),dt*3.44)
-		var d:Vector2=unit.pos.direction_to(vans[int(unit.fired+floori(unit.at/21.))%2])
+		var d:Vector2=unit.pos.direction_to(vans[posmod(unit.fired+floori(unit.at/21.),2)])
 		unit.turn=atan2(-d.x,-d.y)
 		unit.next=maxf(.0,unit.next-dt)
 		if unit.next<=.0:
@@ -391,42 +359,26 @@ func _enemy(dt:float)->void:
 			if unit.aim>=1.:_enemy_fire(unit)
 
 func _radio()->void:
-	if not scanned and clock>3.25:
-		var blink:=fposmod(clock-3.25,4.15)
-		var seq:=int((clock-3.25)/4.15)*2+(1 if blink>=.48 else 0)
-		_driver_signal=1. if blink<.24 or (blink>=.48 and blink<.72) else .0
-		if seq!=_flashed and _driver_signal>.0:
-			cue.emit("siren07",.145,1.3)
-			_flashed=seq
-	else:_driver_signal=.0
 	if stage==0:
-		if clock>.35 and not scanned:_say("eye_open")
-		if clock>3.33 and not scanned:_say("eye_sheet")
-		if scanned and t>4.2:_say("eye_first")
-		if progress>68.:_say("eye_van")
-		if progress>86.:_say("eye_repeat")
+		if clock>.35:_say("eye_first")
+		if clock>4.65:_say("eye_clear")
+	elif stage==1:
 		if progress>122.:_say("eye_cross")
 	else:
 		if t>.31:_say("eye_return" if _over_bridge else "eye_relay")
 		if jammed() and progress>183.:_say("eye_static")
-		if progress>248.:_say("eye_why")
-		if progress>267.:_say("eye_reply")
-		if progress>298.:_say("eye_land")
 		if progress>329.:_say("eye_last")
 
 func _physics(dt:float)->void:
 	clock+=dt
 	t+=dt
-	_note_time=maxf(.0,_note_time-dt)
 	impact=maxf(.0,impact-dt)
 	_hint=maxf(.0,_hint-dt)
 	_flash=maxf(.0,_flash-dt)
 	_shook=maxf(.0,_shook-dt*5.2)
 	_damage=maxf(.0,_damage-dt)
-	_signal=maxf(.0,_signal-dt)
 	_radio()
 	_camera_step(dt)
-	if not scanned:return
 	_shot(dt)
 	_enemy(dt)
 	_flight(dt)
@@ -437,8 +389,8 @@ func _physics(dt:float)->void:
 	progress=minf(FINISH,progress+move)
 	for i in vans.size():
 		vans[i]=lane(progress-LEAD*i,-.62 if i==0 else .62)
-	if stage==0 and progress>=CHECK:
-		stage=1
+	if (stage==0 and progress>=Route.DEPOT) or (stage==1 and progress>=CHECK):
+		stage+=1
 		t=.0
 		cue.emit("brake",.48,1.04)
 	if progress>=FINISH and reports.is_empty():

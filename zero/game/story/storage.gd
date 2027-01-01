@@ -4,6 +4,7 @@ extends RefCounted
 # 1.0 used numeric offsets, including card screens which no longer exist.
 const LEGACY_ORDER:=["failure","f00","holdfire","holdfire","corner_a","f01","fidget","fidget","habit","dinner","farewell","f02","f03","f03","service_stair","roofs","f04","watch","f05","f05","pin","cut","slash","jam","strike","return","awake","helmet","congratulate","subject","explain","doubt","interfere","relief","orders","kit","infirmary","skiff","f06","splinter","reload","grip","calm","corner_b","corner_b","kneel","plan","f07","gondola","f08","bells","bells","f09","mirrors","mirrors","f10","down","wire","call","f11","approach","iris","open","threat","trigger","clear","lighter","recognise","reach","hold","proof","truth","cache","grief","take","needle","again","awake2","water","report","breathe","cover","scar","pocket","reply","black","credits"]
 var taught:Dictionary={}
+const AirRoute=preload("res://crossing/overwatch_route.gd")
 const Loadout=preload("res://combat/loadout.gd")
 const Arsenal=preload("res://combat/arsenal.gd")
 # Resolve the old offsets through stable keys, including routes where an
@@ -118,14 +119,15 @@ func good(raw)->bool:
 		if raw.rescue.doubles==-1 and not raw.rescue.has("observer"):return false
 	if raw.has("air_run"):
 		var flight=raw.air_run
-		if not flight is Dictionary or cuts[int(raw.at)].id!="overwatch" or raw.stage!=1:return false
+		if not flight is Dictionary or cuts[int(raw.at)].id!="overwatch" or (raw.stage!=1 and raw.stage!=2):return false
 		if not _integer_in(flight.get("hits"),0,1000):return false
 		for vehicle in ["van7","van12"]:
 			if not _number(flight.get(vehicle)) or flight[vehicle]<=.0 or flight[vehicle]>100.:return false
-		const LIMIT:=[2.,4.,2.,2.,4.,3.,2.,2.,4.,2.,2.,4.]
-		if not flight.get("guns") is Array or flight.guns.size()!=LIMIT.size():return false
-		for i in LIMIT.size():
-			if not _number(flight.guns[i]) or flight.guns[i]<.0 or flight.guns[i]>LIMIT[i]:return false
+		if not flight.get("guns") is Array:return false
+		if flight.guns.size()!=AirRoute.POSTS.size() and not (flight.guns.size()==12 and raw.stage==1):return false
+		for i in flight.guns.size():
+			var cap:float=AirRoute.HP[AirRoute.POSTS[i][0]]
+			if not _number(flight.guns[i]) or flight.guns[i]<.0 or flight.guns[i]>cap:return false
 	if raw.has("tutorial") and not raw.tutorial.is_empty() and (raw.at!=0 or raw.armed):return false
 	if not raw.get("radio_log",[]) is Array:return false
 	var seen=raw.get("read_panels",[])
@@ -184,7 +186,7 @@ func good(raw)->bool:
 		if cuts[i].kind=="choice" and raw.choice<0:return false
 	if raw.stage>0:
 		var id:String=cuts[int(raw.at)].id
-		if id not in ["skiff","overwatch"] or id=="overwatch" and raw.stage!=1:return false
+		if id not in ["skiff","overwatch"] or (id=="overwatch" and raw.stage>2):return false
 	if raw.deck>0 and cuts[int(raw.at)].id!="roofs":return false
 	return true
 
@@ -196,7 +198,16 @@ func safe_copy(raw:Dictionary)->Dictionary:
 	for k in ["weapon","cleared","armed"]:out[k]=raw[k]
 	out.puzzle=int(raw.get("puzzle",-1))
 	if raw.has("air_run"):
+		if raw.air_run.guns.size()==12:
+			# Old stage 1 is the inner bridge. Keep its earned kills and
+			# do not force an old save through the new approach.
+			out.stage=2
 		out.air_run={"hits":int(raw.air_run.hits),"van7":float(raw.air_run.van7),"van12":float(raw.air_run.van12),"guns":raw.air_run.guns.duplicate()}
+		if raw.air_run.guns.size()==12 or raw.air_run.get("legacy")==true:out.air_run.legacy=true
+		if raw.air_run.guns.size()==12:
+			for i in range(12,AirRoute.POSTS.size()):
+				var row:Array=AirRoute.POSTS[i]
+				out.air_run.guns.append(.0 if row[1]<AirRoute.BRIDGE else AirRoute.HP[row[0]])
 	if not raw.get("case_kit",{}).is_empty():
 		out.case_kit={"p1":Loadout.migrate(raw.case_kit.p1,"rifle"),"p2":Loadout.migrate(raw.case_kit.p2,"rifle",true)}
 	if not raw.get("rescue",{}).is_empty():

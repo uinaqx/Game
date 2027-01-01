@@ -23,7 +23,7 @@ func _initialize()->void:
 			if row.get("hold",false):continue
 			film[row.uid]=true
 			if page.get("kind","")=="shot" and row.channel=="" and row.role!="gate":actors[row.uid]=true
-	check(film.size()==105 and actors.size()==73,"film and archive count")
+	check(film.size()==103 and actors.size()==73,"film and archive count")
 	check(sheet.size()==414 and takes.size()>=sheet.size(),"all supplied recordings")
 	check(curves.size()==actors.size(),"on-screen dialogue tracks")
 	for key in ["A019","silence","tape0"]:
@@ -52,7 +52,7 @@ func _initialize()->void:
 		seconds+=length
 		paths[path]=true
 		if key=="A001":
-			check(row[1]=="先别急着看靶。" and length>1. and length<1.2,"retired line edited")
+			check(row[1]=="先别急着看靶。" and absf(length-1.265)<.002 and source.seconds>=1.8,"slower trainer and reading time")
 		elif key=="rec_raw0":
 			var echo:=ScriptLines.read("tape0")
 			check(echo.who==row[0] and echo.text==row[1] and length<echo.seconds,"shorter repeated playback")

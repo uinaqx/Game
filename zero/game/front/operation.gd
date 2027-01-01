@@ -18,7 +18,7 @@ const ACTIVITIES:=[
  ["切断主天线","接通升降机","乘升降机下井"],
  ["掩护七号车","升起道闸","下到桥头"],
  ["拖开事故车","放下桥板","接过侦察机终端"],
- ["放下阻拦网","解开船缆","进入山坡货梯"]]
+ ["合力封住东侧车道","解开船缆","进入山坡货梯"]]
 # One role per physical post, in sector order. Checkpoint bits are
 # indexed by these stable slots, never by the order they begin firing.
 const KINDS:=[
@@ -56,6 +56,8 @@ var _ping_foe:=-1
 var _pointer:=Targets.new()
 var prior_kills:=0
 var roster:Array[Dictionary]=[]
+# Dense iteration, sparse permanent IDs. Saves and weapon drops refer to IDs.
+var posts:Dictionary={}
 var lost_mask:=0
 var pending:=0
 var _until:=.0
@@ -202,6 +204,7 @@ func setup(step:int,level:int,options:Dictionary,survey:Dictionary,seed_no:int=2
 	_level=step
 	battle=null
 	roster.clear()
+	posts.clear()
 	_pool.clear()
 	called=false;ready=false;confirmed=false;complete=false
 	lever=.0;_first_call=false;_until=.0
@@ -235,7 +238,7 @@ func _spawn()->void:
 	for sector in groups.size():
 		var points:Array=groups[sector]
 		for mark in points:
-			var slot:=roster.size()
+			var slot:int=layout.tickets[roster.size()] if layout.has("tickets") else roster.size()
 			var kind:String=spec[slot%spec.size()]
 			if slot in layout.snipers:kind="marksman"
 			elif index==19 and sector==groups.size()-1 and mark==points.back():kind="warden"
@@ -243,15 +246,21 @@ func _spawn()->void:
 	# Existing ticket positions must not move, even for a checkpoint with
 	# casualties on both sides of the bridge. All new defenders are drawn
 	# with the main set, including those still waiting at a flank position.
-	var previous_count:=roster.size()
+	var previous_count:int=layout.get("flank_start",roster.size())
+	var next_slot:=previous_count
 	for entry in layout.get("flank_posts",[]):
-		roster.append({"slot":roster.size(),"sector":entry[0],"at":entry[2],"kind":entry[1]})
+		roster.append({"slot":next_slot,"sector":entry[0],"at":entry[2],"kind":entry[1]})
+		next_slot+=1
 	total=roster.size()
-	lost_mask=int(_checkpoint.get("mask",0))&((1<<total)-1)
+	var live_slots:=0
+	for row in roster:
+		posts[row.slot]=row
+		live_slots|=1<<int(row.slot)
+	lost_mask=int(_checkpoint.get("mask",0))&live_slots
 	# A completed pre-expansion save must not repopulate a cleared dock.
 	# Partial saves still get the new positions, ahead of the rally point.
-	if task>0 and previous_count<total and not _checkpoint.has("section") and lost_mask==(1<<previous_count)-1:
-		lost_mask=(1<<total)-1
+	if task>0 and layout.has("flank_posts") and not _checkpoint.has("section") and int(_checkpoint.get("mask",0))==(1<<previous_count)-1:
+		lost_mask=live_slots
 	prior_kills=0
 	if task>0 or (index==20 and _checkpoint.get("pair",0)==1):
 		var pos:Vector3=layout.stations[maxi(0,task-1)][0]
@@ -269,8 +278,8 @@ func _spawn()->void:
 				if restore.z<-79.:restore=chain
 		player.pos=restore if space.clear(restore) and restore.distance_to(pos)<2.3 else pos
 		player.invulnerable=1.8
-		for i in total:
-			if lost_mask&(1<<i):prior_kills+=1
+		for row in roster:
+			if lost_mask&(1<<int(row.slot)):prior_kills+=1
 	else:lost_mask=0
 	kills=prior_kills
 	# Draw every post from the first visible frame. The director releases
@@ -284,7 +293,6 @@ func _spawn()->void:
 		row.actor=foes.size()-1
 		var sealed:bool=index==16 and task<2 and row.sector==3
 		var sniper:bool=row.kind=="marksman"
-		if index==22 and row.sector==4:sealed=true
 		f.standby=sealed or (not sniper and (ready_now<=0 or row.sector>task+1))
 		if f.standby:
 			_pool.append(row)
@@ -396,7 +404,6 @@ func _feed(dt:float)->void:
 	for j in _pool.size():
 		var row:Dictionary=_pool[j]
 		if index==16 and task<2 and row.sector==3:continue
-		if battle and battle.keep_back(self,row):continue
 		var f:Dictionary=foes[row.actor]
 		var gap:=_team_gap(f.pos)
 		var to_post:float=_extreme-f.pos.z
@@ -435,7 +442,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 		if f.get("standby",false):
 			# A shot can strike the last guard before its sector wakes.
 			# The free-floor path no longer runs _feed, so retire it now.
-			var ticket:=_pool.find(roster[f.ticket])
+			var ticket:=_pool.find(posts[f.ticket])
 			if ticket>=0:_wake(ticket)
 		if f.kind=="warden":event.emit("heavy_down")
 		if rescue_time>.0 and kills==total:

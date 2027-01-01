@@ -161,7 +161,7 @@ func run()->void:
 		g.run.armed=true
 		g.run.choice=1
 		g.run.hot_from=6 if dest in ["f07","f08"] else -1
-		await warm(dest,routes[dest],dest=="f02")
+		await warm(dest,routes[dest],dest in ["f02","f16","f22"])
 		level+=1
 	g._load_override=false
 	g.enter(g.lookup.f14)

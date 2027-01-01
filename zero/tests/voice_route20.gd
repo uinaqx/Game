@@ -187,8 +187,8 @@ func run()->void:
 	g.enter(g.lookup.overwatch)
 	g._field_queue.clear()
 	g.line_left=.0
-	g._airborne("eye_sheet")
-	plays("eye_sheet")
+	g._airborne("eye_first")
+	plays("eye_first")
 	g.enter(g.lookup.pocket)
 	advance(.3)
 	check(g.sound.reading=="" and g.sound._beds.is_empty(),"isolated lighter cue")

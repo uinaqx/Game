@@ -61,6 +61,8 @@ const queries={
 };
 // Optional long tests. Keyboard events are sent to the shipping browser;
 // only the controller state is simulated. No game variables are changed.
+if(args.includes('mobile')||args.includes('--full'))queries.mobile=['',true];
+if(args.includes('comicload')||args.includes('--full'))queries.comicload=['lift_up',false];
 if(args.includes('stairs')||args.includes('--full'))queries.stairs=['service_stair',false];
 if(args.includes('ward')||args.includes('--full'))queries.ward=['infirmary',false];
 const coast={pilotage:'f20',foreshore:'f21',overwatch:'overwatch',whitecap:'f22'};
@@ -84,7 +86,7 @@ if(tracks)for(const [name,r] of Object.entries(routes.variants))queries[name]=[r
 const chosen=Object.keys(queries).filter(k=>args.includes(k));
 const states=chosen.length?chosen:tracks?Object.keys(routes.variants):Object.keys(queries);
 if(opt('--profile')){queries.timeTrial=['',true];states.push('timeTrial')}
-const dims={pilotage:[688,387],foreshore:[576,324],whitecap:[576,324],overwatch:[672,378],stairs:[568,320],ward:[568,320],sight:[576,324],runway:[672,378],crane:[300,538],desktop:[896,504],single:[792,445],gates:[360,670],cloud:[390,780],ending:[768,432],vault:[324,624]};
+const dims={comicload:[640,360],mobile:[320,680],pilotage:[688,387],foreshore:[576,324],whitecap:[576,324],overwatch:[672,378],stairs:[568,320],ward:[568,320],sight:[576,324],runway:[672,378],crane:[300,538],desktop:[896,504],single:[792,445],gates:[360,670],cloud:[390,780],ending:[768,432],vault:[324,624]};
 if(tracks)for(const [name,r] of Object.entries(routes.variants))dims[name]=r.touch?[336,684]:[480,270];
 async function exercise(browser,url,k){
   const [where,touch]=queries[k], [w,h]=dims[k]|| (touch?[336,684]:[752,423]);
@@ -119,6 +121,15 @@ async function exercise(browser,url,k){
       }
       return write.call(this,a,b);
     };
+    if(k==='mobile'){
+      window.orientations=[];
+      // A host may acknowledge the request while leaving its WebView upright.
+      window.toy={
+        isSupport:async name=>['setContainerMode','getContainerState'].includes(name),
+        getContainerState:async()=>({deviceType:'phone',safeArea:{top:28,bottom:12,left:0,right:0}}),
+        setContainerMode:async o=>window.orientations.push(o.orientation)
+      };
+    }
     if(k==='pad'){
       const pad={index:0,mapping:'standard',id:'Standard USB Gamepad',axes:[0,0,0,0],connected:true,
         buttons:Array.from({length:17},()=>({value:0,pressed:false,touched:false})),timestamp:0};
@@ -238,7 +249,51 @@ async function exercise(browser,url,k){
     await boot();
     console.log('Ready',k,JSON.stringify(await frame()),Math.round((Date.now()-start)*.001)+'s');
     if(['desktop','single','cloud','pigeon'].includes(k))await save('home');
-    if(k in coast){
+    if(k==='mobile'){
+      const surface=()=>p.evaluate(()=>{
+        const game=document.getElementById('game'),box=game.getBoundingClientRect();
+        if(Math.abs(box.left)>.5||Math.abs(box.top)>.5||document.elementFromPoint(innerWidth/2,innerHeight/2)!==game)
+          throw Error('Canvas outside viewport '+JSON.stringify(box));
+        return [PostOffice.turned,game.width,game.height,Math.round(box.width),Math.round(box.height)];
+      });
+      assert.deepEqual(await surface(),[true,h,w,w,h]);
+      assert.deepEqual(await p.evaluate(()=>window.orientations),['landscape']);
+      await save('menu');
+      // Use physical screen coordinates. Read only ordinary WebAudio and the
+      // production save, never inject actions into Godot.
+      const cd=await c.newCDPSession(p);
+      const send=async(type,points)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints:
+        points.map(([id,x,y])=>({id,x:w-y,y:x,radiusX:4,radiusY:4,force:1}))});
+      const tap=async(x,y)=>{await send('touchStart',[[1,x,y]]);await send('touchEnd',[]);await bands(2)};
+      await tap(156,154);
+      await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()||'{}').run?.tutorial?.step===0,null,{timeout:220000});
+      await p.waitForFunction(()=>window.clips.some(([d,loop])=>!loop&&Math.abs(d-1.265)<.006),null,{timeout:200000});
+      await bands(5);await save('trainer');
+      // Safe area is 640x320, the virtual HUD is 1200x600.
+      await tap(150,171);
+      await send('touchStart',[[2,98,245]]);
+      await send('touchMove',[[2,98,221]]);
+      await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()).run.tutorial.step===1,null,{timeout:110000});
+      await save('sprint');
+      await send('touchStart',[[2,98,221],[3,549,270]]);
+      await send('touchEnd',[]);
+      await p.waitForFunction(()=>JSON.parse(PostOffice.readLocal()).run.tutorial.step===2,null,{timeout:100000});
+      await p.setViewportSize({width:h,height:w});
+      await bands(5);
+      assert.deepEqual(await surface(),[false,h,w,h,w]);
+      await save('native');
+      await p.setViewportSize({width:w,height:h});
+      await bands(5);
+      assert.deepEqual(await surface(),[true,h,w,w,h]);
+      assert.equal((await read()).tutorial.step,2);
+    }else if(k==='comicload'){
+      await press('Enter');await pos('lift_up');
+      await press('f');await press('ArrowRight');await press('Enter');
+      await press('Space');await save('pending');
+      await pos('f19');await bands(15);await save('arrival');
+      assert.equal((await read()).at,idx('f19'));
+      assert.equal((await p.evaluate(()=>window.changes)).filter(([id])=>id===idx('f19')).length,1);
+    }else if(k in coast){
       const st=coast[k];
       await press('Enter');await pos(st);await bands(10);
       await save('arrival');
@@ -254,9 +309,13 @@ async function exercise(browser,url,k){
         await p.mouse.down();await bands(2);await p.mouse.up();
         await p.mouse.up({button:'right'});await bands(12);
       }else if(k==='overwatch'){
-        await press('e');await bands(3);
+        await press('2');await p.mouse.down();await bands(6);await p.mouse.up();
+        await save('salvo');
+        await press('3');await p.mouse.down();await bands(2);await p.mouse.up();
+        await save('missile');
+        await press('1');await press('e');await bands(3);
         await p.keyboard.down('Shift');await bands(8);
-        await save('optical');
+        await save('thermal');
         await p.keyboard.up('Shift');
         assert.equal(r.rescue.observer,true);
       }else{

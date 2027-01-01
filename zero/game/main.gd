@@ -142,7 +142,7 @@ var new_best:=false
 var summary:={}
 var confirm_for:=""
 var _ready_game:=false
-var _host_touch_synced:=false
+var _turned:=false
 var _env:Environment
 var _frame_ms:=-1
 var _vibration_cd:=0.
@@ -184,7 +184,8 @@ func _ready()->void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	controls.g=self
 	Input.joy_connection_changed.connect(_pad_change)
-	controls.touch=DisplayServer.is_touchscreen_available() or (shelf.host!=null and bool(shelf.host.touch))
+	controls.touch=bool(shelf.host.touch) if shelf.host else DisplayServer.is_touchscreen_available()
+	if shelf.host:_turned=bool(shelf.host.turned)
 	film.g=self
 	archive.g=self
 	get_viewport().size_changed.connect(_resize)
@@ -259,11 +260,6 @@ func _input(e:InputEvent)->void:
 	controls.feed(e)
 func _resize()->void:
 	if not cam or not hud:return
-	if not _host_touch_synced and shelf.host!=null and bool(shelf.host.touch):
-		_host_touch_synced=true
-		if not controls.pad:
-			controls.touch=true
-			hud.queue_redraw()
 	controls.reset()
 	hud.reset()
 	var vp:=get_viewport()
@@ -753,13 +749,39 @@ func _open_pages(origin:String,n:int,mid:bool=false)->bool:
 		sound.scene("calm" if origin in ["f16","mirrors","lift_up"] else "suspense")
 	message_time=.0
 	set_mode("comic_read")
+	if not mid and animated():
+		# The next operation owns its own disabled viewport. Nothing in
+		# that scene can advance the live save, combat timers or radio.
+		pages20.preparing=true
+		transfer._plan(self,pages20.dest,Store.LINKS.get(pages20.dest,-1))
 	_comic_lines=pages20.current_ids()
 	_comic_wait=maxf(line_left,.15)
 	for id in _comic_lines:sound.prime_voice(id)
 	return true
 
-func _read_spread(dt:float)->void:
+func _prepare_page()->void:
+	if _mid_stairs or not animated():return
+	var prior=transfer.forecast_room
+	transfer._plan(self,pages20.dest,Store.LINKS.get(pages20.dest,-1))
+	var next=transfer.forecast_room
+	if next!=prior:
+		transfer.warmup._dispose()
+		pages20.preparing=true
+		pages20.fraction=.0
+	if not pages20.preparing or age<.12:return
 	transfer._step_ahead(self)
+	pages20.fraction=next.progress()*.88
+	var primed:bool=sound.prime_fx()
+	if next.ready():
+		var rendered:bool=transfer.warmup.step(self,next.room.body)
+		pages20.fraction=.88+.12*transfer.warmup.progress()
+		pages20.preparing=not (rendered and primed)
+
+func _read_spread(dt:float)->void:
+	_prepare_page()
+	if pages20.confirmed:
+		if not pages20.preparing:_finish_pages()
+		return
 	_comic_wait-=dt
 	if _mid_stairs:line_left=maxf(.0,line_left-dt)
 	if _comic_wait>0. or _comic_lines.is_empty():return
@@ -768,6 +790,9 @@ func _read_spread(dt:float)->void:
 	_comic_wait=maxf(sound.speak(key,[row.who,row.text]),float(row.seconds))+.09
 
 func _turn_page(direction:int)->void:
+	if pages20.confirmed:
+		if direction>=0:return
+		pages20.confirmed=false
 	var old:int=pages20.index
 	if direction!=0 and not pages20.turn(self,direction):
 		if old!=pages20.index:
@@ -778,9 +803,18 @@ func _turn_page(direction:int)->void:
 			line_left=.0
 		return
 	_comic_lines.clear()
+	sound.silence()
+	if not _mid_stairs and animated():
+		var next=transfer.forecast_room
+		if pages20.preparing or not next or not next.ready() or not next.matches(self,cuts[_next_page_cut].index,Store.LINKS.get(pages20.dest,-1),""):
+			pages20.preparing=true
+			pages20.confirmed=true
+			return
+	_finish_pages()
+
+func _finish_pages()->void:
 	_page_spoken.assign(pages20.consumed)
 	pages20.clear()
-	sound.silence()
 	var target:=_next_page_cut
 	_next_page_cut=-1
 	if _mid_stairs:
@@ -980,7 +1014,14 @@ func enter(n:int)->void:
 	var cold:bool=site>=0 and film.geography.get("id",-1)!=site
 	var prepare_walk:bool=dest.kind=="passage" and not transfer.active
 	var deliberate:=mode in ["menu","library","walk","passage","work","failed","choice","result","fight","comic_read"]
-	if not theatre and (deliberate or dest.kind in ["job","passage"] or cold) and _load(_entry_label(dest),_enter_now.bind(n),site,_script_for(dest)):
+	var floor_entry:bool=dest.kind in ["fight","operation","inspection"]
+	if not theatre and (floor_entry or deliberate or dest.kind in ["job","passage"] or cold) and _load(_entry_label(dest),_enter_now.bind(n),site,_script_for(dest)):
+		if floor_entry and not transfer._needed and site!=12 and (n!=run.at or (not run.cleared and run.get("patrol",{}).is_empty() and run.get("reader",-1)<0)):
+			transfer._plan(self,dest.id,-1)
+			transfer.match_target(self,site,"")
+		if dest.kind=="operation" or (floor_entry and transfer._needed and not transfer.forecast_room.ready()):
+			transfer._flow=false
+			transfer.short_cut=false
 		if prepare_walk and not transfer.early_walk(self,dest.id=="infirmary"):transfer.stage_walk(dest.id=="infirmary",int(shelf.prefs.quality))
 		return
 	if mode=="film" and dest.kind in ["fight","operation"] and n!=run.at:
@@ -1198,7 +1239,7 @@ func on_ready_job()->void:
 		job.works.equip(str(run.weapon))
 	if job_id=="overwatch":
 		if not job.message.is_connected(_airborne):job.message.connect(_airborne)
-		if job.stage==1 and run.has("air_run"):job.resume_bridge(run.air_run)
+		if job.stage>0 and run.has("air_run"):job.resume_bridge(run.air_run)
 	if job_id=="roofs":
 		if training and not screening:job.time_trial(shelf.trial,shelf.show_pace)
 		elif run.deck>0 or run.lap>0.:job.resume_at(run.deck,run.lap,run.falls)
@@ -1217,8 +1258,8 @@ func work()->void:
 	if not training or screening:
 		match job_id:
 			"overwatch":
-				# The new feed starts with the order to shoot. Never cover
-				# that order with a late direction from the bridge.
+				# The convoy is already in motion. Never cover
+				# the first contact with a late direction from the bridge.
 				_adjacent_radio.clear()
 			"bells":_utter("A033")
 			"mirrors":_utter("A034");_utter("A035")
@@ -1806,6 +1847,16 @@ func _record_move(delta:int)->void:
 
 func _process(dt:float)->void:
 	if not _ready_game or _background:return
+	# Turning the phone can swap native and CSS landscape without changing
+	# the logical resolution. Drop touches from the previous coordinate space.
+	if OS.has_feature("web") and shelf.host and _turned!=bool(shelf.host.turned):
+		_turned=bool(shelf.host.turned)
+		controls.stop_walk()
+		controls.reset()
+		hud.reset()
+	if OS.has_feature("web") and shelf.host and not controls.touch and not controls.pad and bool(shelf.host.touch):
+		controls.touch=true
+		hud.queue_redraw()
 	var now:=Time.get_ticks_msec()
 	var tick:=minf(.1,dt)
 	# WebAudio continues independently of slow frames. Advance an ongoing
@@ -1986,6 +2037,10 @@ func action(id:String)->void:
 	if id=="" or transfer.active:return
 	if mode=="comic_read" and id in ["next","prev","skip"]:
 		_turn_page(1 if id=="next" else -1 if id=="prev" else 0)
+		return
+	if id=="sprint" and mode in ["fight","walk","passage"]:
+		controls.run_latch=not controls.run_latch
+		if controls.run_latch:controls.aim_latch=false
 		return
 	match id:
 		"quit_game":
@@ -2199,7 +2254,7 @@ func action(id:String)->void:
 			if coach:manual()
 			else:ask("coach")
 		elif id=="hint":work_command("hint");first_tip="hint";guide_timer=6.
-		elif job_id in ["skiff","overwatch"] and id in ["attack","aim","swap"]:work_command(id)
+		elif job_id in ["skiff","overwatch"] and id in ["attack","aim","swap","air1","air2","air3"]:work_command(id)
 		elif id in ["jump","run","center"] and job_id=="roofs":work_command(id)
 		elif id=="sprint":
 			controls.run_latch=not controls.run_latch

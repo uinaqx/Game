@@ -6,7 +6,7 @@ extends RefCounted
 const Shapes=preload("res://combat/sim_targets.gd")
 const Arsenal=preload("res://combat/arsenal.gd")
 const SITES:=[14,20,15,16,17,18,21,22,19]
-const COUNTS:=[19,15,19,18,19,19,14,34,36]
+const COUNTS:=[19,15,19,18,19,19,10,34,31]
 const DEFENDERS:=193
 var clock:=.0
 var problem:=""

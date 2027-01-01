@@ -31,6 +31,7 @@ var _worker:Thread
 var _progress:=.0
 var _decks:Dictionary
 var _first:=true
+var _world_frame:=-1
 
 # A route pairs an arrival with its actual destination. The chart covers
 # diegetic cutaways too, so an intercut or a skipped scene never discards
@@ -73,13 +74,16 @@ func _step_ahead(g)->void:
 	# Bound the number of submissions per display update. Desktop workers
 	# never upload a resource or parent a node. On Web each upload, actor
 	# and job piece uses this same scheduler without touching a thread.
-	var deadline:=Time.get_ticks_usec()+(3000 if active else 1600)
+	var deadline:=Time.get_ticks_usec()+(4300 if active or g.mode=="comic_read" else 1600)
 	for count in 4:
 		forecast_room.step(g)
 		if Time.get_ticks_usec()>=deadline or forecast_room.ready():break
 		if forecast_room.room.submitted or forecast_room.path.submitted and not forecast_room.path.ready:break
 
 func forecast(g)->void:
+	# Web has no geometry worker. Never run a later map's CPU survey on
+	# the first controllable frames of the current one.
+	if OS.has_feature("web"):return
 	if g.mode=="passage" and g.get("_boarder")!=null:return
 	if not g.animated() or g.theatre or (g.training and not g.screening and not g.convoy) or g.mode not in ["fight","walk","locker","film","work","passage"]:return
 	var dest:String=""
@@ -119,12 +123,12 @@ func request_pair(g,dest:String,id:int)->void:
 	_needed=true
 	_road=true
 	_capture(g)
-	if forecast_room.united:
+	if forecast_room.united or not forecast_room.ready():
 		# A single loading cover precedes the full scene. No second dissolve,
 		# camera reset or shader compilation on the shared landing.
 		_flow=false
 		short_cut=false
-		_view.clear()
+		if forecast_room.united:_view.clear()
 
 func _capture(g)->void:
 	_view.clear()
@@ -274,11 +278,11 @@ func close()->void:
 
 func step(dt:float,g)->void:
 	age+=dt
-	var primed:bool=g.sound.prime_fx()
-	if _needed:_step_ahead(g)
 	if _first:
 		_first=false
 		return
+	var primed:bool=g.sound.prime_fx()
+	if _needed and (phase>=1 or board):_step_ahead(g)
 	match phase:
 		0:
 			if board:
@@ -350,8 +354,10 @@ func step(dt:float,g)->void:
 					return
 				g.on_ready_job()
 			phase=4
+			_world_frame=Engine.get_frames_drawn()
 			_progress=.94
 		4:
+			if DisplayServer.get_name()!="headless" and RenderingServer.is_render_loop_enabled() and Engine.get_frames_drawn()<=_world_frame:return
 			if not warmup.step(g) or not primed:
 				_progress=lerpf(.94,.99,warmup.progress())
 				return
@@ -381,7 +387,9 @@ func step(dt:float,g)->void:
 
 func paint(ui)->void:
 	if crossing or board or _flow:
-		if phase<3 and age>2.:
+		if phase<5 and age>.32:
+			ui.line(ui.w-188.,ui.h-41.,ui.w-98.,ui.h-41.,Color("39413f"),3.)
+			ui.line(ui.w-188.,ui.h-41.,ui.w-188.+90.*_progress,ui.h-41.,Color("e7e6db"),2.)
 			for j in 3:ui.dot(ui.w-79.+j*10.,ui.h-41.,2.66,Color("e7e6db") if j==int(age*6.)%3 else Color("686b63"))
 		return
 	var alpha:float=smoothstep(.0,.142,age)*(1.-smoothstep(.018,.21,tail))
@@ -399,7 +407,7 @@ func paint(ui)->void:
 				var at:=edge-span if flank<.0 else edge
 				ui.draw_rect(Rect2(r.position.x,at,r.size.x,span),ink0)
 				ui.line(r.position.x,edge,r.end.x,edge,Color("343836",alpha*.75),1.4)
-		if age>.50 and phase<5:
+		if age>.14 and phase<5:
 			ui.txt(title,ui.w*.5,ui.h*.46,20,Color("c7cfbf"),0,ui.w-64.,2)
 			var cx:float=ui.w*.5
 			for j in 3:ui.dot(cx+float(j-1)*11.,ui.h*.54,2.1,Color("e8e5d9") if j==int(age*6.)%3 else Color("545953"))

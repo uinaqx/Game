@@ -38,8 +38,6 @@ var observer:=false
 var flight
 var _benefit:=false
 var _swapped:=false
-var _watch:=.0
-var _side_attack:=false
 var _spoke_relay:=false
 var _hand:=0
 var _warning:=false
@@ -92,6 +90,8 @@ func setup(s,check:Dictionary,prior:Dictionary)->void:
 			tanks.append({"down":down,"age":a,"aim":Vector3(-17.,.1,-51.-i*47.),
 				"flash":.0,"cool":2.4+i*2.1,"slot":i,"lock":.0,"heat":.0})
 		if site==22:
+			if s.task>=1:
+				for t in tanks:_brake(t)
 			flight=preload("res://front/intercept.gd").new()
 			if s.task==2:flight.restore(check)
 		s.space.rolling.resize(tanks.size()*2)
@@ -153,16 +153,6 @@ func lookout()->bool:
 func hold_posts()->bool:
 	return lookout() and not alarm
 
-func keep_back(s,row:Dictionary)->bool:
-	if site==22 and row.sector==4:
-		# A visible squad guards the east ramp. The ship's siren sends
-		# them across the apron. They can be engaged well before that.
-		var f:Dictionary=s.foes[row.actor]
-		if f.hp<f.max_hp or s._team_gap(f.pos)<17.:return false
-		if s.task<2:return true
-		return route_time<.28+float(row.slot-23)*.38
-	return false
-
 func take_guard(s,f:Dictionary,dt:float)->bool:
 	if hold_posts():
 		f.vel=Vector3.ZERO
@@ -187,7 +177,7 @@ func window(s,seat:int)->Vector3:
 	return s.layout.stations[0][seat] if pair==0 else s.layout.relay[seat]
 
 func _actor(s,ticket:int)->int:
-	var row:Dictionary=s.roster[ticket]
+	var row:Dictionary=s.posts[ticket]
 	var actor:int=row.get("actor",-1)
 	return actor if s._live(actor) else -1
 
@@ -229,7 +219,12 @@ func label(s)->String:
 		return "标出一名蓝灯哨兵" if pair else "标出一名红灯哨兵"
 	if aid and aid.haul.active():return "把小陆拖到医护员身边"
 	if s.complete:return "到隧道口接过终端" if site==21 else "上山去雷达站"
-	if s.task==0:return "去左侧绞盘拖开废车" if site==21 else "去白塔对面放下阻拦网"
+	if s.task==0:
+		if site==21:return "去左侧绞盘拖开废车"
+		if s.confirmed:return "等邵宁一起压下把手" if not s.ready else "正在封锁东侧车道"
+		if s.player.pos.distance_to(s.point())<9.:return "压下双闸，保护登船口"
+		return "去白塔对面拦住追兵" if not clear_armor() else "封住东路，截断增援"
+	if site==22 and s.task==1 and route_time<1.57:return "阻车网正在落下"
 	if not clear_armor():return "指引炮火摧毁装甲车"
 	if s.task==1:return "给车队放下应急桥板" if site==21 else "去左舷解缆"
 	if flight and flight.can_hit() and flight.mark<.0:return "击退海面上的直升机"
@@ -344,17 +339,6 @@ func _spotters(s,dt:float)->void:
 	elif not alarm:
 		var p:Vector3=s.player.pos
 		if (p.z<(-22. if pair==0 else -67.)) or (s.partner.local and s.ally.pos.z<(-22. if pair==0 else -67.)):_warning_now(s)
-	if pair==1 and not alarm:
-		_watch=maxf(.0,_watch-dt)
-		if _watch<=.0:
-			_watch=.1
-			for f in s.foes:
-				if f.sector_id!=1 or f.hp<=.0:continue
-				for actor in ([s.player,s.ally] if s.partner.local else [s.player]):
-					if actor.hp>.0 and actor.pos.distance_squared_to(f.pos)<15.21 and visible(s,f.pos+UP*1.39,actor.pos+UP*1.19):
-						_warning_now(s)
-						break
-				if alarm:break
 	if pair==1 and not alarm and not _spoke_relay and s.player.pos.z< -22.:
 		_spoke_relay=true
 		s.event.emit("relay")
@@ -540,9 +524,16 @@ func _salvo(s,dt:float)->void:
 	else:s.event.emit("clear_lane" if which==0 else "rear")
 	if s.task>=1:s.event.emit("rescue_checkpoint")
 
+# Stop the lead chassis at the net. A wreck stays at the impact point.
+# The second vehicle is already on the far side of the terminal.
+func _brake(t:Dictionary)->void:
+	if t.down or t.slot!=0 or t.age<Motor.NET_STOP:return
+	t.braked=true
+
 func _gun(s,t:Dictionary,dt:float)->void:
 	if t.down:return
-	t.age+=dt
+	if not t.get("braked",false):t.age+=dt
+	if site==22 and s.task>=1:_brake(t)
 	t.flash=maxf(.0,t.flash-dt*5.2)
 	t.cool=maxf(.0,t.cool-dt)
 	if t.age<5.5 or _withdraw:return
@@ -624,9 +615,6 @@ func _front(s,dt:float)->void:
 			_impact(s,m)
 	platoon.tick(s,dt)
 	if aid:aid.tick(s,dt)
-	if site==22 and s.task==2 and not _side_attack:
-		_side_attack=true
-		if s.foes.any(func(f):return f.sector_id==4 and f.hp>.0):s.event.emit("east")
 	if site==21 and not _told and _clock>12. and history and s.task==0:
 		_told=true
 		s.event.emit("late" if alarm or synced<2 else "safe")
@@ -673,14 +661,20 @@ func step_done(s,which:int)->void:
 		else:s.cue.emit("siren07",1.08,.98)
 	if site==22 and which==0:
 		for gun in tanks:
-			gun.cool=maxf(4.7,gun.cool)
+			_brake(gun)
+			gun.cool=maxf(7.0,gun.cool)
 			gun.lock=.0
 		s.cue.emit("gate_rise",.8,.8)
+		_instruction("阻车网落下，车道封锁中",1.57)
 
 func tick(s,dt:float)->void:
 	_clock+=dt
 	route_time+=dt
 	tip_left=maxf(.0,tip_left-dt)
+	if site==22 and s.task==1 and route_time>=1.57 and route_time-dt<1.57:
+		s.cue.emit("latchback",.87,.83)
+		s.cue.emit("brake",.74,.77)
+		_instruction("东路封住了，去左舷解缆" if clear_armor() else "趁炮塔停火，标出装甲车",3.4)
 	if site==20:_spotters(s,dt)
 	else:_front(s,dt)
 	if site!=22:_convoy(s,dt)

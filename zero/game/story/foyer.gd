@@ -26,6 +26,7 @@ class Preview:
 	var camera:Camera3D
 	var body
 	var submitted:=false
+	var submitted_frame:=-1
 	var ready:=false
 
 	func open(g,obj)->void:
@@ -48,7 +49,10 @@ class Preview:
 		port.add_child(body)
 
 	func submit()->void:
-		if submitted:ready=true;return
+		if submitted:
+			ready=DisplayServer.get_name()=="headless" or not RenderingServer.is_render_loop_enabled() or Engine.get_frames_drawn()>submitted_frame
+			return
+		submitted_frame=Engine.get_frames_drawn()
 		port.render_target_update_mode=SubViewport.UPDATE_ONCE
 		submitted=true
 
@@ -102,6 +106,7 @@ var _parts:Dictionary={}
 var _cache:Dictionary={}
 var _web:=false
 var _batch:=0
+var _light:Field.Bake
 var _rigged:=false
 var _armed:=false
 var _path_ready:=false
@@ -159,8 +164,17 @@ func _upload()->bool:
 			if _room_worker.is_alive():return false
 			_parts=_room_worker.wait_to_finish()
 			_room_worker=null
+		elif site>=Routes.FIRST:
+			_parts=Field.geometry(site,tier,null,route if united else -1)
+			_light=Field.Bake.new()
+			_light.begin(_parts.plan)
 		else:_parts=_survey(site,tier,route if united else -1)
 		_cache={"air":[],"meshes":{},"lamps":_parts.kit.lamps}
+		return false
+	if _light:
+		if not _light.step(_parts.plan,_parts.kit.lamps,5):return false
+		_parts.light=_light.finish()
+		_light=null
 		return false
 	# Match Site.commit and Field.commit, one material batch per slice.
 	if _batch<BATCH.size():
@@ -182,7 +196,7 @@ func _upload()->bool:
 func _build_walk(g)->void:
 	if path.submitted:
 		path.submit()
-		_path_ready=true
+		_path_ready=path.ready
 		return
 	if _walk_worker:
 		if _walk_worker.is_alive():return
@@ -245,10 +259,19 @@ func step(g)->void:
 	if _room_ready:return
 	if room.submitted:
 		room.submit()
-		_room_ready=true
+		_room_ready=room.ready
 	elif site>=0:_build_floor(g)
 	elif job!="":_build_job(g)
 	else:_room_ready=true
+
+func progress()->float:
+	if ready():return 1.
+	if not _path_ready:return .1
+	if _rigged:return .94
+	if room.body:return .62
+	if _cache.has("id"):return .54
+	if _parts.is_empty():return .14
+	return .21+.32*_batch/BATCH.size()
 
 func ready()->bool:
 	return _path_ready and _room_ready
@@ -299,6 +322,7 @@ func close()->void:
 		_room_worker.wait_to_finish()
 		_room_worker=null
 	_entry=null
+	_light=null
 	_parts.clear()
 	_cache={}
 	path.close()

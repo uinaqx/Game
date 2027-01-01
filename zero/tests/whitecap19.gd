@@ -39,8 +39,9 @@ func walk(p:Dictionary)->void:
 	for row in p.flank_posts:
 		check(path(s,row[2],p.spawn),"flank post "+str(count))
 		count+=1
-	check(count==36,"defenders")
-	for pos:Vector3 in p.groups.back():check(s.can_run(pos,pos+Vector3.LEFT*2.5),"landing strip")
+	check(count==31,"defenders")
+	for group in p.groups:
+		for pos:Vector3 in group:check(pos.x!=27.,"retired east row")
 	for i in 2:
 		var station:Vector3=p.stations[i][0]
 		var next:Vector3=p.exit if i==1 else p.stations[1][0]
@@ -146,6 +147,8 @@ func motion(host:Field)->void:
 	check(ship.hull.position.is_equal_approx(Site.FERRY) and ship.lines.visible,"moored")
 	check(not ship.wake.visible and not rig._buttons.visible,"idle propeller")
 	check(rig._net.position.y>4.,"landing open")
+	var net_box:AABB=rig._net.transform*rig._net.get_aabb()
+	check(net_box.size.x>11. and net_box.size.z<.6 and is_equal_approx(net_box.get_center().z,Site.NET_Z),"crosses the road, not along its side")
 	host.seek(4.25)
 	check(not rig._beam.basis.is_equal_approx(ray),"rotating lighthouse")
 	host.react(1,false)

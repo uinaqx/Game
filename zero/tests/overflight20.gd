@@ -35,59 +35,37 @@ func run()->void:
 		if ready:break
 		if i%4==0:await process_frame
 	print("Airframe streaming peak per step (ms) ",snappedf(peak*.001,.01))
-	check(g._ready_room and g.scene._bodies.size()==12,"loading builds all vehicles")
+	check(g._ready_room and g.scene._bodies.size()==36,"loading builds all vehicles")
 	check(c.projection==Camera3D.PROJECTION_PERSPECTIVE,"leave prewarm projection")
 	check(g.scene.get_node("WhitecapFerry").position==Port.SLIP,"evacuation transport")
 	for size:Vector2i in [Vector2i(1280,720),Vector2i(390,844),Vector2i(640,480),Vector2i(2520,1080)]:
 		room.size=size
+		g.flight.pan=Vector2.ZERO
 		g.set_camera(c)
-		check(g.box==Vector2(size) and g.flight.sight.is_finite(),"handoff "+str(size))
-		var degree:=rad_to_deg((-c.global_basis.z).angle_to(Vector3.DOWN))
-		check(degree>37. and degree<52.,"oblique "+str(size))
-		var outside:=Vector2(-20000.,20000.)
-		g.flight.aim(g,outside)
-		var pixels:Vector2=g.flight.image(g)
-		check(pixels.x>0. and pixels.y<g.box.y and pixels.distance_to(g.flight.sight)<.04,"clipped inside "+str(size))
-		var desired:=g.box*Vector2(.55,.42)
+		check(g.box==Vector2(size) and g.flight.sight==g.box*.5,"centre on resize")
 		var before:=c.global_transform
-		g.flight.aim(g,desired-pixels)
-		g._view(.0)
-		check(g.flight.image(g).distance_to(desired)<.04,"pixel motion "+str(size))
-		check(before.origin.is_equal_approx(c.global_position),"operator cannot drag aircraft "+str(size))
-		for direction:Vector2 in [Vector2.RIGHT,Vector2.ZERO,Vector2.LEFT,Vector2.ZERO,Vector2.UP,Vector2.ZERO,Vector2.DOWN,Vector2.ZERO]:
-			var dot:=g.box*(Vector2(.5,.5)+direction*.34)
-			g.flight.aim(g,dot-g.flight.image(g))
-			var fixed:Vector2=g.cursor
-			for tick in 30:
-				g.flight.slew(g,g.STEP)
-				check(g.flight.pan.abs().x<=.14501 and g.flight.pan.abs().y<=.12001,"pan stops")
-			check(g.flight.pan.dot(direction)>.059 or direction==Vector2.ZERO,"pan direction "+str(direction))
-			check(before.origin.is_equal_approx(c.global_position) and fixed.distance_to(g.cursor)<.012,"stable ground aim")
-			if direction!=Vector2.ZERO:
-				check((dot-g.flight.image(g)).dot(direction)>g.box.dot(direction.abs())*.04,"world scrolls towards reticle")
-			else:check(g.flight.pan.length()<.036,"recentre")
-		g.flight.aim(g,c.unproject_position(g.point(g.vans[0],g.flight.ROOF))-g.flight.image(g))
-		check(g.vans[0].distance_to(g.cursor)<.008,"roof sight "+str(size))
-		g.near=true
-		g.tick(.25)
-		check(g.zoom==1. and g.cursor.distance_to(g.vans[0])<.8 and not g.scanned,"thermal does not identify "+str(size))
-		g.near=false
-		g.tick(.25)
-	room.size=Vector2i(1440,810)
+		g.flight.aim(g,Vector2(35.,-21.))
+		check(before.origin.is_equal_approx(c.global_position) and not before.basis.is_equal_approx(c.basis),"pan without dragging aircraft")
+		check(c.unproject_position(g.point(g.cursor,g.flight.height(g))).distance_to(g.box*.5)<.05,"centre ray")
+		g.flight.aim(g,Vector2(-5000.,6000.))
+		check(g.flight.pan.abs().x<=.5601 and g.flight.pan.abs().y<=.3501 and g.flight.image(g)==g.box*.5,"pan stops")
+	room.size=Vector2i(1280,720)
+	g.flight.pan=Vector2.ZERO
 	g.set_camera(c)
-	g.input("swap")
-	g.control(Vector2.ZERO,c.unproject_position(g.point(g.vans[0],g.flight.ROOF))-g.flight.image(g),false,true,false)
-	for i in 5:g.tick(.25)
-	check(g.scanned and not g.thermal,"recognise white sheet")
-	g.control(Vector2.ZERO,Vector2.ZERO,false,false,false)
-	for i in 11:g.tick(.25)
-	var car:=c.unproject_position(g.point(g.vans[0]))
-	g.control(Vector2.ZERO,car-g.flight.image(g),true,false,false)
-	g.tick(g.STEP)
-	check(g.shells.is_empty() and g.bursts==0,"inhibit fire over convoy")
-	g.control(Vector2.ZERO,Vector2.ZERO,false,false,false)
-	g.tick(.16)
-	var v:=g.attackers[0]
+	check(g.speed==g.DRIVE and g.progress==g.START,"truck moving on entry")
+	g.input("air2")
+	g.input("attack")
+	g.tick(.05)
+	g.input("air3")
+	g.input("attack")
+	g.tick(.05)
+	g.input("air2")
+	g.input("attack")
+	for i in 4:g.tick(.25)
+	check(g.bursts==6 and g.salvo==0 and absf(g.cooldown[1]-2.917)<.02 and absf(g.cooldown[2]-3.967)<.02,"five rockets plus one missile, independent cooldowns")
+	g.input("air1")
+	var v:=g.attackers[13]
+	check(not g.threatened(13),"outside red brackets")
 	var p:=c.unproject_position(g.point(v.pos))
 	g.control(Vector2.ZERO,p-g.flight.image(g),true,false,false)
 	g.tick(g.STEP)
@@ -103,7 +81,7 @@ func run()->void:
 		g.tick(.132)
 		check(shot.from==launch and shot.impact==mark and not g.scene.mount.flash.visible,"unsteered after release")
 		g.tick(.21)
-		check(g.shells.is_empty() and v.hp<v.max,"delayed hit")
+		check(g.shells.is_empty() and v.hp<v.max and not g.threatened(13),"delayed hit")
 	var eye:=c.global_position
 	var sight:=g.flight.image(g)
 	for i in 12:g.tick(.25)
@@ -113,13 +91,11 @@ func run()->void:
 	check(g.flight.bank==.0 and g.scene._steady,"reduced motion")
 	g.reduced=false
 	g.control(Vector2.ZERO,Vector2.ZERO,false,false,true)
-	var framed:=true
+	var centred:=true
 	var sampled:=false
-	for n in 520:
+	for n in 1010:
 		g.tick(.125)
-		for van in g.vans:
-			var screen:=c.unproject_position(g.point(van))/g.box
-			if not Rect2(.04,.06,.92,.88).has_point(screen):framed=false
+		if c.unproject_position(g.point(g.cursor,g.flight.height(g))).distance_to(g.box*.5)>.08:centred=false
 		if not sampled and g.progress>128.:
 			sampled=true
 			var water:=g.scene.impact_point(g,Vector2(25.,-139.))
@@ -127,8 +103,10 @@ func run()->void:
 			check(not Port.on_water(g,g.lane(141.)) and not Port.on_water(g,g.lane(131.32,13.9)),"bridge shelters and eastern truck pier")
 			check(Port.on_water(g,Vector2(-42.,-139.)) and Port.on_water(g,Vector2(-54.,-360.)),"channel and ferry slip open")
 		if g.done or g.failed:break
-	check(framed and sampled,"retain both vans through all bends")
-	check(g.done and not g.failed and g.stage==1 and g.score==12,"guided rehearsal after manual control")
+	check(centred and sampled,"fixed bore throughout")
+	print("Auto ",g.clock," pos ",g.progress," kills ",g.score," health ",g.health," failed ",g.failed)
+	check(g.done and not g.failed and g.stage==2 and g.score==36,"guided rehearsal after manual control")
+	check(g.clock>116. and g.clock<118.,"double original moving time")
 	var ferry:=c.unproject_position(Port.SLIP)/g.box
 	check(Rect2(.02,.02,.96,.96).has_point(ferry),"arrive at visible ferry")
 	var cancelled:=Eye.new()

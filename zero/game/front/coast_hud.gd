@@ -181,6 +181,9 @@ static func _guns(ui,s,b,cam:Camera3D,split:bool,seat:int,scope:bool)->void:
 		if b.flight.incoming>.0 and actor.pos.distance_to(b.flight.target)<5.2:
 			threat=b.flight.incoming
 			origin=target
+	if s.index==22 and s.task==0 and not scope and not carrying and message=="":
+		if actor.pos.distance_to(s.point())<8.:message="和邵宁一起压下两个橙色把手"
+		elif s._stage_time<7.:message="伤员还在登船，别让追兵冲进码头"
 	if b.tip_left>.0:
 		message=b.tip
 		color=WARM

@@ -215,7 +215,7 @@ func mainline(branch:int,hz:int)->void:
 						check(g.job.player.jumps==(22 if branch else 24),"two valid routes")
 						actions[active]=finger.presses
 					elif active=="overwatch":
-						check(g.job.score==12 and aerial.taps>=5,"all marked vehicles")
+						check(g.job.score==g.job.DETAIL.size() and aerial.taps>=5,"all marked vehicles")
 						actions[active]=aerial.taps
 					elif active=="skiff":
 						check(g.job.cannon.shots>0 and g.job.cannon.fired_rockets>0,"both turret weapons")

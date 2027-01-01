@@ -67,7 +67,7 @@ func fit() -> void:
 	var usable:=size_px-origin-(Vector2(safe.z,safe.w)*size_px).ceil()
 	mobile=g.controls.touch
 	pad=g.controls.pad
-	tall=usable.aspect()<1.12
+	tall=usable.aspect()<1.12 and not (OS.has_feature("web") and mobile)
 	if tall:ui_scale=minf(usable.x/600.,usable.y/925.)
 	elif mobile:ui_scale=minf(usable.x/1040.,usable.y/600.)
 	else:ui_scale=minf(usable.x/1240.,usable.y/710.)

@@ -26,7 +26,7 @@ var _tracers:=ImmediateMesh.new()
 var _tape:StandardMaterial3D
 const Mount=preload("res://crossing/overwatch_mount.gd")
 const DISTRICTS:=len(Port.SURVEY)
-const PIECES:=DISTRICTS+9
+const PIECES:=DISTRICTS+11
 var mount:Mount
 var _steady:=false
 var _task:={"site":23,"sun_dir":Vector3(-.45,.64,-.54).normalized(),"horizon":"8d908a","sky":"5d737e","fog":.002,"sun":"ffe6c8","fires":[]}
@@ -49,11 +49,11 @@ class Survey:
 		match index-DISTRICTS:
 			0:return [Port.new().water()]
 			1,2:return [Port.new().rescue(index-DISTRICTS-1)]
-			3,4,5:
+			3,4,5,6,7:
 				var kind:=index-DISTRICTS-3
 				return [Port.new().vehicle(kind),Port.new().armament(kind)]
-			7:return [Port.new().ferry_shell(detail)]
-			8:return Mount.sheets()
+			9:return [Port.new().ferry_shell(detail)]
+			10:return Mount.sheets()
 		return []
 
 	func prepare(route:Script,detail:bool)->Array:
@@ -192,21 +192,21 @@ func build(g)->bool:
 		van.name="Medic07" if i==0 else "Medic12"
 		_vehicles.append(van)
 		_base(Vector2(4.42,8.1))
-	elif _part<=n+5:
+	elif _part<=n+7:
 		_hull.append(batch[0].mesh())
 		_turret.append(batch[1].mesh())
-	elif _part==n+6:
+	elif _part==n+8:
 		for i in g.attackers.size():
 			var unit:Dictionary=g.attackers[i]
 			var material:=_ink(.75)
 			_bodies.append(_piece(_hull[unit.kind],material))
 			_guns.append(_piece(_turret[unit.kind],material,_bodies[i]))
 			_base(Vector2(6.4,6.4) if unit.kind==1 else Vector2(4.58,7.42))
-	elif _part==n+7:
+	elif _part==n+9:
 		var ferry:=_piece(batch[0].mesh(),_tint)
 		ferry.position=Port.SLIP
 		ferry.name="WhitecapFerry"
-	elif _part==n+8:
+	elif _part==n+10:
 		mount=Mount.new()
 		add_child(mount)
 		var housing:=_ink(.0)
@@ -230,7 +230,7 @@ func blast(p:Vector3,size:float,kind:String)->void:
 func impact_point(g,at:Vector2)->Vector3:
 	# Sample once on trigger down. Use the hull's sight plane for a vehicle
 	# shot, or extend the exact same ray to the concrete or sea for a miss.
-	var sight:Vector3=g.point(at)
+	var sight:Vector3=g.point(at,g.flight.height(g))
 	for unit in g.attackers:
 		if unit.hp>.0 and unit.pos.distance_squared_to(at)<=27.8784:return sight
 	var eye:Vector3=g.cam.global_position
@@ -258,11 +258,11 @@ func _lines(g)->void:
 	var eye:Vector3=g.cam.global_position
 	for report in g.reports:
 		var u:float=1.-report.left/.53
-		var a:Vector3=g.point(report.from,2.34)
+		var a:Vector3=g.point(report.from,report.height)
 		var b:Vector3=g.point(report.to,1.06)
 		_tracer(a.lerp(b,maxf(.0,u-.36)),a.lerp(b,u),eye,.073,.153,Color(1.52,.18,.049))
 	for shell in g.shells:
-		var u:float=clampf(1.-shell.left/g.DELAY,.0,1.)
+		var u:float=clampf(1.-shell.left/shell.span,.0,1.)
 		var a:Vector3=shell.from
 		var b:Vector3=shell.impact
 		var front:=a.lerp(b,u)
@@ -273,6 +273,10 @@ func _lines(g)->void:
 			tail=mount.muzzle().lerp(tail,smoothstep(.24,.37,u))
 		var width:float=clampf(eye.distance_to(front)*.00177,.017,.247)
 		var narrow:float=clampf(eye.distance_to(tail)*.00115,.008,.177)
+		if shell.weapon>0:
+			width*=1.+shell.weapon*.86
+			narrow*=1.+shell.weapon*.86
+			_tracer(a,front,eye,narrow,width,Color(.87,.82,.69,.25),.16)
 		# A short exposure keeps the adjacent muzzle visually connected to
 		# the first frames of each shot under perspective foreshortening.
 		_tracer(tail,front,eye,narrow*3.1,width*2.5,Color(1.,.4,.12,.21),.31)
@@ -295,7 +299,7 @@ func sync(g,dt:float)->void:
 		truck.position=g.point(g.vans[i],.024)
 		truck.rotation.y=g.facing(g.progress-i*g.LEAD)
 		truck.material_override.set_shader_parameter("clock",g.clock)
-		var flash:float=g._driver_signal if i==0 else .0
+		var flash:=.0 if _steady else .58*maxf(.0,sin(g.clock*8.+i*PI))
 		truck.material_override.set_shader_parameter("driver_signal",flash)
 		_shadows[i].position=truck.position+Y*.044
 		_shadows[i].rotation.y=truck.rotation.y
@@ -305,12 +309,17 @@ func sync(g,dt:float)->void:
 		var rig:=_guns[i]
 		var lost:bool=a.hp<=.0
 		hull.position=g.point(a.pos,-.245 if lost else -.086)
-		hull.rotation=Vector3(.0,a.facing if a.kind==0 else .0,.13 if lost else .0)
+		hull.rotation=Vector3(.0,a.facing if a.kind in [0,3,4] else .0,.13 if lost else .0)
 		rig.position=Y*(1.36 if a.kind==1 else 1.118)+Z*(.0 if a.kind==1 else 1.033)
+		if a.kind==3:
+			hull.position.y=Port.WATERLINE+(-1.32 if lost else .0 if _steady else .124*sin(g.clock*2.+i))
+			rig.position=Y*1.69-Z*1.96
+		elif a.kind==4:rig.position=Y*1.56
 		rig.rotation.y=(g.clock*1.9 if not lost and a.kind==2 and not _steady else a.turn)-hull.rotation.y
 		if lost:rig.rotation.x=-.6
 		hull.material_override.set_shader_parameter("contact",-.4 if lost else .72)
 		hull.material_override.set_shader_parameter("blink",.0 if _steady else a.shot*5.)
+		_shadows[i+2].visible=a.kind!=3
 		_shadows[i+2].position=hull.position+Y*(.23 if lost else .064)
 		_shadows[i+2].rotation.y=hull.rotation.y
 	mount.pose(g)

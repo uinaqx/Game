@@ -80,21 +80,38 @@ button:focus-visible { outline:2px solid #f8edd7; outline-offset:3px }
   from { transform:translateY(.7%) rotate(1deg) }
   to { transform:translateY(-1.1%) rotate(-1deg) }
 }
+/* Portrait-only hosts keep their own chrome. Rotate just the two game surfaces. */
+.turned #game,.turned #splash {
+  inset:0 auto auto 0;
+  width:var(--surface-width,100vh); height:var(--surface-height,100vw);
+  transform-origin:0 0;
+  transform:rotate(90deg) translateY(-100%);
+}
+.turned #splash {
+  gap:min(2.2vh,4vw);
+  padding:max(var(--pad-top),10px) max(var(--pad-right),3vh)
+          max(var(--pad-bottom),10px) max(var(--pad-left),3vh);
+}
+.turned .gate { width:min(40vh,72vw,740px); margin-left:1vh }
+.turned .lightbox { width:min(42vh,76vw,920px) }
+.turned .tip { margin-top:2vw }
+.turned .stamp { font-size:clamp(11px,1.2vh,21px) }
+.turned h1 { margin:3vw 0 6vw }
 @media(max-aspect-ratio:1/1) {
-  #splash {
+  :root:not(.turned) #splash {
     flex-direction:column;
     background:
       linear-gradient(155deg,#26292300 14%,#10131066 47%,#101410 89%),
       radial-gradient(ellipse 90% 52% at 54% 25%,#52544b,#262b25 50%,#101310);
     gap:min(4vh,6vw);
   }
-  .lightbox { order:-1; width:min(84vw,46vh,620px) }
-  .gate { width:min(76vw,49vh,600px); margin-left:0 }
-  .stamp { font-size:clamp(11px,2.8vw,18px) }
-  h1 { margin:min(1.8vh,3.7vw) 0 min(4vh,8.5vw) }
-  .tip { margin-top:2.2vh }
-  .status { margin-bottom:1.2vh }
-  #splash::before { mask-image:linear-gradient(165deg,black 27%,transparent 72%) }
+  :root:not(.turned) .lightbox { order:-1; width:min(84vw,46vh,620px) }
+  :root:not(.turned) .gate { width:min(76vw,49vh,600px); margin-left:0 }
+  :root:not(.turned) .stamp { font-size:clamp(11px,2.8vw,18px) }
+  :root:not(.turned) h1 { margin:min(1.8vh,3.7vw) 0 min(4vh,8.5vw) }
+  :root:not(.turned) .tip { margin-top:2.2vh }
+  :root:not(.turned) .status { margin-bottom:1.2vh }
+  :root:not(.turned) #splash::before { mask-image:linear-gradient(165deg,black 27%,transparent 72%) }
 }
 @media(max-height:355px),(max-width:355px) {
   .error .lightbox { display:none }
@@ -104,41 +121,5 @@ button:focus-visible { outline:2px solid #f8edd7; outline-offset:3px }
 @media(max-height:235px) {
   .stamp,.tip { display:none }
   .error h1 { display:none }
-}
-#orient {
-  position:fixed;
-  top:max(var(--inset-top),min(22vh,var(--host-top,0px)),10px);
-  left:max(var(--inset-left),min(22vw,var(--host-left,0px)),12px);
-  z-index:20;
-  display:flex;
-  align-items:center;
-  background:rgba(16,19,16,.84);
-  border:1px solid rgba(214,181,162,.62);
-  border-radius:3px;
-  backdrop-filter:blur(6px);
-  -webkit-backdrop-filter:blur(6px);
-}
-#orient button {
-  margin:0;
-  min-height:36px;
-  align-self:auto;
-  border-radius:0;
-  line-height:1;
-}
-#orient-go {
-  background:transparent;
-  color:var(--amber);
-  padding:0 12px;
-  font-size:13px;
-  font-weight:700;
-  letter-spacing:.06em;
-}
-#orient-close {
-  background:transparent;
-  color:#b9b9aa;
-  padding:0 10px;
-  font-size:17px;
-  font-weight:500;
-  border-left:1px solid rgba(214,181,162,.24);
 }
 @media(prefers-reduced-motion:reduce) { #splash,#bar { transition:none }.artifact { animation:none } }

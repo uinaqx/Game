@@ -11,6 +11,11 @@ const O:=Vector3.ZERO
 const TOWER:=Vector3(-19.,0.,-57.)
 const FERRY:=Vector3(-44.,0.,-91.)
 const SEA:=-2.15
+# The relief road runs in +Z. Its outside kerb and the ferry apron form
+# the two solid abutments. Keep the observation lane open behind the net.
+const NET_Z:=-35.6
+const NET_X:=36.45
+const PIERS:=[30.46,42.44]
 
 # x, z, width, depth, solid height, collision material and local fixture.
 const SITE:=[
@@ -68,7 +73,12 @@ static func plan()->Dictionary:
 	var blocks:=[]
 	for m in SITE:
 		blocks.append({"rect":Rect2(m[0]-m[2]*.5,m[1]-m[3]*.5,m[2],m[3]),"h":m[4],"type":m[5]})
+	var fenders:Array[AABB]=[]
+	for x:float in PIERS:
+		fenders.append(AABB(Vector3(x-.39,.0,NET_Z-1.15),Vector3(.78,8.36,2.3)))
+		fenders.append(AABB(Vector3(x-.32,.0,NET_Z+1.15),Vector3(.64,2.36,11.5)))
 	return {
+		"fenders":fenders,
 		"name":"白塔渡场","operation":true,"site":22,"blocks":blocks,
 		"bounds":Rect2(-30.,-138.,60.,150.),"slab":Rect2(-30.6,-138.6,61.2,151.2),
 		"spawn":Vector3(0,0,4),"exit":Vector3(4,0,-136),"gate_x":4.,
@@ -76,9 +86,10 @@ static func plan()->Dictionary:
 			[Vector3(-2.5,0,-14.),Vector3(8.6,0,-16.),Vector3(-17.,0,-19.),Vector3(19.,0,-21.),Vector3(-6.,0,-24.),Vector3(1.,0,-29.)],
 			[Vector3(16.,0,-31.),Vector3(-15.,0,-35.),Vector3(4.,0,-38.),Vector3(23.,0,-45.),Vector3(-.3,0,-50.),Vector3(-9.,0,-52.)],
 			[Vector3(15.,0,-60.),Vector3(-10.,0,-61.),Vector3(8.,0,-69.),Vector3(-6.,0,-73.),Vector3(18.,0,-78.),Vector3(-24.,0,-81.)],
-			[Vector3(9.,0,-86.),Vector3(-14.,0,-91.),Vector3(19.,0,-96.),Vector3(-6.,0,-101.),Vector3(2.,0,-106.)],
-			[Vector3(27.,0,-109.),Vector3(27.,0,-113.),Vector3(27.,0,-117.),Vector3(27.,0,-121.),Vector3(27.,0,-125.)]
+			[Vector3(9.,0,-86.),Vector3(-14.,0,-91.),Vector3(19.,0,-96.),Vector3(-6.,0,-101.),Vector3(2.,0,-106.)]
 		],"snipers":[10,17,22],
+		# 23..27 were the five static guards in single file on the east ramp.
+		"flank_start":28,
 		"flank_posts":[
 			[0,"sentry",Vector3(-11.,0,-15.4)],[0,"smg",Vector3(15.8,0,-24.5)],
 			[1,"smg",Vector3(-23.,0,-32.4)],[1,"sentry",Vector3(-4.,0,-44.2)],
@@ -607,13 +618,32 @@ func _apron()->void:
 func _quays()->void:
 	k.box(Vector3(.0,-1.65,-63.),Vector3(61.,3.26,151.),SLATE,F.CAST)
 	k.box(Vector3(36.45,-1.67,-101.),Vector3(13.1,3.33,222.),CEMENT,F.CAST)
-	for z in [-35.6,-55.5]:
-		k.push(Vector3(30.46,0.,z))
-		k.box(Y*4.18,Vector3(.52,8.36,.52),INK)
-		k.box(Y*1.16,Vector3(.75,2.32,.75),ORANGE,F.CAUTION)
-		k.box(Y*8.48,Vector3(1.,.74,.87),ORANGE)
-		k.box(Y*8.98,Vector3(.65,.18,.45),WARM,F.LIT)
+	# Crash walls and drive rails form one choke point across both lanes.
+	for x:float in PIERS:
+		k.push(Vector3(x,0.,NET_Z))
+		k.box(Y*4.18,Vector3(.69,8.36,.62),INK)
+		k.box(Y*1.21,Vector3(.78,2.42,2.3),CEMENT,F.CAST)
+		k.box(Y*2.42,Vector3(.82,.17,2.32),ORANGE,F.CAUTION)
+		for d:float in [-1.,1.]:
+			k.beam(Vector3(.0,2.38,d*1.02),Vector3(.0,5.26,d*.17),.16,.15,SLATE)
+			k.box(Y*5.32+Z*d*.31,Vector3(.74,5.3,.09),LIME,F.INOX)
+		k.box(Y*8.46,Vector3(1.,.76,.96),ORANGE)
+		k.cylinder(Y*9.01,.184,.36,RED,10,F.LIT)
+		for j in 5:
+			var at:=Z*(2.30+2.3*j)
+			k.box(at+Y*1.18,Vector3(.64,2.36,2.28),CEMENT,F.CAST)
+			k.box(at+Y*2.37,Vector3(.68,.12,2.29),SLATE)
+			k.box(at+Y*1.45,Vector3(.66,.18,1.68),FOAM,F.PAINT)
 		k.pop()
+	k.box(Vector3(NET_X,8.42,NET_Z),Vector3(12.2,.42,.53),INK)
+	k.box(Vector3(NET_X,8.17,NET_Z),Vector3(11.5,.27,.58),ORANGE,F.CAUTION)
+	for d:float in [-1.,1.]:
+		k.box(Vector3(NET_X+d*2.85,.018,NET_Z-1.4),Vector3(5.28,.02,.33),FOAM,F.PAINT)
+	# A painted lead runs from the paired levers to the motor at the gate.
+	for i in 6:
+		k.box(Vector3(14.2+2.56*i,.036,-49.45),Vector3(1.88,.016,.15),ORANGE,F.PAINT)
+	k.box(Vector3(29.,.036,-42.52),Vector3(.14,.016,13.98),ORANGE,F.PAINT)
+	k.box(Vector3(29.67,.036,NET_Z),Vector3(1.48,.016,.16),ORANGE,F.PAINT)
 	for i in 12:
 		var z:=10.-i*12.
 		if i in [4,5,9,10,11]:continue
@@ -838,14 +868,14 @@ func animate(root:Node3D,_layout:Dictionary,paint:Material,tier:int)->void:
 		k.pop()
 	_spool=_part(root,paint,"WinchDrum",Vector3(-24.128,.988,-109.6))
 	for y in [.0,3.63]:
-		k.box(Y*y,Vector3(.22,.25,19.67),ORANGE,F.CAUTION)
-	for i in 28:
+		k.box(Y*y,Vector3(11.46,.25,.22),ORANGE,F.CAUTION)
+	for i in 17:
 		for dir in [-1.,1.]:
-			var z:=-9.46+i*.698
-			var top:=minf(3.61,(9.6-dir*z)*1.72)
-			if top>.1:k.beam(Vector3(.0,.05,z),Vector3(.0,top,z+dir*top/1.72),.041,.037,SLATE)
-	for i in 11:k.box(Vector3(.0,.0,-9.+i*1.8),Vector3(.36,.41,.36),INK)
-	_net=_part(root,paint,"LandingNet",Vector3(30.48,4.23,-45.55))
+			var x:float=-5.48+i*.685
+			var top:=minf(3.61,(5.58-dir*x)*1.72)
+			if top>.1:k.beam(Vector3(x,.05,0.),Vector3(x+dir*top/1.72,top,0.),.053,.051,SLATE)
+	for i in 7:k.box(Vector3(-5.1+i*1.7,.0,0.),Vector3(.36,.41,.36),INK)
+	_net=_part(root,paint,"LandingNet",Vector3(NET_X,4.23,NET_Z))
 	var shaft:=ShaderMaterial.new()
 	shaft.shader=Shader.new()
 	shaft.shader.code="""

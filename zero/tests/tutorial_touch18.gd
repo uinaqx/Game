@@ -3,6 +3,7 @@
 extends SceneTree
 const Director=preload("res://main.gd")
 const Driver=preload("tutorial_driver18.gd")
+const LessonHUD=preload("res://ui/tutorial_hud.gd")
 const Room=preload("res://combat/tutorial_plan.gd")
 var g:Director
 var s
@@ -31,16 +32,41 @@ func run()->void:
 	g.controls.touch=true
 	await drawn()
 	check_slots(["rifle","smg","pistol","blade_slot"])
-	g.controls.stick=Vector2.UP
-	g.controls.stick_id=-40
+	var input=g.controls
+	var yaw:float=g.fight.yaw
+	var pitch:float=g.fight.pitch
+	var center:=Vector2(132.,g.hud.h-140.)
+	var mid:=Vector2(g.hud.w*.55,g.hud.h*.48)
+	check(LessonHUD._tip(s,true,false).contains("疾跑"),"touch lesson names sprint")
+	point(1,center,true)
+	move(1,center+Vector2(0.,-40.))
+	check(not input.combat_input().get("run",false),"partial tilt walks")
+	var stray:=InputEventMouseMotion.new()
+	stray.relative=Vector2(90.,-80.)
+	input.feed(stray)
+	point(5,center+Vector2(83.,-14.),true)
+	move(5,mid)
+	check(input.stick_id==-41 and input.look_id==-1,"second left finger cannot hijack either axis")
+	point(5,mid,false)
+	await tap("sprint")
+	check(input.run_latch and input.combat_input().run,"tap enables sprint without full tilt")
 	ticks(54)
-	g.controls.stick=Vector2.ZERO
-	check(s.lesson==1,"touch run")
-	g.controls.stick=Vector2.LEFT
+	check(s.lesson==1 and input.touch,"touch sprint stays in touch mode")
+	check(absf(g.fight.yaw-yaw)+absf(g.fight.pitch-pitch)<.0001,"walking and compatibility pointer leave camera fixed")
+	point(3,mid,true)
+	move(3,mid+Vector2(34.,-7.))
+	ticks(1)
+	check(absf(g.fight.yaw-yaw)>.001 and input.stick_id==-41,"independent look during sprint")
+	point(3,mid,false)
+	await tap("sprint")
+	check(not input.run_latch,"sprint can be toggled off")
+	move(1,center+Vector2.LEFT*70.)
+	check(input.combat_input().get("run",false),"full tilt still sprints")
+	check(LessonHUD._tip(s,true,false).contains("闪避"),"separate dodge lesson")
 	await tap("dodge")
 	ticks(15)
-	g.controls.stick=Vector2.ZERO
-	g.controls.stick_id=-1
+	point(1,center,false)
+	check(input.movement().is_zero_approx(),"stick release clears movement")
 	check(s.lesson==2,"touch dodge")
 	check(Driver._go(s,0.,-8.42),"reach barrier")
 	ticks(6)
@@ -103,6 +129,19 @@ func check_slots(ids:Array)->void:
 	var b:Rect2=cells[ids[1]]
 	check(a.get_center().x>g.hud.w*.5 and a.end.y<=b.position.y and a.position.x==b.position.x,"stacked right-hand primaries")
 	check(b.end.y<=cells.pistol.position.y and cells.pistol.position.y==cells.knife.position.y,"fixed equipment shares the bottom row")
+
+func point(id:int,position:Vector2,down:bool)->void:
+	var e:=InputEventScreenTouch.new()
+	e.index=id
+	e.position=g.hud.origin+position*g.hud.ui_scale
+	e.pressed=down
+	g.controls.feed(e)
+
+func move(id:int,position:Vector2)->void:
+	var e:=InputEventScreenDrag.new()
+	e.index=id
+	e.position=g.hud.origin+position*g.hud.ui_scale
+	g.controls.feed(e)
 
 func event(id:String,finger:int,down:bool)->void:
 	var e:=InputEventScreenTouch.new()

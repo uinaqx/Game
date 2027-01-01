@@ -155,6 +155,14 @@ def pcm(key, raw, row, cue):
         start, end = int(.939*RATE), int(1.075*RATE)
         audio = audio[:end]
         audio[start:] *= .5 + .5*np.cos(np.linspace(0, math.pi, end-start))
+        # Slow only the trainer's first sentence, preserving pitch. Pad the
+        # final silence so WSOLA can flush its last analysis window.
+        duration = round(len(audio) / .85)
+        cmd = ['ffmpeg','-nostdin','-v','error','-f','f32le','-ar',str(RATE),'-ac','1',
+               '-i','pipe:0','-af','apad=pad_dur=0.12,atempo=0.85','-f','f32le','pipe:1']
+        slower = subprocess.check_output(cmd, input=np.asarray(audio,dtype='<f4').tobytes())
+        audio = np.frombuffer(slower,dtype='<f4')[:duration]
+        require(len(audio)==duration, '教学首句变速后不完整')
     require(.08 <= len(audio)/RATE <= cue.allocated+.0001, f'{key} 超过游戏窗口')
     return audio
 

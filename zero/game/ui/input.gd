@@ -229,6 +229,7 @@ func held()->Dictionary:
 ## times between physics steps or the host presents a frame twice.
 func combat_input()->Dictionary:
 	var out:=held()
+	if touch and stick_id!=-1:out.touch_move=true
 	if (touch and stick.length_squared()>.81) or (pad and pad_axis.length_squared()>.81):out.run=true
 	if not armed():return out
 	out.free_sight=true
@@ -289,6 +290,9 @@ func _key(e:InputEventKey)->void:
 	if key==KEY_F and (walking() or g.mode=="fight" or (g.mode=="work" and g.job.done)):
 		g.action("breach");return
 	if sailing():
+		if g.job_id=="overwatch" and key in [KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3]:
+			g.work_command("air"+str(1+[KEY_1,KEY_2,KEY_3,KEY_KP_1,KEY_KP_2,KEY_KP_3].find(key)%3))
+			return
 		if DIR.has(key) or ARROWS.has(key):
 			keys[key]=true;g.manual();return
 		if key==KEY_E:g.work_command("swap");return
@@ -331,9 +335,9 @@ func _key(e:InputEventKey)->void:
 		elif key==KEY_C:g.action("coach")
 		return
 	if g.mode=="comic_read":
-		if go or key in [KEY_D,KEY_RIGHT,KEY_PAGEDOWN]:g.action("next")
+		if key in [KEY_F,KEY_SPACE]:g.action("skip")
+		elif go or key in [KEY_D,KEY_RIGHT,KEY_PAGEDOWN]:g.action("next")
 		elif key in [KEY_A,KEY_LEFT,KEY_BACKSPACE,KEY_PAGEUP]:g.action("prev")
-		elif key==KEY_F:g.action("skip")
 		return
 	if g.mode=="film":
 		if go:g.action("next")
@@ -391,13 +395,21 @@ func tap(token:int,px:Vector2,down:bool)->void:
 		_begin(action,token)
 		return
 	if g.mode=="fight" or walking() or roof() or sailing():
-		if not turret() and v.x<g.hud.w*.48 and stick_id<0:
-			stick_id=token;stick_center=v;stick=Vector2.ZERO
-			if roof():g.manual()
-		elif look_id<0:look_id=token
+		# Touch tokens are negative. Only -1 is free. Never hand a second
+		# movement finger to the camera, even if it crosses the centre.
+		if not turret() and v.x<g.hud.w*.5:
+			if stick_id==-1:
+				stick_id=token;stick_center=v;stick=Vector2.ZERO
+				if roof():g.manual()
+		elif look_id==-1:look_id=token
 	elif g.mode=="film":g.action("next")
 
 func feed(e:InputEvent)->void:
+	# Ignore compatibility mouse events from WebViews while touching the
+	# screen. A genuine mouse click after release still works on hybrids.
+	if e is InputEventMouse and touch:
+		if e is InputEventMouseMotion or e.device==InputEvent.DEVICE_ID_EMULATION:return
+		if stick_id!=-1 or look_id!=-1 or not _aim_drag.is_empty():return
 	if g.mode=="locker":
 		g.locker.feed(g,e)
 		return
@@ -405,6 +417,7 @@ func feed(e:InputEvent)->void:
 	if e is InputEventScreenTouch:
 		if not touch:_release_cursor()
 		touch=true;pad=false
+		if e.canceled and _aim_down_token==-e.index-40:_aim_down_token=-1
 		tap(-e.index-40,e.position,e.pressed and not e.canceled)
 	elif e is InputEventScreenDrag:
 		var token:int=-e.index-40
@@ -475,7 +488,7 @@ func feed(e:InputEvent)->void:
 			elif roof() or walking():drag=true
 			elif g.mode!="film":g.back()
 	elif e is InputEventMouseMotion:
-		if (armed() or turret()) and e.relative.length_squared()>.00001 and stick_id<0 and _aim_drag.is_empty():
+		if (armed() or turret()) and e.relative.length_squared()>.00001 and stick_id==-1 and _aim_drag.is_empty():
 			touch=false;pad=false
 			sync_mouse()
 			orbit+=e.relative
@@ -505,6 +518,9 @@ func feed(e:InputEvent)->void:
 		if b==JOY_BUTTON_A and ((walking() or g.mode=="fight") and g.prompt()!="" or (g.mode=="work" and g.job.done)):
 			g.action("breach");return
 		if sailing():
+			if g.job_id=="overwatch" and b in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT]:
+				g.work_command("air"+str(1+[JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT].find(b)))
+				return
 			if PAD_DIR.has(b):active[token]=["job_port","job_starboard","job_go","job_trim"][[JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN].find(b)];g.manual();return
 			if b==JOY_BUTTON_Y:g.work_command("swap");return
 			if b==JOY_BUTTON_RIGHT_SHOULDER and turret():_begin("attack",token);return

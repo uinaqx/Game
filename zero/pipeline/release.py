@@ -168,7 +168,7 @@ def audit(files):
     print('  %d files | %s bytes before ZIP' % (len(files), format(sum(map(len, files.values())), ',')))
 
 
-def package(folder, destination=THE_ZIP):
+def package(folder, destination=THE_ZIP, *, toy_limit=False):
     files = {name: (folder / name).read_bytes() for name in PAGE + ASSETS}
     audit(files)
     tmp = destination.with_suffix('.zip.tmp')
@@ -181,6 +181,10 @@ def package(folder, destination=THE_ZIP):
         assert z.testzip() is None
         assert len(z.namelist()) == len(files)
         assert all(files[k] == z.read(k) for k in z.namelist())
+    if toy_limit and tmp.stat().st_size >= 50_000_000:
+        size = tmp.stat().st_size
+        tmp.unlink()
+        raise ValueError(f'Toy ZIP must be below 50 MB, got {size:,} bytes. Previous ZIP retained.')
     tmp.replace(destination)
     print(' ', destination.name, format(destination.stat().st_size, ','), 'bytes')
     print('  SHA256', hashlib.sha256(destination.read_bytes()).hexdigest())
@@ -310,13 +314,35 @@ def build(args):
         css_old = ('if(isFullscreen||wantsFullWindow){width=Math.floor(window.innerWidth*scale);'
                    'height=Math.floor(window.innerHeight*scale)}'
                    'const csw=`${Math.floor(width/scale)}px`;const csh=`${Math.floor(height/scale)}px`;')
-        css_new = ('if(isFullscreen||wantsFullWindow){width=Math.floor(window.innerWidth*scale);'
-                   'height=Math.floor(window.innerHeight*scale)}'
-                   'const csw=isFullscreen||wantsFullWindow?`${window.innerWidth}px`:`${Math.floor(width/scale)}px`;'
-                   'const csh=isFullscreen||wantsFullWindow?`${window.innerHeight}px`:`${Math.floor(height/scale)}px`;')
+        css_new = ('const viewport=window.PostOffice;'
+                   'if(isFullscreen||wantsFullWindow){width=Math.floor(viewport.width*scale);'
+                   'height=Math.floor(viewport.height*scale)}'
+                   'const csw=(isFullscreen||wantsFullWindow?viewport.width:Math.floor(width/scale))+"px";'
+                   'const csh=(isFullscreen||wantsFullWindow?viewport.height:Math.floor(height/scale))+"px";')
+        # All touch and mouse positions must use the same axes as the rotated canvas.
+        pos_old = ('computePosition:function(evt,rect){const canvas=GodotConfig.canvas;'
+                   'const rw=canvas.width/rect.width;const rh=canvas.height/rect.height;'
+                   'const x=(evt.clientX-rect.x)*rw;const y=(evt.clientY-rect.y)*rh;return[x,y]}')
+        pos_new = 'computePosition:function(evt,rect){return window.PostOffice.position(evt,rect,GodotConfig.canvas)}'
+        # Godot also registers pointermove as a mouse event. Feeding touch twice
+        # steers the camera with the movement thumb and drops the mobile HUD.
+        move_old = ('function move_cb(evt){const rect=canvas.getBoundingClientRect();'
+                    'const pos=GodotInput.computePosition(evt,rect);const rw=canvas.width/rect.width;'
+                    'const rh=canvas.height/rect.height;const rel_pos_x=evt.movementX*rw;'
+                    'const rel_pos_y=evt.movementY*rh;')
+        move_new = ('function move_cb(evt){if(evt.pointerType==="touch"||evt.sourceCapabilities?.firesTouchEvents)return;'
+                    'const rect=canvas.getBoundingClientRect();const pos=GodotInput.computePosition(evt,rect);'
+                    'const turned=window.PostOffice.turned;'
+                    'const rel_pos_x=canvas.width*(turned?evt.movementY/rect.height:evt.movementX/rect.width);'
+                    'const rel_pos_y=canvas.height*(turned?-evt.movementX/rect.width:evt.movementY/rect.height);')
+        button_old = 'function button_cb(p_pressed,evt){const rect=canvas.getBoundingClientRect();'
+        button_new = ('function button_cb(p_pressed,evt){if(evt.sourceCapabilities?.firesTouchEvents)return;'
+                      'const rect=canvas.getBoundingClientRect();')
         gpu_old = 'powerPreference:webglPowerPreferences[powerPreference]'
         gpu_new = 'powerPreference:"high-performance"'
-        for old_s, new_s, label in [(dpr_old, dpr_new, 'getPixelRatio'), (css_old, css_new, 'updateSize CSS'), (gpu_old, gpu_new, 'powerPreference')]:
+        for old_s, new_s, label in [(dpr_old, dpr_new, 'getPixelRatio'), (css_old, css_new, 'updateSize CSS'), (gpu_old, gpu_new, 'powerPreference'),
+                                   (pos_old, pos_new, 'canvas input axes'), (move_old, move_new, 'pointer motion'),
+                                   (button_old, button_new, 'mouse buttons')]:
             if js.count(old_s) != 1:
                 raise RuntimeError(f'Review Godot Web template patch target: {label} (count={js.count(old_s)})')
             js = js.replace(old_s, new_s)
@@ -328,7 +354,7 @@ def build(args):
         sizes = {'./' + name: (game / name).stat().st_size for name in ('post.wasm', 'post.pck')}
         path = game / 'boot.js'
         path.write_text(path.read_text().replace('__POST_FILE_SIZES__', json.dumps(sizes)))
-        files = package(game, out / THE_ZIP.name)
+        files = package(game, out / THE_ZIP.name, toy_limit=not args.no_compact)
         for name, data in files.items():
             (dist / name).write_bytes(data)
         if not args.toy_only:

@@ -51,7 +51,7 @@ func split_view(on:bool)->void:
 		if _mirror:_mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		_ground.set_shader_parameter("reflection",false)
 
-static func survey(index:int,tier:int=1,custom=null,arrival:int=-1)->Dictionary:
+static func geometry(index:int,tier:int=1,custom=null,arrival:int=-1)->Dictionary:
 	var model=custom if custom else Ops.builder(index)
 	var data:Dictionary=model.plan() if custom else Ops.plan(index)
 	var kit:=Kit.new()
@@ -59,8 +59,12 @@ static func survey(index:int,tier:int=1,custom=null,arrival:int=-1)->Dictionary:
 	if arrival>=0:data.arrival=arrival
 	kit.configure(index-Ops.FIRST,tier)
 	model.build(kit,data)
-	return {"id":index,"kit":kit,"plan":data,"tier":tier,
-		"light":Bake.new().bake(data,kit.lamps)}
+	return {"id":index,"kit":kit,"plan":data,"tier":tier}
+
+static func survey(index:int,tier:int=1,custom=null,arrival:int=-1)->Dictionary:
+	var result:=geometry(index,tier,custom,arrival)
+	result.light=Bake.new().bake(result.plan,result.kit.lamps)
+	return result
 
 static func commit(destination:Dictionary,result:Dictionary)->void:
 	var kit:Kit=result.kit

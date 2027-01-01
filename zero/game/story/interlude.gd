@@ -37,6 +37,9 @@ const LEAVES:={
 }
 static var EXTRAS:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://story/comic_lines.json"))
 
+var preparing:=false
+var confirmed:=false
+var fraction:=.0
 var source:=""
 var dest:=""
 var index:=0
@@ -106,6 +109,9 @@ func begin(g,from:String,to:String)->bool:
 	if not ROUTES.has(from) or ROUTES[from].dest!=to:return false
 	if source!="" and source!=from:clear()
 	prefetch(from)
+	preparing=false
+	confirmed=false
+	fraction=.0
 	source=from
 	dest=to
 	index=0
@@ -133,6 +139,9 @@ func clear()->void:
 		var old=_drawn_by.get_ref()
 		if old:old.queue_redraw()
 		_drawn_by=null
+	preparing=false
+	confirmed=false
+	fraction=.0
 	source=""
 	dest=""
 	index=0

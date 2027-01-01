@@ -118,7 +118,7 @@ func play(skip:bool)->void:
 	check(g.summary.coast and g.summary.score==expected and g.summary.observer==detour and g.summary.time>162.,"incomplete report")
 	check(g.summary.intercept==("missed" if skip else "signal"),"debrief of the two air paths "+str(g.summary))
 	check(g.summary.faults>=0 and g.run.jobs==1 and air.taps>4,"flight")
-	check(g.run.radio_log.has("eye_open") and g.run.radio_log.has("eye_reply"),"radio record")
+	check(g.run.radio_log.has("eye_first") and g.run.radio_log.has("eye_last"),"radio record")
 	check(g.run.rescue.has("observer") and air!=null,"carried decisions")
 	print("07 / ",seen," ",snappedf(g.summary.time,.01)," s / skips ",skip," / clicks ",taps," / ",g.summary)
 

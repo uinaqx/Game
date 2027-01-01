@@ -68,7 +68,6 @@ func select(sim,dt:float)->int:
 		var f:Dictionary=sim.foes[i]
 		if not sim._live(i):continue
 		var marked:bool=i==a.mark
-		if not marked and f.get("standby",false) and sim.index==22 and f.get("sector_id",0)==4:continue
 		var gap:float=a.pos.distance_to(f.pos)
 		var limit:float=MARK_RANGE if marked else REACH
 		if a.gun!="rifle":limit=minf(limit,Arsenal.GUNS[a.gun].reach)

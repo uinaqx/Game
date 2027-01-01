@@ -101,18 +101,20 @@ func _initialize()->void:
 		east.tick(DT,Vector2.ZERO,Vector3.INF,{})
 		base.tick(DT,Vector2.ZERO,Vector3.INF,{})
 	ok(east.battle.tanks[1].cool>6. and "observer" in events,"spotter delays gun")
-	for i in range(23,28):
-		var f=east.foes[i-23]
-		ok(f.pos==east.roster[i].at and f.standby and f.hp>.0,"present and guarding "+str(i))
+	for i in range(23,28):ok(not east.posts.has(i),"no guard at retired ramp post "+str(i))
 	east.battle.tanks[1].down=true
 	east._finish_station()
 	for i in 162:east.tick(DT,Vector2.ZERO,Vector3.INF,{})
-	ok("east" in events,"east attack")
-	for i in range(23,28):ok(not east.foes[i-23].standby,"advance from east "+str(i))
+	ok("east" not in events,"no phantom east assault")
 	var spy=scenario(20)
 	spy.battle.pair=1
-	spy.player.pos=spy.foes[2].pos+Vector3.RIGHT*1.58
+	spy.player.pos=Vector3(-10.6,0.,-25.7)
 	spy.tick(DT,Vector2.ZERO,Vector3.INF,{})
-	ok(spy.battle.alarm,"avoid stepping on the search team")
+	ok(not spy.battle.alarm,"empty relay walk cannot raise the alarm")
+	for i in range(2,6):ok(not spy.posts.has(i),"no frozen flank guard")
+	var legacy=scenario(20,{},{"task":1,"pair":2,"mask":255})
+	ok(legacy.lost_mask==195 and legacy.kills==4 and legacy.foes.size()==6,"old side post kills are not counted twice")
+	var pier=scenario(22,{},{"task":1,"mask":(31<<23)|(1<<35),"section":[]})
+	ok(pier.lost_mask==(1<<35) and pier.kills==1 and pier.foes.size()==30,"legacy east row ignored without shifting the flank")
 	print("Road aid and reserve ",checks," checks ",fails," failures")
 	quit(int(fails>0))

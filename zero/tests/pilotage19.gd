@@ -58,7 +58,7 @@ func _targets(at:Vector3,ids:Array)->void:
 				_sight(shots._start,hit.point)
 
 func _covered(at:Vector3)->void:
-	for id in [6,7]:
+	for id in [2,3]:
 		var body:=shots.targets.pose(foes[id])
 		for point:Vector3 in [body.sternum,body.head*Vector3(0.,.125,0.)]:
 			var forward:=at.direction_to(point.slide(Vector3.UP))
@@ -156,14 +156,14 @@ func _run()->void:
 				_sight(p+Vector3.BACK*43.,p+Vector3.FORWARD*182.)
 		for place:Vector3 in [plan.spawn,plan.spawn+Vector3(-2.05,0.,-1.42),plan.stations[0][0],plan.stations[0][1]]:
 			_targets(place,[0,1])
-			for other in plan.groups[2]:
+			for other in plan.groups[1]:
 				_check(not space.can_shoot(place,other),"watch room covers %s to %s"%[place,other])
 		for lane:Vector3 in plan.stations[0]:
 			for z in 38:
 				var at:=lane-Vector3.BACK*z
 				if space.clear(at):_covered(at)
 		for place:Vector3 in plan.relay:
-			_targets(place,[6,7])
+			_targets(place,[2,3])
 	_motion()
 	print("Pilot station: ",checks," checks, ",mistakes," issues")
 	quit(int(mistakes>0))

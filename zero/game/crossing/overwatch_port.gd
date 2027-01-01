@@ -14,7 +14,7 @@ const FILM:=60
 const SLAB:=61
 const CRANES:="c97b47"
 const LIME:="d9b063"
-const SURVEY:=[-86.,-41.,4.,49.,94.,139.,184.,229.,274.,319.,364.,409.]
+const SURVEY:=[-86.,-41.,4.,49.,94.,139.,184.,229.,274.,319.,364.,409.,-131.,-176.,-221.,-266.,-311.,-356.,-401.,-446.,-491.]
 const SLIP:=Vector3(-44.24,-.111,-388.42)
 const FERRY=preload("res://front/whitecap_ferry.gd")
 const WHARF_MIN:=-33.
@@ -36,7 +36,7 @@ func _road(g,d:float,end:float)->void:
 		var b:=_edge(g,d,7.87)
 		var c:=_edge(g,next,7.87)
 		var e:=_edge(g,next,-7.87)
-		var water:=d>=116.5 and d<161.5
+		var water:=(d>=116.5 and d<161.5) or (d>=-288.5 and d< -108.5)
 		var concrete:=ROAD if not water else "596264"
 		quad(a,b,c,e,Y,shade(concrete,FILM))
 		layer.uv[-4]=Vector2(-7.87,d)
@@ -518,13 +518,71 @@ static func on_water(g,p:Vector2)->bool:
 		if f.x>7. and absf(f.y-FERRY.DOOR.z)<3.39:return false
 		return true
 	if absf(p.x)>78.:return true
-	if p.y<-431.5 or p.y>108.5:return true
+	if p.y<-431.5 or p.y>513.5:return true
+	if p.y>108.5 and p.y<288.5:return absf(p.x-g.route(-p.y))>8.29
 	if absf(p.y+139.)>22.5 or absf(p.x-g.route(-p.y))<8.29:return false
 	return not platform(g,signf(p.x-g.route(-p.y))).has_point(p)
 
 func water()->Sheet:
 	face(Vector3(.0,WATERLINE,-181.),X*2400.,-Z*2400.,"426669",F.SEA)
 	return background
+
+# The outer causeway has four open spans. Keep buoy and trestle positions
+# away from the fast boats, and let the sea continue under the road.
+func _causeway(g,n:int,d:float)->void:
+	for i in 3:
+		var z:=d+15.*(i-1)
+		push(g.point(g.lane(z),.0),g.facing(z))
+		box(-Y*.8,Vector3(18.,.74,2.76),STONE,F.CAST)
+		for side:float in SIDES:
+			var p:=X*7.8*side
+			cylinder(p-Y*2.,1.23,3.7,STONE,10,F.CAST)
+			if i==1 and n in [12,15]:
+				box(p+Y*6.,Vector3(1.45,14.,2.),STONE,F.CAST)
+				box(p+Y*12.7,Vector3(1.68,.82,2.22),BUOY)
+				cylinder(p+Y*13.22,.33,.47,LIME,7,F.LIT)
+				for end:float in SIDES:
+					for step in 4:
+						beam(p+Y*(9.+step),p+Z*end*(6.+5.*step)+Y*.55,.114,.114,ZINC)
+		pop()
+	for side:float in SIDES:
+		var p:=Vector3(side*55.,WATERLINE,-d+side*6.)
+		cylinder(p,.95,1.47,DARK,10)
+		cylinder(p+Y*.76,.82,.58,BUOY,10)
+		cylinder(p+Y*1.84,.15,1.82,SALT,7)
+		cylinder(p+Y*2.9,.31,.43,BUOY,8,F.LIT)
+		if (n%2==0)==(side>.0):
+			var pad:=Vector3(side*78.,-.44,-d)
+			box(pad,Vector3(24.,.88,30.),STONE,F.CAST)
+			for x in [-9.,9.]:
+				for z in [-13.,.0,13.]:cylinder(pad+Vector3(x,-2.,z),1.54,4.8,ZINC,8)
+			_crane(pad+X*side*3.,PI if side>.0 else .0)
+			_boxes(pad+Vector3(-6.,.46,-10.),3,1,2)
+
+func _rail_yard(n:int,d:float)->void:
+	box(Vector3(.0,-1.24,-d),Vector3(156.,2.284,45.),STONE,SLAB)
+	for side:float in SIDES:
+		var base:=Vector3(side*41.,-.09,-d)
+		for j in 18:
+			box(base+Z*(j*2.5-21.25),Vector3(4.3,.18,.42),DARK)
+		for rail:float in SIDES:
+			box(base+X*rail*1.34+Y*.21,Vector3(.16,.21,45.),ZINC)
+		if side<.0 or n%2==0:
+			for i in 3:
+				var p:=base+Z*(i*15.-15.)
+				box(p+Y*.82,Vector3(3.86,.6,14.8),CHAR)
+				box(p+Y*2.67,Vector3(3.47,3.12,14.),PAINT[(n+i)%8],F.RIB)
+				for z in [-6.8,6.8]:box(p+Vector3(.0,4.28,z),Vector3(3.53,.16,.23),ZINC)
+		if n%2==0:
+			_shed(Vector3(side*61.,-.09,-d),22.,34.,8.,SKIN)
+		else:
+			_boxes(Vector3(side*59.-6.,-.09,-d-15.),4,4,2)
+		for i in 9:
+			box(base-X*side*7.+Z*(i*5.-20.),Vector3(.26,.03,3.72),LIME)
+		if n==16 or n==18:
+			for x in [34.,48.]:
+				box(Vector3(x*side,5.,-d),Vector3(.74,10.,1.1),CRANES,F.CAST)
+			box(base+Y*10.,Vector3(19.,1.17,1.41),CRANES,F.CAST)
 
 func landscape(g,n:int,detail:bool)->Sheet:
 	rich=detail
@@ -616,6 +674,8 @@ func landscape(g,n:int,detail:bool)->Sheet:
 					pop()
 				box(Vector3(side*1.48,1.31,4.7),Vector3(.622,.348,2.81),LIME)
 			pop()
+	elif n>=16:_rail_yard(n,d)
+	elif n>=12:_causeway(g,n,d)
 	else:_yards(n,d)
 	_road(g,d-22.5,d+22.5)
 	return background
@@ -657,7 +717,26 @@ func _wheels()->void:
 			tube(Vector3(s*1.08,.394,z),Vector3(s*1.14,.394,z),.29,ZINC,9)
 
 func vehicle(kind:int)->Sheet:
-	if kind==1:
+	if kind==3:
+		hull([[-.6,1.02,-3.83,3.7,.96],[1.16,1.69,-5.1,4.16,1.48]],DARK)
+		hull([[1.14,1.72,-5.1,4.16,1.48],[1.4,1.65,-4.95,4.02,1.43]],BUOY)
+		box(Y*1.45,Vector3(2.78,.24,6.82),STONE)
+		box(Y*1.94+Z*1.1,Vector3(2.26,1.,2.38),SKIN)
+		box(Y*2.62+Z*1.1,Vector3(2.14,.56,2.21),INK,F.GLASS)
+		box(Y*3.+Z*1.1,Vector3(2.35,.22,2.42),SALT)
+		tube(Y*3.+Z,Y*4.51+Z,.07,ZINC,6)
+		box(Y*4.25+Z,Vector3(1.09,.14,.16),BUOY)
+		for side:float in SIDES:
+			box(Vector3(side*.84,1.07,4.17),Vector3(.61,1.18,1.17),CHAR)
+			for z in [-2.,.0,2.]:
+				cylinder(Vector3(side*1.57,1.48,z),.237,.72,INK,8)
+			if rich:beam(Vector3(side*1.33,1.83,-3.),Vector3(side*1.33,1.83,3.),.086,.085,GRAY)
+	elif kind==4:
+		hull([[.36,1.5,-3.27,3.14,.48],[1.58,1.79,-2.66,2.92,.57]],SKIN)
+		for side:float in SIDES:
+			box(X*side*1.67+Y*.66,Vector3(.82,1.39,6.12),DARK)
+			for j in 12:box(Vector3(side*1.67,1.4,j*.5-2.75),Vector3(.93,.12,.41),ZINC)
+	elif kind==1:
 		cylinder(Y*.67,2.39,1.23,STONE,10,F.CAST)
 		orient(Y*1.33,Basis(X,-PI*.5))
 		ring(O,1.658,2.28,DARK,12)
@@ -700,7 +779,13 @@ func vehicle(kind:int)->Sheet:
 	return background
 
 func armament(kind:int)->Sheet:
-	if kind==2:
+	if kind==4:
+		cylinder(Y*.35,1.52,1.,SKIN,8)
+		tube(Y*.57,Y*.73-Z*5.2,.189,INK,9)
+		tube(Y*.73-Z*4.9,Y*.76-Z*5.6,.24,ZINC,9)
+		cylinder(Y*.94+X*.65,.47,.24,BUOY,10)
+		box(Z*1.12+Y*.57,Vector3(2.41,.81,.92),STONE)
+	elif kind==2:
 		var at:=Y*2.56
 		orient(at,Basis(X,.65))
 		cylinder(O,1.764,.213,INK,24)

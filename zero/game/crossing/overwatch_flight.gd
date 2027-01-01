@@ -1,58 +1,32 @@
-## The observation aircraft and its screen-space tracking sight have
-## independent drives. Only convoy telemetry moves the aircraft. At every
-## zoom the pier, reticle, rounds and vehicle brackets share the same lens.
+## Flight follows the road. The operator slews the optic around the aircraft,
+## with the same central ray shared by the crosshair, mount and projectile.
 extends RefCounted
 const UP:=Vector3.UP
-const ROOF:=3.12
+const Port=preload("res://crossing/overwatch_port.gd")
+var _plane:=1.66
 const STANDOFF:=86.
-const MARGIN:=Vector2(.048,.084)
-var sight:=Vector2.INF
+const TRAVEL:=Vector2(.56,.35)
+var sight:=Vector2.ZERO
 var altitude:=STANDOFF
 var bank:=.0
 var portrait:=1.
-var _size:=Vector2.ZERO
-var _last_zoom:=.0
-# Pan is measured as a fraction of the image. The aircraft keeps its
-# own path, even with the pointer held against a stop at full zoom.
-const TRAVEL:=Vector2(.145,.12)
 var pan:=Vector2.ZERO
 var _neutral:=Basis.IDENTITY
 
 func _orient(g)->void:
-	var scale:=tan(deg_to_rad(g.cam.fov)*.5)*2.
-	var axis:=Vector3(pan.x*scale*g.box.x/g.box.y,-pan.y*scale,-1.)
-	g.cam.basis=_neutral*Basis.looking_at(axis,UP)
-
-func slew(g,dt:float)->void:
-	# Preserve the ground point under the reticle as the mount catches
-	# up. Only the optics move, never a round already in flight.
-	var desired:=Vector2.ZERO
-	if not g._auto and sight.is_finite():
-		var travel:Vector2=(sight/g.box-Vector2(.5,.5))*2.55
-		desired=travel.clamp(-Vector2.ONE,Vector2.ONE)*TRAVEL
-		if g.reduced:desired*=.56
-	pan=pan.lerp(desired,1.-exp(-dt*10.))
-	_orient(g)
-	sight=image(g)
-	if not g._auto:aim(g,Vector2.ZERO)
+	g.cam.basis=_neutral*Basis.looking_at(Vector3(pan.x,-pan.y,-1.),UP)
 
 func track(g)->void:
 	var cam:Camera3D=g.cam
 	var view:Vector2=cam.get_viewport().get_visible_rect().size.max(Vector2.ONE)
 	portrait=clampf(view.y/view.x,1.,3.)
-	var lead:float=smoothstep(.0,2.6,g.t) if g.scanned and g.stage==0 else float(g.scanned)
-	# On the approach both vans fit in the frame, including the preceding
-	# call. Once identified, lead the road independently of the operator.
 	var d:float=g.progress
-	var loose:=1.-smoothstep(.0,.82,g.zoom)
-	var ahead:=lerpf(-2.05,8.5,lead)*(.32+.68*loose)
-	var target:Vector3=g.point(g.lane(d+ahead))
-	target.y=lerpf(ROOF,g.PLANE,lead)
+	var target:Vector3=g.point(g.lane(d+8.5))
 	# As the last gun goes silent, drift over the gangway. The tower and
 	# waiting transport stay visible until the operator puts the feed down.
 	if g.progress>331. and g.attackers[-1].hp<=.0:
 		var settle:=smoothstep(331.,353.,g.progress)*smoothstep(.0,1.89,g.clock-g.attackers[-1].destroyed)
-		target+=Vector3(-11.7,.0,-5.6)*settle*(.34+.66*loose)
+		target+=Vector3(-11.7,.0,-5.6)*settle
 	# The aircraft cuts the corners of the winding road and banks into
 	# bends. A stabilised optic holds the convoy inside the safe aperture.
 	var clock:float=g.clock
@@ -66,7 +40,7 @@ func track(g)->void:
 		aim+=Vector3(sin(clock*63.4),.0,cos(clock*69.1))*g._shook*.16
 	bank=.0 if steady else .019*sin(.196*clock)+.0018*(g.route(d+14.)-g.route(d-14.))
 	var eye:=target+Vector3(offset_x,altitude,boom)*portrait
-	var support:float=lerpf(28.,47.,lead)
+	var support:=42.
 	g.field=lerpf(82.,support,smoothstep(.0,1.,g.zoom))*portrait
 	g.box=view
 	var fov:=rad_to_deg(2.*atan(g.field*.5/eye.distance_to(target)))
@@ -80,22 +54,23 @@ func track(g)->void:
 	_neutral=cam.basis
 	_orient(g)
 
-func height(g)->float:
-	return g.PLANE if g.scanned else ROOF
+func height(_g)->float:
+	return _plane
 
 func image(g)->Vector2:
-	return g.cam.unproject_position(g.point(g.cursor,height(g)))
+	return g.box*.5
 
 func aim(g,delta:Vector2)->void:
-	# Screen-space deltas remain pixel-accurate while the aircraft moves.
-	# Changing optics preserves the selected ground point while it is visible.
-	# The aiming ray cannot meet the horizon at the allowed focal lengths.
-	if not sight.is_finite() or not is_equal_approx(g.zoom,_last_zoom) or not _size.is_equal_approx(g.box):
-		sight=image(g)
-		_last_zoom=g.zoom
-		_size=g.box
-	sight=(sight+delta).clamp(MARGIN*_size,(Vector2.ONE-MARGIN)*_size)
-	var origin:Vector3=g.cam.project_ray_origin(sight)
-	var ray:Vector3=g.cam.project_ray_normal(sight)
-	var at:=origin+ray*((height(g)-origin.y)/minf(-.001,ray.y))
+	sight=image(g)
+	if not delta.is_zero_approx():
+		var local:Vector3=_neutral.inverse()*g.cam.project_ray_normal(sight+delta)
+		pan=(Vector2(local.x,-local.y)/maxf(.01,-local.z)).clamp(-TRAVEL,TRAVEL)
+		_orient(g)
+	var origin:Vector3=g.cam.global_position
+	var ray:Vector3=-g.cam.global_basis.z
+	_plane=g.PLANE
+	var at:=origin+ray*((_plane-origin.y)/minf(-.001,ray.y))
+	if Port.on_water(g,Vector2(at.x,at.z)):
+		_plane=Port.WATERLINE+1.9
+		at=origin+ray*((_plane-origin.y)/minf(-.001,ray.y))
 	g.cursor=Vector2(at.x,at.z)

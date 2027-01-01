@@ -1,5 +1,5 @@
 extends "res://ui/menu.gd"
-const TOOLS={"attack":"攻击","heavy":"重击","guard":"格挡","dodge":"闪避","special":"特殊","ultimate":"终结","switch":"切换","target":"目标","aim":"瞄准","reload":"换弹","sprint":"冲刺","jump":"跳跃","center":"回正","shoulder":"换肩"}
+const TOOLS={"attack":"攻击","heavy":"重击","guard":"格挡","dodge":"闪避","special":"特殊","ultimate":"终结","switch":"切换","target":"目标","aim":"瞄准","reload":"换弹","sprint":"疾跑","jump":"跳跃","center":"回正","shoulder":"换肩"}
 const BADGES={"attack":"attack","heavy":"heavy","guard":"guard","dodge":"dodge","special":"skill","ultimate":"ultimate","switch":"switch","target":"target","aim":"aim","reload":"reload","sprint":"run","jump":"jump","center":"target","shoulder":"user"}
 const KMAP={"attack":"J","heavy":"K","guard":"L","dodge":"空格","special":"E","ultimate":"Q","switch":"X","target":"T","aim":"RMB","reload":"R","sprint":"Shift","jump":"空格","center":"Home","shoulder":"C"}
 const PMAP={"attack":"RB","heavy":"X","guard":"LB","dodge":"B","special":"Y","ultimate":"↑","switch":"←","target":"→","aim":"LT","reload":"A","sprint":"RB","jump":"A","center":"RS","shoulder":"LS"}
@@ -123,9 +123,9 @@ func _brief()->void:
 	else:vert(goal,x,y+166.,width-14.,25 if tall else 23,36.,WHITE,3,false,false)
 	var op:String=g.beat.controls
 	if id=="roofs":
-		op="左摇杆移动，按住 RB 冲刺。按 A 起跳。按得越久跳得越高，空中还能转向。" if pad else ("左侧摇杆移动，点冲刺切换跑速。按住跳跃能跳得更高，在空中也能转向。" if mobile else "WASD 移动，按住 Shift 冲刺，空格起跳。长按跳得更高，空中还能改方向。")
+		op="左摇杆移动，按住 RB 冲刺。按 A 起跳。按得越久跳得越高，空中还能转向。" if pad else ("左侧摇杆移动，点疾跑切换跑速。按住跳跃能跳得更高，在空中也能转向。" if mobile else "WASD 移动，按住 Shift 冲刺，空格起跳。长按跳得更高，空中还能改方向。")
 	elif id=="overwatch" and not mobile:
-		op="右摇杆移动，Y 切换镜头，LT 放大，RT 开火。" if pad else "鼠标移动准星，E 切换镜头，按住右键放大，左键开火。"
+		op="右摇杆瞄准，方向键左、上、右切换武器，LT 放大，RT 开火。" if pad else "鼠标瞄准，左键开火，右键放大。1 机炮，2 火箭弹，3 重型导弹。"
 	elif id=="skiff" and not mobile:op="左摇杆转舵，RT 开火，Y 切换武器。" if pad else "按住 A、D 转舵，S 减速。左键开火，E 切换火箭弹。"
 	elif id=="gondola":
 		var move:="按十字键上或下" if pad else "点前进或后退" if mobile else "按 W 或 S"
@@ -142,11 +142,13 @@ func _brief()->void:
 		hud_button("return","返回独立训练",Rect2(x,y+445.,width-4.,48.))
 
 func _stick()->void:
+	if g.mode in ["fight","walk","passage"]:
+		_round("sprint",228.,h-280.,94.,MOSS,1.,"疾跑")
 	var active:bool=g.controls.stick_id!=-1
 	var rest:=Vector2(125.,h-(237. if g.job_id=="roofs" and tall else 194.)) if g.job_id=="roofs" else (Vector2(125.,h-152.) if tall else Vector2(132.,h-140.))
 	var pivot:Vector2=g.controls.stick_center if active else rest
 	dot(pivot.x,pivot.y,79.,Color(DARK,.50))
-	if active and g.controls.stick.length_squared()>.81:
+	if active and (g.controls.stick.length_squared()>.81 or g.controls.run_latch):
 		stroke(pivot.x,pivot.y,79.,AMBER,2.6)
 	stroke(pivot.x,pivot.y,75.,Color(WHITE,.38),1.8)
 	for i in 4:

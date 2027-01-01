@@ -750,6 +750,8 @@ func drive(dt:float,move:Vector2,look:Vector2,held:Dictionary,pointer:Vector2)->
 	var pivot:=rect.get_center()
 	var precision:bool=sim.player.hand=="sniper" and held.get("aim",false)
 	var mouse_ads:bool=held.get("mouse_ads",false) or precision
+	# Knife auto-facing must not pan the view while the left thumb steers.
+	if not gun and held.get("touch_move",false):turn_free=2.2
 	var raw:Vector2=held.get("orbit",Vector2.ZERO)
 	var moved:=raw.length_squared()>.00001 or look.length_squared()>.00001
 	if precision or moved or held.get("new_pointer",false):_quiet_lock=false

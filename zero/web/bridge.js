@@ -55,12 +55,23 @@
   document.addEventListener?.('mousedown',()=>{
     if (wantsAim && !locked) aimMouse(true);
   });
+  // Use the actual viewport for layout. An accepted SDK call is not proof
+  // that a nested WebView has rotated. A touchscreen laptop can still use a mouse.
+  const coarse = !!window.matchMedia?.('(pointer: coarse)')?.matches;
+  const mobile = coarse || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+    (!!navigator.maxTouchPoints && !window.matchMedia?.('(pointer: fine)')?.matches);
   const bridge = window.PostOffice = {
     // The engine uses the same deployment key for its persistent fallback.
     // The directory URL and its explicit index document share one profile.
     storageKey: storeKey,
     aimMouse, aimLost:false,
-    touch: !!(navigator.maxTouchPoints || window.matchMedia?.('(pointer: coarse)')?.matches),
+    touch: mobile, turned:false, width:innerWidth, height:innerHeight,
+    // Invert the clockwise CSS rotation before scaling to the Godot framebuffer.
+    position(event, rect, canvas) {
+      const u=(event.clientX-rect.left)/rect.width;
+      const v=(event.clientY-rect.top)/rect.height;
+      return bridge.turned ? [v*canvas.width,(1-u)*canvas.height] : [u*canvas.width,v*canvas.height];
+    },
     left: 0, top: 0, right: 0, bottom: 0,
     cloudReady: false, cloudState: '', cloudValue: '', busy: false,
     readLocal() {
@@ -83,7 +94,7 @@
         if (await supported(sdk,'setContainerMode')) {
           if (sdk === host) {
             landscapeSent = true;
-            await sdk.setContainerMode({orientation:'landscape', immersive:true});
+            await guard(sdk.setContainerMode({orientation:'landscape', immersive:true}),2200);
           }
           return;
         }
@@ -94,7 +105,7 @@
             try { await screen.orientation?.lock?.('landscape'); } catch {}
           }
         }
-      } catch { /* Portrait controls remain usable. */ }
+      } catch { /* The local landscape surface stays active. */ }
     }
   };
   const keyAt = i => 'zero02_part_' + i;
@@ -148,11 +159,22 @@
     finally { if (token === generation) bridge.busy=false; }
   }
   function refresh() {
+    const turned=bridge.touch && innerHeight>innerWidth;
+    bridge.turned=turned;
+    bridge.width=Math.max(1,turned?innerHeight:innerWidth);
+    bridge.height=Math.max(1,turned?innerWidth:innerHeight);
+    doc.style.setProperty('--surface-width',bridge.width+'px');
+    doc.style.setProperty('--surface-height',bridge.height+'px');
+    doc.classList?.toggle('turned',turned);
     const css=getComputedStyle(doc);
-    for (const edge of Object.keys(safe)) {
-      const pad=parseFloat(css.getPropertyValue('--inset-'+edge))||0;
-      const span=edge==='top'||edge==='bottom'?innerHeight:innerWidth;
-      bridge[edge]=Math.min(.22,Math.max(0,pad,safe[edge])/Math.max(1,span));
+    const edges=turned ? {top:'right',right:'bottom',bottom:'left',left:'top'} :
+                         {top:'top',right:'right',bottom:'bottom',left:'left'};
+    for (const [edge, physical] of Object.entries(edges)) {
+      const pad=parseFloat(css.getPropertyValue('--inset-'+physical))||0;
+      const span=edge==='top'||edge==='bottom'?bridge.height:bridge.width;
+      const inset=Math.min(.22*span,Math.max(0,pad,safe[physical]));
+      bridge[edge]=inset/span;
+      doc.style.setProperty('--pad-'+edge,inset+'px');
     }
   }
   async function requestLandscape(sdk = host, token = generation) {
@@ -161,7 +183,7 @@
     try {
       if (await supported(sdk, 'setContainerMode')) {
         if (sdk === host && token === generation) {
-          await sdk.setContainerMode({orientation:'landscape', immersive:true});
+          await guard(sdk.setContainerMode({orientation:'landscape', immersive:true}),2200);
         }
       }
     } catch {
@@ -175,7 +197,7 @@
       safe[edge]=Number.isFinite(inset) ? Math.max(0,inset) : 0;
       doc.style.setProperty('--host-'+edge,safe[edge]+'px');
     }
-    if (state?.deviceType==='phone'||state?.deviceType==='tablet') {
+    if (['phone','tablet','mobile'].includes(state?.deviceType)) {
       bridge.touch=true;
       void requestLandscape();
     }
@@ -230,8 +252,13 @@
     }
     refresh();
   }
-  function tryLandscapeGesture() {
+  function tryLandscapeGesture(event) {
+    if ((event?.type==='touchstart'||event?.pointerType==='touch') && !bridge.touch) {
+      bridge.touch=true;
+      refresh();
+    }
     if (!bridge.touch || innerHeight <= innerWidth) return;
+    if (!host && window.toy) { void attach(); return; }
     if (host) {
       if (!landscapeSent) void requestLandscape();
       return;

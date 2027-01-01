@@ -172,10 +172,24 @@ func _read(skip:bool)->Array:
 		_check(book.index==1 and book.consumed==both,"pad next and no duplicate lines")
 	if not skip:await _pause()
 	var ids:Array=book.consumed.duplicate()
-	if skip and from=="mirrors":_pad(JOY_BUTTON_Y)
+	if g.animated() and from=="f14":
+		for i in 4200:
+			g.advance(DT)
+			if not book.preparing:break
+			if i%4==0:await process_frame
+		for i in 12:g.advance(DT)
+		_check(not book.preparing and g.mode=="comic_read" and not g.transfer.active and g.run.at==at,"ready waits for the reader")
+	if skip and from=="overwatch":keys.tap(KEY_SPACE)
+	elif skip and from=="mirrors":_pad(JOY_BUTTON_Y)
 	elif skip:keys.tap(KEY_F)
 	elif count==1:_pad(JOY_BUTTON_A)
 	else:keys.tap(KEY_ENTER)
+	if book.confirmed:
+		_check(book.preparing and g.mode=="comic_read" and not g.transfer.active and g.run.at==at,"early confirmation remains on comic")
+		for i in 4200:
+			g.advance(DT)
+			if not book.confirmed:break
+			if i%4==0:await process_frame
 	_check(book.count()==0 and g._comic_lines.is_empty() and g._next_page_cut<0,"reader dismissed")
 	return ids
 
@@ -236,7 +250,7 @@ func _route(from:String,skip:bool)->void:
 	_start(from)
 	# Exercise the native streamed transition on full reads, synchronous
 	# entry on skips. Varying the route start still uses the real save.
-	g._load_override=not skip
+	g._load_override=not skip or from=="overwatch"
 	g.advance(DT)
 	await _reach(from)
 	if not _check(g.mode=="comic_read" and g.pages20.source==from,"arrive in comic"):return

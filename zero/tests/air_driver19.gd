@@ -34,27 +34,6 @@ func _button(b:int,on:bool)->void:
 	g._input(e)
 	if on:taps+=1
 
-func _color()->void:
-	if mobile:
-		for row in g.hud.zones:
-			if row[0]!="swap":continue
-			var e:=InputEventScreenTouch.new()
-			e.index=1
-			e.position=g.hud.origin+row[1].get_center()*g.hud.ui_scale
-			e.pressed=true
-			g._input(e)
-			e.pressed=false
-			g._input(e)
-			return
-	else:
-		var key:=InputEventKey.new()
-		key.keycode=KEY_E
-		key.physical_keycode=KEY_E
-		key.pressed=true
-		g._input(key)
-		key.pressed=false
-		g._input(key)
-
 func shift(d:Vector2)->void:
 	if d.length()<.001:return
 	if mobile:
@@ -84,22 +63,17 @@ func shift(d:Vector2)->void:
 
 func step(dt:float)->void:
 	var j=g.job
-	if not j.scanned and j.thermal:_color()
-	var p:Vector2=j.vans[0]
 	var target:=-1
-	if j.scanned:
-		var gap:=INF
-		for i in j.attackers.size():
-			var u:Dictionary=j.attackers[i]
-			if u.hp<=.0 or (u.kind==2 and j.stage==0):continue
-			if absf(u.pos.y+j.progress)>35.:continue
-			var cost:float=u.pos.y*-1.-j.progress-15.*u.aim
-			if cost<gap:
-				gap=cost
-				target=i
-		p=j.lane(j.progress+9.) if target<0 else j.attackers[target].pos
-	var delta:Vector2=p-j.cursor
-	var shift_px:Vector2=delta*Vector2(1.,j.VERTICAL)*j.box.y/j.field
-	shift((shift_px*(1./[.64,1.,1.46][g.shelf.prefs.look])).limit_length(j.box.y*dt*1.34))
-	_button(MOUSE_BUTTON_RIGHT,not j.scanned)
-	_button(MOUSE_BUTTON_LEFT,target>=0 and delta.length()<2.25 and j.heat<.81)
+	var gap:=INF
+	for i in j.attackers.size():
+		var u:Dictionary=j.attackers[i]
+		if u.hp<=.0 or absf(u.pos.y+j.progress)>35.:continue
+		var cost:float=u.pos.y*-1.-j.progress-15.*u.aim
+		if cost<gap:
+			gap=cost
+			target=i
+	var p:Vector2=j.lane(j.progress+9.) if target<0 else j.attackers[target].pos
+	var y:float=-.61 if target>=0 and j.attackers[target].kind==3 else j.PLANE
+	var shift_px:Vector2=j.cam.unproject_position(j.point(p,y))-j.box*.5
+	shift((shift_px*(1./[.64,1.,1.46][g.shelf.prefs.look])).limit_length(j.box.y*dt*1.55))
+	_button(MOUSE_BUTTON_LEFT,target>=0 and p.distance_to(j.cursor)<2.25 and j.heat<.90)

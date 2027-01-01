@@ -26,7 +26,18 @@ func _initialize()->void:
 
 func run()->void:
 	var hill:=start(20)
-	verify(hill.total==14 and not hill.battle.platoon and hill.battle.lookout(),"Scope and lookout remain a two-person mission")
+	verify(hill.total==10 and not hill.battle.platoon and hill.battle.lookout(),"Scope and lookout remain a two-person mission")
+	var quay:=start(22)
+	var front:Dictionary=quay.battle.tanks[0]
+	front.age=16.
+	front.lock=1.
+	quay._finish_station()
+	var stopped:Vector3=quay.battle.tank_center(front)
+	for n in 120:quay.tick(DT,Vector2.ZERO,Vector3.INF,{})
+	verify(front.braked and front.lock==0. and front.cool>2. and quay.battle.tank_center(front)==stopped,"net catches the chassis and cancels the salvo")
+	verify(stopped.z+3.4<preload("res://front/whitecap.gd").NET_Z,"hull stops before the mesh")
+	var restored:=start(22,quay.snapshot())
+	verify(restored.battle.tank_center(restored.battle.tanks[0])==stopped,"load behind the stop line")
 	for site in [21,22]:
 		equal_weight(site)
 		battle(site)
@@ -64,7 +75,7 @@ func equal_weight(site:int)->void:
 func battle(site:int)->void:
 	var s:=start(site)
 	var p=s.battle.platoon
-	var n:=34 if site==21 else 36
+	var n:=34 if site==21 else 31
 	verify(s.foes.size()==n and s.total==n and n<=Drops.ROWS,"All defenders preloaded, equipment has matching capacity")
 	verify(p.troops.size()==12,"Two rifle sections")
 	var ordered:={}
@@ -81,7 +92,7 @@ func battle(site:int)->void:
 		if key.begins_with("line_"):reports[key]=true)
 	for i in s.foes.size():
 		var unit:Dictionary=s.foes[i]
-		if not s.space.clear(unit.pos) or unit.ticket!=i:valid_posts=false
+		if not s.space.clear(unit.pos) or unit.ticket!=(i+5 if site==22 and i>=23 else i):valid_posts=false
 		for j in i:
 			if unit.pos.distance_squared_to(s.foes[j].pos)<2.25:valid_posts=false
 	verify(valid_posts,"Distinct walkable posts on "+str(site))
@@ -130,7 +141,7 @@ func resume(site:int)->void:
 	p.troops[9].hp=42.35
 	s.task=1
 	s.player.pos=s.layout.stations[0][0]
-	s.lost_mask=(1<<(s.total-1))|1
+	s.lost_mask=(1<<int(s.roster.back().slot))|1
 	var snap:=Store.start(703)
 	snap.at=store.cuts.find_custom(func(r):return r.id=="f"+str(site))
 	snap.choice=1

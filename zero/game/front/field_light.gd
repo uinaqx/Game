@@ -64,17 +64,41 @@ func _lamp(p:Vector3,color:Color,extent:float)->void:
 			var i:=row+x*4
 			pixels[i]=mini(255,pixels[i]+int(strength*(1.-d)*(1.-d)/(1.+d*5.)))
 
-func bake(plan:Dictionary,lamps:Array)->Dictionary:
+# The same pixels are produced by the desktop worker and the web loader.
+# In a single-threaded WebView return control between small groups of lights.
+var _block_index:=0
+var _lamp_index:=0
+
+func begin(plan:Dictionary)->void:
+	_block_index=0
+	_lamp_index=0
 	var region:Rect2=plan.bounds.grow(5.)
 	origin=region.position
 	width=ceili(region.size.x*SCALE)
 	depth=ceili(region.size.y*SCALE)
 	pixels.resize(width*depth*4)
 	pixels.fill(0)
+
+func step(plan:Dictionary,lamps:Array,budget:int)->bool:
 	var sun:Vector3=plan.sun_dir
-	for item in plan.blocks:
-		if item.get("movable",false):continue # Dynamic shadow only.
+	while _block_index<plan.blocks.size() and budget>0:
+		var item:Dictionary=plan.blocks[_block_index]
+		_block_index+=1
+		if item.get("movable",false):continue
 		_block(item.rect,-Vector2(sun.x,sun.z)*item.h/maxf(.165,sun.y))
-	for source in lamps:_lamp(source[0],Color(source[1]) if source[1] is String else source[1],source[2])
+		budget-=1
+	while _lamp_index<lamps.size() and budget>0:
+		var source=lamps[_lamp_index]
+		_lamp_index+=1
+		_lamp(source[0],Color(source[1]) if source[1] is String else source[1],source[2])
+		budget-=1
+	return _block_index==plan.blocks.size() and _lamp_index==lamps.size()
+
+func finish()->Dictionary:
 	return {"image":Image.create_from_data(width,depth,false,Image.FORMAT_RGBA8,pixels),
 		"domain":Vector4(origin.x,origin.y,SCALE/width,SCALE/depth)}
+
+func bake(plan:Dictionary,lamps:Array)->Dictionary:
+	begin(plan)
+	step(plan,lamps,plan.blocks.size()+lamps.size())
+	return finish()

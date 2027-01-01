@@ -24,7 +24,7 @@ def validate(path, route):
     assert set(PAGES) == set(docs)
     assert set(FIELDS) == set(data[0])
     cues = manifest(route)
-    assert len(cues) == len(data) == len({r['台词ID'] for r in data}) == 105
+    assert len(cues) == len(data) == len({r['台词ID'] for r in data}) == 103
     assert sum(r['出现条件'] == '在北楼保留了现场录音' for r in data) == 1
     assert 'silence' not in cues
     pause = clips['explain']['lines'][1]

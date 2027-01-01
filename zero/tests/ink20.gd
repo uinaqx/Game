@@ -176,6 +176,9 @@ func _view(size:Vector2i,mobile:bool,pad:bool,large:bool)->void:
 			if reader._pending.is_empty():break
 			await process_frame
 		for key in Reader.ROUTES[from].pages:
+			reader.preparing=true
+			reader.confirmed=reader.index==1
+			reader.fraction=.64
 			g.controls.pad=pad
 			await _draw(key+"-%dx%d"%[size.x,size.y])
 			if reader.index>0:

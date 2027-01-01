@@ -105,7 +105,7 @@ func _sim(id:int,level:=1,c:Dictionary={},prior:Dictionary={}):
 	s.event.connect(func(x):events.append(x))
 	for p in [false,true]:Kit.restore(s,Kit.fresh("rifle","sniper","sniper"),p)
 	ok(s.space.used_bake,"uses graph "+str(id))
-	ok(s.total==[14,34,36][id-20] and s.roster.size()==s.total,"surveyed roster")
+	ok(s.total==[10,34,31][id-20] and s.roster.size()==s.total,"surveyed roster")
 	return s
 
 func steer(s,i:int,fire:=false,mate:=-1,second:=false)->void:
@@ -128,8 +128,8 @@ func _pairs(diff:int,side:int,manual:bool)->void:
 		var posts:Array=s.layout.stations[0] if idx==0 else s.layout.relay
 		s.player.pos=posts[side]
 		s.ally.pos=posts[1-side]
-		var lead:int=[0,6][idx]+side
-		var mate:int=[0,6][idx]+1-side
+		var lead:int=[0,2][idx]+side
+		var mate:int=[0,2][idx]+1-side
 		for i in 164:steer(s,lead if manual else mate,false,mate if manual else -1)
 		ok(b.pair==idx and s.stats.partner_shots==idx*int(manual),"no premature shot")
 		if not manual:
