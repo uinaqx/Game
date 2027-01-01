@@ -15,7 +15,7 @@ const Race=preload("res://crossing/roofs_race.gd")
 const PRIMARY="user://zero02.json"
 const SAFE="user://zero02.backup"
 const TEMP="user://zero02.pending"
-const BASE={"sound":true,"voice":4,"music":3,"effects":4,"difficulty":1,"quality":1,"reduced":false,"captions":true,"auto":true,"vibration":true,"look":1,"fps":false,"large":false,"comic":false}
+const BASE={"sound":true,"voice":4,"music":3,"effects":4,"difficulty":1,"quality":2,"reduced":false,"captions":true,"auto":true,"vibration":true,"look":1,"fps":false,"large":false,"comic":false,"cheat":false,"god":false}
 const COUNTS={"at":92,"choice":1,"seed_no":2147483000,"stage":4,"deck":26,"falls":500000,"lost":99999,"hits":500000,"perfects":500000,"kills":500000,"best":500000,"heard":127,"page":6,"clues":127,"jobs":6}
 var prefs:Dictionary=BASE.duplicate()
 const LINKS:={"f01":0,"inspection":1,"f03":2,"f17":3,"f05":4,"f07":6,"f09":8,"f10":9,"f11":10,"f02":11,"f06":12,"gondola":13,"f08":14}
@@ -257,14 +257,13 @@ func open(route:Array)->void:
 	cuts=route
 	# Seed the first desktop launch only. Existing quality and FPS choices win.
 	if OS.has_feature("zero_desktop"):
-		prefs.quality=0
+		prefs.quality=2
 		prefs.frame_limit=0
 		prefs.fullscreen=true
 	if testing:return
 	if OS.has_feature("web"):
 		host=JavaScriptBridge.get_interface("PostOffice")
 	if host:
-		if host.touch:prefs.quality=0
 		var local=host.readLocal()
 		if local is String and read(local):return
 	for name in [PRIMARY,SAFE]:

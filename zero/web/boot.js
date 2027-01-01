@@ -8,9 +8,17 @@
   const rail=get('rail');
   const bar=get('bar');
   const retry=get('retry');
+  const orient=get('orient');
+  const orientGo=get('orient-go');
+  const orientClose=get('orient-close');
   const offline=false;
   const sizes=__POST_FILE_SIZES__;
-  let complete=false, failed=false, stalled=false, visible=0, detach=0, waitTimer=0;
+  let complete=false, failed=false, stalled=false, orientDismissed=false, visible=0, detach=0, waitTimer=0;
+
+  function syncOrient() {
+    if (!orient) return;
+    orient.hidden=!(complete && !failed && !orientDismissed && !!window.PostOffice?.touch && innerHeight>innerWidth);
+  }
 
   function show(percent,message) {
     if (message!==step.textContent) step.textContent=message;
@@ -40,6 +48,11 @@
       visible>90?'正在准备现场':visible>45?'正在载入场景':'正在读取任务记录');
   }
   retry.addEventListener('click',()=>location.reload());
+  orientGo?.addEventListener('click',()=>{ void window.PostOffice?.expand(); });
+  orientClose?.addEventListener('click',()=>{ orientDismissed=true; if (orient) orient.hidden=true; });
+  addEventListener('resize',syncOrient);
+  addEventListener('orientationchange',syncOrient);
+  window.visualViewport?.addEventListener('resize',syncOrient);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('keydown',e=>{
     if (document.activeElement===canvas && !e.altKey && !e.ctrlKey && !e.metaKey &&
@@ -55,6 +68,7 @@
     clearTimeout(waitTimer);
     show(100,'准备就绪');
     retry.hidden=true;
+    syncOrient();
     requestAnimationFrame(()=>{
       if (failed) return;
       splash.classList.add('done');

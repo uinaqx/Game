@@ -142,6 +142,7 @@ var new_best:=false
 var summary:={}
 var confirm_for:=""
 var _ready_game:=false
+var _host_touch_synced:=false
 var _env:Environment
 var _frame_ms:=-1
 var _vibration_cd:=0.
@@ -258,17 +259,23 @@ func _input(e:InputEvent)->void:
 	controls.feed(e)
 func _resize()->void:
 	if not cam or not hud:return
+	if not _host_touch_synced and shelf.host!=null and bool(shelf.host.touch):
+		_host_touch_synced=true
+		if not controls.pad:
+			controls.touch=true
+			hud.queue_redraw()
 	controls.reset()
 	hud.reset()
 	var vp:=get_viewport()
 	var size:=vp.get_visible_rect().size
 	var q:int=shelf.prefs.quality
+	var web:=OS.has_feature("web")
 	# At phone widths the old scale could turn a distant target into a
 	# handful of pixels. Keep a 320 px short edge within the same area cap.
 	var target:float=maxf([.68,.91,1.,1.][q],320./maxf(1.,minf(size.x,size.y)))
-	var limit:float=[880.,1320.,2050.,3840.][q]
+	var limit:float=([880.,1280.,1600.,2050.] if web else [880.,1320.,2050.,3840.])[q]
 	vp.scaling_3d_scale=clampf(minf(target,limit/maxf(size.x,size.y)),.34,1.)
-	vp.msaa_3d=Viewport.MSAA_4X if q>=3 else Viewport.MSAA_2X if q==2 else Viewport.MSAA_DISABLED
+	vp.msaa_3d=(Viewport.MSAA_2X if q>=3 else Viewport.MSAA_DISABLED) if web else (Viewport.MSAA_4X if q>=3 else Viewport.MSAA_2X if q==2 else Viewport.MSAA_DISABLED)
 	duo.resize(self)
 	# Match the extra cascades to a larger atlas on native high-end GPUs.
 	if not OS.has_feature("web") and DisplayServer.get_name()!="headless":
@@ -287,6 +294,8 @@ func apply()->void:
 	_frame_budget()
 	_volumes()
 	var opt=shelf.prefs
+	Store.Arsenal.one_shot=bool(opt.get("cheat",false))
+	Store.Arsenal.god_mode=bool(opt.get("god",false))
 	if fight and is_instance_valid(fight):
 		fight.refresh_detail(int(opt.quality),bool(opt.reduced))
 	if is_instance_valid(passage):passage.refresh_detail(int(opt.quality),bool(opt.reduced))
@@ -1933,6 +1942,16 @@ func _set_pref(field:String,delta:int=1)->void:
 	if field in ["sound","voice","music","effects"]:
 		_volumes()
 	elif field=="comic":_ink()
+	elif field=="cheat":
+		Store.Arsenal.one_shot=bool(shelf.prefs.cheat)
+		toast("已开启开挂模式  /  一枪秒杀" if shelf.prefs.cheat else "已关闭开挂模式")
+	elif field=="god":
+		Store.Arsenal.god_mode=bool(shelf.prefs.god)
+		if Store.Arsenal.god_mode and fight and is_instance_valid(fight) and fight.sim:
+			fight.sim.player.hp=fight.sim.player.max_hp
+			if fight.sim.ally is Dictionary and fight.sim.ally.has("max_hp"):
+				fight.sim.ally.hp=fight.sim.ally.max_hp
+		toast("已开启锁血模式  /  无敌不死" if shelf.prefs.god else "已关闭锁血模式")
 	elif field=="fullscreen":_window_mode()
 	elif field=="frame_limit":_frame_budget()
 	elif field in ["quality","reduced"]:

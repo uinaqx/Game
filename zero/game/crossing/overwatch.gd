@@ -303,7 +303,7 @@ func _hit(p:Vector2,target:Vector3)->void:
 		if unit.hp<=.0 or (unit.kind==2 and stage==0):continue
 		var radius:float=unit.pos.distance_to(p)
 		if radius>5.28:continue
-		var amount:=(1. if radius<3.35 else .46)*Arsenal.PLAYER_HIT
+		var amount:float=unit.hp if Arsenal.one_shot else (1. if radius<3.35 else .46)*Arsenal.PLAYER_HIT
 		unit.hp=maxf(.0,unit.hp-amount)
 		unit.shot=.14
 		connected=true
@@ -336,6 +336,7 @@ func _enemy_fire(unit:Dictionary)->void:
 	cue.emit("launch",.46,.88)
 
 func _hit_car(report:Dictionary)->void:
+	if Arsenal.god_mode:return
 	# Both end up at the same road junction. The crew try to swerve
 	# under fire, the splash from a near impact still hurts the truck.
 	var i:int=report.car

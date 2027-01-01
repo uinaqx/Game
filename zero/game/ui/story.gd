@@ -115,7 +115,7 @@ func _subtitles(row:Dictionary,is_waiting:bool,age:float)->void:
 	if is_waiting:
 		icon("next",w-50.,h-32.+(0. if g.shelf.prefs.reduced else sin(clock*4.)*2.5),27.,AMBER)
 func _film_buttons()->void:
-	var d:=56. if tall or mobile else 44.
+	var d:=62. if tall or mobile else 44.
 	var y:=40. if not tall else 46.
 	ring_icon("pause","pause",w-44.,y,d)
 	ring_icon("skip","skip",w-51.-d,y,d)

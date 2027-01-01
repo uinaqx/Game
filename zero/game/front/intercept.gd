@@ -1,6 +1,7 @@
 ## The final run across the slip. The simulation owns the airframe, launch
 ## points and contact test; both local views render the same state.
 extends RefCounted
+const Arsenal=preload("res://combat/arsenal.gd")
 const UP:=Vector3.UP
 const EXIT:=12.4
 const LIMIT:=16.6
@@ -154,7 +155,7 @@ func cover_fire(s,point:Vector3)->void:
 
 func contact(s,shot:Dictionary)->void:
 	if not can_hit() or not shot.get("airframe",false) or shot.target>=0:return
-	var power:float=PRESSURE.get(shot.get("weapon",""),.0)
+	var power:float=hp if Arsenal.one_shot else PRESSURE.get(shot.get("weapon",""),.0)
 	if power<=.0:return
 	hp=maxf(.0,hp-power)
 	if _impact<=.0:

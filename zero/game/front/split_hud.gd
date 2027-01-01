@@ -65,12 +65,14 @@ func _draw()->void:
 	_panels.append(Rect2(.0,h*.87,w,h*.13))
 	_meters.update(sim)
 	_meters._sample(sim.ally)
+	if alive:_low_hp_glow(self_unit,sim)
 	if seat==0:
 		_sights.observe(sim)
 		if alive:_sights.incoming(self,sim)
 	elif self_unit.hit>.0 and alive:
 		veil(Rect2(.0,.0,w,h*.16),Color(AID,.28*self_unit.hit/.125),true)
 	_header(sim,self_unit,mate)
+	if alive:_low_hp_banner(self_unit,sim,true)
 	_cooperation(sim)
 	if alive:
 		if seat==0:

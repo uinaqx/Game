@@ -347,7 +347,7 @@ func _shoot(sim,fire:Support)->void:
 	elif REPORTS.has(a.hand):sim.cue.emit(REPORTS[a.hand][seq%3],.79,1.073)
 	for i in hits.size():
 		var hit:=hits[i]
-		hit.merge({"weapon":a.hand,"armor":false,"armor_damage":.0,"damage":.0,
+		hit.merge({"weapon":a.hand,"partner_manual":true,"armor":false,"armor_damage":.0,"damage":.0,
 			"killed":false,"staggered":false,"broken":false})
 		if hit.target>=0:
 			var f:Dictionary=sim.foes[hit.target]

@@ -193,14 +193,16 @@ func paint(ui:H,sim,training_range:bool,panels:Array[Rect2],seat:int=-1)->void:
 		_gallery(ui,actor,slots,training_range,panels)
 		return
 	var bank:Dictionary=actor.magazines if seat==1 else sim.magazines
-	var row:=41. if duo else 58. if touch else 53.
-	var width:=147. if duo else 150. if touch else 184. if ui.tall else 222.
-	var bottom:=39. if duo else 58. if touch else 43.
+	var row:=41. if duo else (52. if touch and not ui.tall else 58. if touch else 53.)
+	var width:=147. if duo else (156. if touch and not ui.tall else 150. if touch else 184. if ui.tall else 222.)
+	var bottom:=39. if duo else (52. if touch and not ui.tall else 58. if touch else 43.)
 	var size:=Vector2(width,row*2.+bottom)
 	var origin:=Vector2(ui.w-size.x-31.,ui.h-size.y-32.)
 	if duo:origin=Vector2(ui.w-size.x-19.,7.)
 	elif touch:
 		if ui.tall and ui.h>=885.:origin=Vector2(ui.w-size.x-14.,261.)
+		elif not ui.tall:
+			origin=Vector2(ui.w-size.x-96.,8.)
 		else:
 			# Keep the bottom row above the top edge of the aim buttons
 			# even on the shortest landscape safe area.
@@ -321,7 +323,7 @@ static func pickup_rect(ui:H,full:bool,duo:bool)->Rect2:
 	var y:=ui.h-196.
 	if duo:y=ui.h*.728
 	elif touch:
-		x=(ui.w-360.)*.5 if ui.tall else (ui.w-90.)*.5
+		x=(ui.w-360.)*.5 if ui.tall else (ui.w-186.)*.5
 		y=ui.h-325. if ui.tall else ui.h-176.
 	elif ui.tall:y=ui.h-225.
 	if touch and ui.tall and ui.h<=815.:

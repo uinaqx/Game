@@ -240,8 +240,10 @@ test('a late SDK updates the inset fractions, rotation, and immersive mode after
   const { win, bridge, css, fire } = page;
   win.toy = h.sdk;
   await page.clock.advance(260);
-  assert.deepEqual([...h.probes].sort(), ['getCloudStorage','getContainerState','onContainerChange','setCloudStorage']);
+  assert.deepEqual([...h.probes].sort(), ['getCloudStorage','getContainerState','onContainerChange','setCloudStorage','setContainerMode']);
   assert.equal(bridge.touch, true);
+  assert.equal(h.count('expand'), 1);
+  assert.deepEqual({ ...h.calls.find(([op]) => op === 'expand')[1] }, { orientation: 'landscape', immersive: true });
   assert.equal(bridge.top, 44 / 800);
   assert.equal(bridge.left, 12 / 400);
   assert.equal(css['--host-bottom'], '29px');
@@ -525,4 +527,42 @@ test('failed capability probing does not block local play or call the cloud serv
   bridge.backup('test');
   bridge.recover();
   assert.equal(h.count('put')+h.count('get'),0);
+});
+
+test('mobile host requests landscape automatically, desktop host does not', async () => {
+  const desktop = mockHost({
+    getContainerState: async () => ({ deviceType: 'pc', safeArea: { top: 0, left: 0, right: 0, bottom: 0 } })
+  });
+  const pcPage = await openPage(desktop);
+  await settle();
+  assert.equal(pcPage.bridge.touch, false);
+  assert.equal(desktop.count('expand'), 0);
+  assert.ok(!desktop.probes.includes('setContainerMode'));
+  await pcPage.bridge.expand();
+  assert.equal(desktop.count('expand'), 1);
+
+  const phone = mockHost();
+  const phonePage = await openPage(phone);
+  await settle();
+  assert.equal(phonePage.bridge.touch, true);
+  assert.equal(phone.count('expand'), 1);
+  assert.deepEqual({ ...phone.calls.find(([op]) => op === 'expand')[1] }, { orientation: 'landscape', immersive: true });
+});
+
+test('rejected pre-gesture setContainerMode retries on next touch gesture', async () => {
+  let attempts = 0;
+  const h = mockHost({
+    async setContainerMode(pref) {
+      attempts++;
+      h.calls.push(['expand', pref]);
+      if (attempts === 1) throw Error('gesture required');
+    }
+  });
+  const page = await openPage(h);
+  await settle();
+  assert.equal(attempts, 1);
+  page.fire('touchstart');
+  await settle();
+  assert.equal(attempts, 2);
+  assert.deepEqual({ ...h.calls.at(-1)[1] }, { orientation: 'landscape', immersive: true });
 });

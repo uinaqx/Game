@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build the self-contained Toy upload and a separate single-file preview."""
+from concurrent.futures import ThreadPoolExecutor
 import argparse
 import base64
 import gzip
@@ -35,14 +36,98 @@ MTIME = (2026, 12, 26, 0, 0, 0)
 
 def run(*args):
     child = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if '--import' in args and child.returncode and 'Fatal glibc error: pthread_mutex_lock.c:' in child.stdout:
-        print('Retrying interrupted Linux resource import')
+    if '--import' in args and child.returncode:
+        print('Retrying interrupted resource import')
         child = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     errors = [line for line in child.stdout.splitlines() if
               any(word in line for word in ('ERROR:', 'Parse Error:', 'SHADER ERROR:'))]
     if child.returncode or errors:
         print('\n'.join(errors[:25]))
         raise RuntimeError(child.stdout[-3500:])
+
+
+def _set_import_param(path, updates):
+    text = path.read_text(encoding='utf-8')
+    for key, value in updates.items():
+        pattern = re.compile(rf'^{re.escape(key)}=.*$', re.M)
+        line = f'{key}={value}'
+        if pattern.search(text):
+            text = pattern.sub(line, text)
+        else:
+            text = text.rstrip('\n') + '\n' + line + '\n'
+    path.write_text(text, encoding='utf-8')
+
+
+def _stage_compact(temp):
+    """Copy game sources to temp and apply safe size optimizations without touching SRC."""
+    staged = temp / 'game'
+    shutil.copytree(SRC, staged)
+    presets = staged / 'export_presets.cfg'
+    tpl = (ROOT / 'pipeline' / 'post8-web.zip').as_posix()
+    ptxt = presets.read_text(encoding='utf-8')
+    ptxt = re.sub(r'custom_template/release="[^"]*"', f'custom_template/release="{tpl}"', ptxt)
+    presets.write_text(ptxt, encoding='utf-8', newline='\n')
+
+    imported = staged / '.godot' / 'imported'
+    cleared_ctex = 0
+
+    def drop_ctex(stem_name):
+        nonlocal cleared_ctex
+        if not imported.is_dir():
+            return
+        for cache in imported.glob(f'{stem_name}-*.ctex'):
+            cache.unlink()
+            cleared_ctex += 1
+
+    # 1. Sky dome cloud density map: keep lossless mode=0 (no YUV channel bleed), cap to 1024px.
+    clouds_imp = staged / 'world' / 'marine_clouds.png.import'
+    if clouds_imp.is_file():
+        _set_import_param(clouds_imp, {'process/size_limit': '1024'})
+        drop_ctex('marine_clouds.png')
+
+    # 2. Ordinary RGB instrument artwork & illustrated panels/cards: moderate lossy WebP.
+    cab_imp = staged / 'shots' / 'cab_instruments.webp.import'
+    if cab_imp.is_file():
+        _set_import_param(cab_imp, {'compress/mode': '1', 'compress/lossy_quality': '0.84'})
+        drop_ctex('cab_instruments.webp')
+
+    for folder, quality in ((staged / 'story' / 'panels', '0.80'), (staged / 'front' / 'cards', '0.76')):
+        if not folder.is_dir():
+            continue
+        for imp in sorted(folder.glob('*.webp.import')):
+            _set_import_param(imp, {'compress/mode': '1', 'compress/lossy_quality': quality})
+            drop_ctex(imp.name[:-len('.import')])
+
+    # 3. Re-encode 24kHz mono dialogue voices from q6 (~81 kbps) to q2 (~47 kbps) in staging only.
+    ffmpeg = shutil.which('ffmpeg')
+    voice_dir = staged / 'voice'
+    reencoded = 0
+    if ffmpeg and voice_dir.is_dir():
+        oggs = sorted(voice_dir.glob('v*.ogg'))
+
+        def encode_one(src):
+            out = src.with_suffix('.ogg.tmp')
+            subprocess.run(
+                [ffmpeg, '-nostdin', '-v', 'error', '-y', '-i', str(src),
+                 '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '2', '-f', 'ogg', str(out)],
+                check=True,
+            )
+            data = out.read_bytes()
+            if len(data) < 64 or data[:4] != b'OggS':
+                raise RuntimeError(f'Invalid re-encoded Ogg: {src.name}')
+            out.replace(src)
+
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as pool:
+            list(pool.map(encode_one, oggs))
+        reencoded = len(oggs)
+        if imported.is_dir():
+            for cache in imported.glob('v*.ogg-*.oggvorbisstr'):
+                cache.unlink()
+    elif not ffmpeg:
+        print('Warning: ffmpeg not found; skipping voice bitrate compaction.')
+
+    print(f'Staged compact build: cleared {cleared_ctex} texture caches, re-encoded {reencoded} voice clips.')
+    return staged
 
 
 class Refs(HTMLParser):
@@ -177,8 +262,9 @@ def build(args):
             base = args.export_dir
         else:
             base = temp
-            run(args.godot, '--headless', '--path', str(SRC), '--import', '--quit')
-            run(args.godot, '--headless', '--path', str(SRC), '--export-release', 'Web', str(base / 'post.html'))
+            project = SRC if args.no_compact else _stage_compact(temp)
+            run(args.godot, '--headless', '--path', str(project), '--import', '--quit')
+            run(args.godot, '--headless', '--path', str(project), '--export-release', 'Web', str(base / 'post.html'))
         game = temp / 'toy'
         game.mkdir()
         for name in ASSETS:
@@ -214,6 +300,26 @@ def build(args):
         if js.count(shared) != 1:
             raise RuntimeError('Review the current Godot IndexedDB implementation.')
         js = js.replace(shared, 'IDBFS.indexedDB().open(name+":"+window.PostOffice.storageKey,IDBFS.DB_VERSION)')
+        # Web fullscreen performance: cap backing buffer long edge at 1600 px,
+        # avoid 1 px CSS floor seams, and request high-performance GPU context.
+        dpr_old = 'getPixelRatio:function(){return GodotDisplayScreen.hidpi?window.devicePixelRatio||1:1}'
+        dpr_new = ('getPixelRatio:function(){if(!GodotDisplayScreen.hidpi)return 1;'
+                   'const dpr=window.devicePixelRatio||1;'
+                   'const span=Math.max(window.innerWidth||1,window.innerHeight||1);'
+                   'return Math.max(0.5,Math.min(dpr,1600/span))}')
+        css_old = ('if(isFullscreen||wantsFullWindow){width=Math.floor(window.innerWidth*scale);'
+                   'height=Math.floor(window.innerHeight*scale)}'
+                   'const csw=`${Math.floor(width/scale)}px`;const csh=`${Math.floor(height/scale)}px`;')
+        css_new = ('if(isFullscreen||wantsFullWindow){width=Math.floor(window.innerWidth*scale);'
+                   'height=Math.floor(window.innerHeight*scale)}'
+                   'const csw=isFullscreen||wantsFullWindow?`${window.innerWidth}px`:`${Math.floor(width/scale)}px`;'
+                   'const csh=isFullscreen||wantsFullWindow?`${window.innerHeight}px`:`${Math.floor(height/scale)}px`;')
+        gpu_old = 'powerPreference:webglPowerPreferences[powerPreference]'
+        gpu_new = 'powerPreference:"high-performance"'
+        for old_s, new_s, label in [(dpr_old, dpr_new, 'getPixelRatio'), (css_old, css_new, 'updateSize CSS'), (gpu_old, gpu_new, 'powerPreference')]:
+            if js.count(old_s) != 1:
+                raise RuntimeError(f'Review Godot Web template patch target: {label} (count={js.count(old_s)})')
+            js = js.replace(old_s, new_s)
         boot_lib.write_text(js)
         for name in ASSETS[3:]:
             # Only the URL line in a decorative comment changes. Keep the MIT license in full.
@@ -235,5 +341,6 @@ if __name__ == '__main__':
     cli.add_argument('--dist', type=Path, default=DIST, help='Directory for the 12 deployable static files')
     cli.add_argument('--export-dir', type=Path, help='Reuse an existing Godot post.html export for shell iteration')
     cli.add_argument('--toy-only', action='store_true')
+    cli.add_argument('--no-compact', action='store_true', help='Skip staged texture/voice size compaction')
     cli.add_argument('--godot', default=os.environ.get('GODOT', 'godot'))
     build(cli.parse_args())

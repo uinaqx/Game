@@ -30,6 +30,11 @@ var aim:=false
 var pointer:=Vector2.INF
 var drag:=false
 var run_latch:=false
+var aim_latch:=false
+var _aim_down_at:=-1.
+var _aim_down_token:=-1
+var _aim_down_was_latched:=false
+var _aim_down_fired:=false
 var left_click:=false
 var orbit:=Vector2.ZERO
 var press_px:=Vector2.INF
@@ -186,6 +191,11 @@ func reset()->void:
 	drag=false
 	pointer=Vector2.INF
 	run_latch=false
+	aim_latch=false
+	_aim_down_at=-1.
+	_aim_down_token=-1
+	_aim_down_was_latched=false
+	_aim_down_fired=false
 	left_click=false
 	trigger=false
 	aim=false
@@ -210,6 +220,10 @@ func held()->Dictionary:
 	var out:={}
 	for what in active.values():out[what]=true
 	if run_latch:out.run=true
+	if aim_latch:
+		if armed() and not (g.mode=="fight" and is_instance_valid(g.fight) and g.fight.sim.player.hand=="knife"):
+			out.aim=true
+		else:aim_latch=false
 	return out
 ## Only consume pointer deltas once, even if the HUD reads held() several
 ## times between physics steps or the host presents a frame twice.
@@ -344,6 +358,11 @@ func _key(e:InputEventKey)->void:
 
 func tap(token:int,px:Vector2,down:bool)->void:
 	if not down:
+		var aim_drag_dist:float=_aim_drag.get(token,Vector2.ZERO).length()
+		if token==_aim_down_token:
+			if not _aim_down_was_latched and not _aim_down_fired and (g.clock-_aim_down_at)<.28 and aim_drag_dist<14. and armed():
+				aim_latch=true
+			_aim_down_token=-1
 		if fingers.get(token,"")=="take_drop":_take(token,false)
 		_aim_drag.erase(token)
 		_touch_position.erase(token)
@@ -359,6 +378,16 @@ func tap(token:int,px:Vector2,down:bool)->void:
 		fingers[token]=action
 		if token<=-40 and action in ["attack","aim"] and (armed() or turret()):
 			_aim_drag[token]=Vector2.ZERO
+		if token<=-40 and action=="aim" and armed() and not turret():
+			_aim_down_token=token
+			_aim_down_at=g.clock
+			_aim_down_was_latched=aim_latch
+			_aim_down_fired=false
+			if aim_latch:aim_latch=false
+		elif action=="attack" and _aim_down_token!=-1:
+			_aim_down_fired=true
+		elif action in ["dodge","reload","switch","blade_slot","knife","guard","heavy","special","ultimate","pause"]:
+			aim_latch=false
 		_begin(action,token)
 		return
 	if g.mode=="fight" or walking() or roof() or sailing():
@@ -385,7 +414,14 @@ func feed(e:InputEvent)->void:
 		var drag_px:Vector2=e.position-_touch_position[token]
 		_touch_position[token]=e.position
 		if token==stick_id:
-			stick=((g.hud.to_local_ui(e.position)-stick_center)/65.).limit_length()
+			var pos_ui:Vector2=g.hud.to_local_ui(e.position)
+			var offset:Vector2=pos_ui-stick_center
+			if offset.length()>92.:
+				stick_center+=offset.normalized()*(offset.length()-92.)
+				stick_center.x=clampf(stick_center.x,56.,maxf(56.,g.hud.w*.44))
+				stick_center.y=clampf(stick_center.y,110.,maxf(110.,g.hud.h-56.))
+				offset=pos_ui-stick_center
+			stick=(offset/65.).limit_length()
 		elif (armed() or turret()) and (token==look_id or _aim_drag.has(token)):
 			# A thumb may adjust the sight without ever leaving the trigger.
 			# Discard only the first couple of physical pixels of button wobble.

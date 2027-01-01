@@ -182,7 +182,7 @@ func detonate(g,at:Vector3,direct:int)->void:
 		var d:float=u.aim.distance_to(at)
 		if d>RADIUS and u.id!=direct:continue
 		var strength:=1. if direct==u.id else 1.-smoothstep(1.,RADIUS,d)*.91
-		_damage(g,u,strength*float([111.,276.,324.][u.kind]))
+		_damage(g,u,u.hp if Arsenal.one_shot else strength*float([111.,276.,324.][u.kind]))
 
 func _fire(g)->void:
 	var info:=_trace()
@@ -205,7 +205,7 @@ func _fire(g)->void:
 		traces.append({"a":muzzle,"b":end,"age":.0,"enemy":false,"heavy":false})
 		if victim>=0:
 			var u:Dictionary=units[victim]
-			_damage(g,u,float([27.,22.,7.8][u.kind])*Arsenal.PLAYER_HIT)
+			_damage(g,u,u.hp if Arsenal.one_shot else float([27.,22.,7.8][u.kind])*Arsenal.PLAYER_HIT)
 		elif end.y<=.17:
 			bursts.append({"at":end,"age":.0,"life":.49,"scale":.41,"spray":true})
 			g.cue.emit("splash",.314,.94)

@@ -10,6 +10,66 @@ var _optic_box:=Rect2()
 var _arms:=preload("res://ui/arms_display.gd").new()
 var _panels:Array[Rect2]=[]
 var _meters:=preload("res://ui/combat_meters.gd").new()
+var _vignette_tex:ImageTexture
+
+func _low_hp_vignette()->ImageTexture:
+	if _vignette_tex:return _vignette_tex
+	var img:=Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
+	var c_in:=Color("ff3b2f")
+	var c_out:=Color("b80e0a")
+	for j in 64:
+		var v:float=float(j)/31.5-1.
+		for i in 64:
+			var u:float=float(i)/31.5-1.
+			var d:=sqrt(u*u+v*v)
+			var edge:=maxf(absf(u),absf(v))
+			var r:=maxf(d*.86,edge)
+			var glow:=smoothstep(.54,1.02,r)
+			var corner:=smoothstep(.92,1.38,d)*.35
+			var a:=clampf(glow+corner*(1.-glow*.5),.0,1.)
+			var col:=c_in.lerp(c_out,smoothstep(.58,1.05,r))
+			img.set_pixel(i,j,Color(col.r,col.g,col.b,a))
+	_vignette_tex=ImageTexture.create_from_image(img)
+	return _vignette_tex
+
+func _low_hp_state(unit:Dictionary,sim)->Dictionary:
+	if unit.is_empty() or unit.hp<=.0 or unit.get("down",false) or sim.lost or sim.won or sim.get("_ending")==true:
+		return {}
+	var life:=clampf(float(unit.hp)/maxf(1.,float(unit.max_hp)),.0,1.)
+	if life>=.38:return {}
+	var severity:=clampf((.38-life)/.28,.28,1.)
+	var steady:bool=g.shelf.prefs.reduced
+	var beat:=.68 if steady else (.76+.24*(.5+.5*sin(clock*(4.2+2.6*severity))))
+	var recover_mul:=.74 if sim.recovering else 1.
+	var alpha:=clampf(lerpf(.42,.82,severity)*beat*recover_mul,.24,.52 if steady else .84)
+	return {"beat":beat,"alpha":alpha,"severity":severity}
+
+func _low_hp_glow(unit:Dictionary,sim)->void:
+	var st:=_low_hp_state(unit,sim)
+	if st.is_empty():return
+	draw_texture_rect(_low_hp_vignette(),frame,false,Color(1.,1.,1.,st.alpha))
+
+func _low_hp_banner(unit:Dictionary,sim,split_view:bool=false)->void:
+	var st:=_low_hp_state(unit,sim)
+	if st.is_empty():return
+	var msg:="你受伤了，快找掩体隐蔽"
+	var px:int=21 if g.shelf.prefs.large else (18 if split_view else 20)
+	var cy:=34.
+	var infiltrating:bool=g.fight!=null and g.fight.infiltrating
+	if split_view:cy=96.
+	elif tall:cy=166. if infiltrating else 120.
+	elif infiltrating:cy=108.
+	var beat:float=st.beat
+	var span:=minf(w-64.,measure(msg,px)+74.)
+	var bar:=Rect2(w*.5-span*.5,cy-20.,span,40.)
+	_shade_at(bar,.72)
+	draw_rect(bar,Color("991612",.34*beat))
+	var accent:=Color("ff5c4d",.85+.15*beat)
+	line(bar.position.x,bar.position.y+2.,bar.position.x,bar.end.y-2.,accent,3.)
+	line(bar.end.x,bar.position.y+2.,bar.end.x,bar.end.y-2.,accent,3.)
+	_glyph("heart",bar.position.x+22.,cy,20.,accent)
+	txt(msg,bar.position.x+42.,cy,px,WHITE,-1,span-54.,3)
+	_panels.append(bar)
 
 func _brief()->void:
 	var id:String=g.job_id
@@ -83,8 +143,11 @@ func _brief()->void:
 
 func _stick()->void:
 	var active:bool=g.controls.stick_id!=-1
-	var pivot:Vector2=g.controls.stick_center if active else Vector2(125.,h-(237. if g.job_id=="roofs" and tall else 194. if g.job_id=="roofs" else 152.))
+	var rest:=Vector2(125.,h-(237. if g.job_id=="roofs" and tall else 194.)) if g.job_id=="roofs" else (Vector2(125.,h-152.) if tall else Vector2(132.,h-140.))
+	var pivot:Vector2=g.controls.stick_center if active else rest
 	dot(pivot.x,pivot.y,79.,Color(DARK,.50))
+	if active and g.controls.stick.length_squared()>.81:
+		stroke(pivot.x,pivot.y,79.,AMBER,2.6)
 	stroke(pivot.x,pivot.y,75.,Color(WHITE,.38),1.8)
 	for i in 4:
 		var d:=Vector2.from_angle(i*PI*.5)
@@ -166,7 +229,7 @@ func _job()->void:
 		return
 	if name_ in ["skiff","overwatch"]:
 		game.paint(self,frame)
-		ring_icon("pause","pause",w-44.,44.,49.)
+		ring_icon("pause","pause",w-46. if mobile else w-44.,46. if mobile else 44.,64. if mobile else 49.)
 		if game.done:_interact_button()
 		return
 	var art:bool=name_=="roofs"
@@ -191,7 +254,7 @@ func _job()->void:
 	if not art or g.guide_timer>0.:
 		icon(g.ICONS[name_],l+19.,y,38.,c)
 		txt(g.beat.title,l+51.,y,26,WHITE,-1,(w-270.) if tall else 242.,3)
-	ring_icon("pause","pause",r-26.,y,53.)
+	ring_icon("pause","pause",r-26.,y,64. if mobile else 53.)
 	if tall:
 		mono(_game_stat(name_),r-76.,y,18,c,1,135.)
 	else:
@@ -209,9 +272,14 @@ func _job()->void:
 	if running:
 		if mobile and not pad:
 			_stick()
-			_round("jump",w-94.,h-232. if tall else h-172.,108.,AMBER)
-			_round("sprint",w-204.,h-186. if tall else h-125.,82.)
-			_round("center",w-67.,h-344. if tall else h-278.,65.)
+			if tall:
+				_round("jump",w-94.,h-232.,108.,AMBER)
+				_round("sprint",w-204.,h-186.,82.)
+				_round("center",w-67.,h-344.,65.)
+			else:
+				_round("jump",w-96.,h-176.,114.,AMBER)
+				_round("sprint",w-216.,h-128.,88.)
+				_round("center",w-72.,h-294.,72.)
 		elif not pad and not tall and g.guide_timer>0.:_roof_keys(game)
 		elif g.guide_timer>0.:
 			var legend:="左摇杆  移动     RB  冲刺     A  跳跃" if pad else "WASD  移动     Shift  冲刺     空格  跳跃"
@@ -474,7 +542,7 @@ func _dodge_duration(sim)->float:
 
 func _action_button(id:String,x:float,y:float,d:float,fg:Color=WHITE,frac:=1.,note:="",ico:="")->void:
 	var hot:=zone(id,Rect2(x-.51*d,y-.51*d,d*1.02,d*1.02))
-	var armed:bool=hot or g.controls.active.values().has(id)
+	var armed:bool=hot or g.controls.active.values().has(id) or (id=="aim" and g.controls.aim_latch)
 	var cr:=DARK if armed else fg
 	var rad:=d*.47
 	var zoom:float=g.passage.arms.scope if is_instance_valid(g.passage) else g.fight.scope
@@ -494,19 +562,75 @@ func _action_button(id:String,x:float,y:float,d:float,fg:Color=WHITE,frac:=1.,no
 
 func _fight_touch(sim,training_range:=false)->void:
 	_stick()
-	var x:=w-95.
-	var y:=h-(119. if tall else 107.)
 	var p:Dictionary=sim.player
 	var gun:bool=p.hand!="knife"
 	var ready:bool=p.focus>=99.99
 	var attack_tint:=AMBER if not gun or p.ammo>0 else (TEXT if p.reload>0. else ALERT)
+	var stealth:bool=g.fight.infiltrating and (not sim.alert or sim._searching)
+	var training:bool=training_range or sim.layout.get("tutorial",false)
+	if not tall:
+		var bx:=w-96.
+		var by:=h-104.
+		if gun:
+			_action_button("attack",92.,h-294.,86.,attack_tint,1.,"开火",p.hand)
+			_action_button("attack",bx,by,122.,attack_tint,1.,"开火",p.hand)
+			_action_button("aim",bx+8.,by-122.,96.)
+			_action_button("dodge",bx-128.,by+10.,96.,WHITE,1.-sim.dodge_cd/_dodge_duration(sim))
+			if p.gun!="":
+				var loading:bool=p.reload>0.
+				var hue:=AMBER if loading or Sights.low_ammo(p) else MOSS
+				_action_button("reload",bx-104.,by-96.,84.,hue,Sights.reload_fraction(p) if loading else 1.,"装填" if loading else "换弹")
+				_action_button("switch",bx+12.,by-222.,76.)
+				_action_button("shoulder",bx-76.,by-208.,74.)
+			if p.gun!="" and not training_range and sim.wall.near(sim) and (not g.fight.infiltrating or not sim.haul.active()):
+				var active:bool=sim.wall.active()
+				_action_button("cover",bx-172.,by-194.,78.,MOSS if active else WHITE,1.,"松开" if active else "贴靠","guard")
+			if stealth:
+				_action_button("crouch",bx-220.,by-56.,82.,MOSS if sim.low else WHITE,1.,"站起" if sim.low else "蹲下","user")
+				_action_button("distract",bx-266.,by-152.,80.,AMBER,1.-sim.case_timer/sim.CASING_COOLDOWN,"投掷" if sim.case_timer<=0. else "%.1f"%sim.case_timer,"sound")
+				_action_button("guard",bx-246.,by+34.,76.,MOSS,1.,"掩护" if p.at_lip else "")
+			elif not training:
+				_action_button("guard",bx-220.,by-56.,82.,MOSS,1.,"掩护" if p.at_lip else "")
+				_action_button("special",bx-258.,by+34.,80.,AMBER,1.-p.cooldown/p.special_max,"%.1f"%p.cooldown if p.cooldown>0. else "特殊")
+				_action_button("ultimate",bx-270.,by-156.,84.,AMBER if ready else TEXT,p.focus*.01,"终结" if ready else "%d%%"%p.focus)
+				_action_button("heavy",bx-324.,by-46.,76.)
+			else:
+				_action_button("guard",bx-220.,by-56.,82.,MOSS,1.,"掩护" if p.at_lip else "")
+		else:
+			_action_button("attack",bx,by,122.,attack_tint,1.,"攻击",p.hand)
+			_action_button("guard",bx+8.,by-122.,98.,MOSS,1.,"掩护" if p.at_lip else "")
+			_action_button("dodge",bx-128.,by+10.,98.,WHITE,1.-sim.dodge_cd/_dodge_duration(sim))
+			if stealth:
+				_action_button("crouch",bx-104.,by-96.,86.,MOSS if sim.low else WHITE,1.,"站起" if sim.low else "蹲下","user")
+				_action_button("distract",bx-214.,by-66.,84.,AMBER,1.-sim.case_timer/sim.CASING_COOLDOWN,"投掷" if sim.case_timer<=0. else "%.1f"%sim.case_timer,"sound")
+			elif not training:
+				_action_button("heavy",bx-104.,by-96.,86.)
+				_action_button("special",bx-214.,by-66.,84.,AMBER,1.-p.cooldown/p.special_max,"%.1f"%p.cooldown if p.cooldown>0. else "特殊")
+				_action_button("ultimate",bx-102.,by-204.,88.,AMBER if ready else TEXT,p.focus*.01,"终结" if ready else "%d%%"%p.focus)
+			if p.gun!="":
+				_action_button("switch",bx+12.,by-226.,78.)
+				if not training_range and sim.wall.near(sim) and (not g.fight.infiltrating or not sim.haul.active()):
+					var active:bool=sim.wall.active()
+					_action_button("cover",bx-206.,by-180.,78.,MOSS if active else WHITE,1.,"松开" if active else "贴靠","guard")
+		if g.fight.get("is_operation")==true:
+			_action_button("command",w-437. if sim.loadout.is_empty() else w-306.,94.,74.,MOSS,1.,"指令","signal")
+			if sim.get("smoke")!=null:
+				var t:float=sim.smoke.cooldown[0]
+				_action_button("smoke",w-517. if sim.loadout.is_empty() else w-392.,94.,74.,MOSS,1.-t/sim.smoke.RECHARGE,"烟幕" if t<=.0 else "%ds"%ceili(t),"gear")
+		if stealth:return
+		if training_range and sim.remaining>0:
+			_action_button("center",w-48.,128.,70.)
+		else:_action_button("target",w-48.,128.,70.)
+		return
+	var x:=w-95.
+	var y:=h-119.
 	_action_button("attack",x,y,112.,attack_tint,1.,"开火" if gun else "攻击",p.hand)
 	_action_button("dodge",x-119.,y+16.,96.,WHITE,1.-sim.dodge_cd/_dodge_duration(sim))
 	_action_button("guard",x+18.,y-114.,90.,MOSS,1.,"掩护" if p.at_lip else "")
-	if g.fight.infiltrating and (not sim.alert or sim._searching):
+	if stealth:
 		_action_button("crouch",x-81.,y-96.,82.,MOSS if sim.low else WHITE,1.,"站起" if sim.low else "蹲下","user")
 		_action_button("distract",x-185.,y-74.,82.,AMBER,1.-sim.case_timer/sim.CASING_COOLDOWN,"投掷" if sim.case_timer<=0. else "%.1f"%sim.case_timer,"sound")
-	elif not training_range and not sim.layout.get("tutorial",false):
+	elif not training:
 		_action_button("heavy",x-81.,y-96.,82.)
 		_action_button("special",x-185.,y-74.,82.,AMBER,1.-p.cooldown/p.special_max,"%.1f"%p.cooldown if p.cooldown>0. else "特殊")
 		_action_button("ultimate",x-125.,y-189.,85.,AMBER if ready else TEXT,p.focus*.01,"终结" if ready else "%d%%"%p.focus)
@@ -522,14 +646,14 @@ func _fight_touch(sim,training_range:=false)->void:
 			_action_button("aim",x-25.,y-277.,69.)
 			_action_button("shoulder",x-107.,y-277.,69.)
 	if g.fight.get("is_operation")==true:
-		_action_button("command",w-138. if tall else w-437. if sim.loadout.is_empty() else w-286.,217. if tall else 108.,72.,MOSS,1.,"指令","signal")
+		_action_button("command",w-138.,217.,72.,MOSS,1.,"指令","signal")
 		if sim.get("smoke")!=null:
 			var t:float=sim.smoke.cooldown[0]
-			_action_button("smoke",w-221. if tall else w-517. if sim.loadout.is_empty() else w-367.,217. if tall else 108.,70.,MOSS,1.-t/sim.smoke.RECHARGE,"烟幕" if t<=.0 else "%ds"%ceili(t),"gear")
-	if g.fight.infiltrating and (not sim.alert or sim._searching):return
+			_action_button("smoke",w-221.,217.,70.,MOSS,1.-t/sim.smoke.RECHARGE,"烟幕" if t<=.0 else "%ds"%ceili(t),"gear")
+	if stealth:return
 	if training_range and sim.remaining>0:
-		_action_button("center",w-56.,111. if not tall else 217.,66.)
-	else:_action_button("target",w-56.,111. if not tall else 217.,66.)
+		_action_button("center",w-56.,217.,66.)
+	else:_action_button("target",w-56.,217.,66.)
 
 func _fight_hint(sim)->void:
 	var touch:=mobile and not pad
@@ -551,9 +675,9 @@ func _fight_hint(sim)->void:
 		width=w-75. if not touch else w-172.
 		if touch:x=(w-76.)*.5
 	elif touch:
-		x-=31.
-		y=h-57.
-		width=minf(600.,w-570.)
+		x=(w-186.)*.5
+		y=h-54.
+		width=clampf(w-634.,320.,560.)
 	var sz:=22 if g.shelf.prefs.large or touch else 19
 	var rows:=wrapped(text,width-20.,sz)
 	var dy:=sz+5.
@@ -608,13 +732,13 @@ func _field_words()->void:
 	var alpha:=minf(smoothstep(.0,.15,g.line_span-g.line_left),smoothstep(.0,.32,g.line_left))
 	var message:String=g.field_line
 	var touch:=mobile and not pad
-	var span:=w-(380. if tall and touch else 108. if tall else 590. if touch else 530.)
+	var span:=w-(380. if tall and touch else 108. if tall else maxf(320.,w-634.) if touch else 530.)
 	var center:=Vector2(w*.5,h-103.)
 	if g.mode=="fight" and g.fight.get("is_operation")==true and g.get("duo")!=null and g.duo.active:center.y=h-41.
 	if touch:
 		# The vertical gap between the upper edge of the stick and the
 		# aim controls has room for a pair of short lines in portrait.
-		center=Vector2((w-346.)*.5,h-304.) if tall else Vector2((w-125.)*.5,h-69.)
+		center=Vector2((w-346.)*.5,h-304.) if tall else Vector2((w-186.)*.5,h-62.)
 	var layout:=_field_layout(message,span,2 if tall and touch else 1,g.shelf.prefs.large)
 	var size:int=layout.size
 	var lines:PackedStringArray=layout.pages.back()
@@ -663,13 +787,15 @@ func _fight()->void:
 	if lesson:_weapon(sim)
 	elif training_range:_weapon(sim,true)
 	else:
+		_low_hp_glow(sim.player,sim)
 		_sights.incoming(self,sim)
 		_status(sim)
+		_low_hp_banner(sim.player,sim)
 		_fight_hint(sim)
-	ring_icon("pause","pause",w-44.,46.,54.)
+	ring_icon("pause","pause",w-46. if mobile else w-44.,46.,64. if mobile else 54.)
 	if mobile and not pad:
 		_fight_touch(sim,training_range)
-		var pivot:Vector2=g.controls.stick_center if g.controls.stick_id!=-1 else Vector2(125.,h-152.)
+		var pivot:Vector2=g.controls.stick_center if g.controls.stick_id!=-1 else (Vector2(125.,h-152.) if tall else Vector2(132.,h-140.))
 		_panels.append(Rect2(pivot-Vector2(83.,83.),Vector2(166.,166.)))
 	elif not training_range and sim.counter>0.:
 		progress(Vector2(23.,103.),212.,sim.counter/1.08,MOSS,2.)
@@ -712,9 +838,12 @@ func _interact_button()->void:
 	var touch:=mobile and not pad
 	var ay:=h-(153. if touch else 123.)
 	var x:=w*.5
-	if g.sneaking() and touch:
-		ay=191. if tall else h-221.
-		x=w*.5 if tall else w*.44
+	if touch and not tall:
+		x=(w-186.)*.5
+		ay=h-216. if g.sneaking() else h-148.
+	elif g.sneaking() and touch:
+		ay=191.
+		x=w*.5
 	elif touch and tall and g.mode in ["fight","walk","passage"]:
 		# Put the interaction below the stick, clear of dodge and reload.
 		x=(w-272.)*.5
@@ -900,7 +1029,7 @@ func _transit()->void:
 	_edge(.36)
 	var scoped:=_lens(p.arms)
 	_panels.clear()
-	ring_icon("pause","pause",w-44.,46.,54.)
+	ring_icon("pause","pause",w-46. if mobile else w-44.,46.,64. if mobile else 54.)
 	var s=p.arms.sim
 	_weapon(s)
 	if s.player.hand!="knife" and not scoped:
@@ -930,7 +1059,7 @@ func _door()->void:
 	_walk_marker(dest+Vector3.UP*(.93 if actor or (g.beat.index==0 and not g.run.armed) else 1.705),gap)
 	if g.guide_timer>0. and gap>2.:
 		txt("走到枪架前" if g.beat.index==0 else "靠近后交互",w*.5,52.,20,WHITE,0,w-185.,4)
-	ring_icon("pause","pause",w-44.,46.,54.)
+	ring_icon("pause","pause",w-46. if mobile else w-44.,46.,64. if mobile else 54.)
 	var sim=g.fight.sim
 	if sim.weapons_ready:
 		_weapon(sim)
@@ -940,6 +1069,18 @@ func _door()->void:
 
 func _road_touch(armed:bool)->void:
 	_stick()
+	if not tall:
+		_action_button("dodge",w-224.,h-94.,96.)
+		if not armed:return
+		var hand:String=g.passage.arms.sim.player.hand if g.passage else g.fight.sim.player.hand
+		if hand!="knife":
+			_action_button("attack",92.,h-294.,86.,AMBER,1.,"开火",hand)
+		_action_button("attack",w-96.,h-104.,122.,AMBER,1.,"攻击" if hand=="knife" else "开火",hand)
+		_action_button("switch",w-84.,h-328.,76.)
+		if hand!="knife":
+			_action_button("aim",w-88.,h-226.,96.)
+			_action_button("reload",w-200.,h-200.,84.)
+		return
 	_action_button("dodge",w-177.,h-95.,80.)
 	if not armed:return
 	var hand:String=g.passage.arms.sim.player.hand if g.passage else g.fight.sim.player.hand

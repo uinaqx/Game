@@ -170,8 +170,14 @@ static func paint(g,ui,frame:Rect2)->void:
 			hint_at=Vector2(202.,106.) if not small else Vector2(w*.5,h*.67)
 		_label(ui,hint,hint_at,DAY,18 if not small else 17,448.)
 	if touch:
-		ui._round("swap",w-83.,h-268.,79.,DAY,1.,"切换","eye")
-		ui._round("aim",w-201.,h-133.,88.,DAY,1.,"放大","aim")
-		ui._round("attack",w-82.,h-136.,117.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
+		if not ui.tall:
+			ui._round("attack",92.,h-178.,88.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
+			ui._round("swap",w-88.,h-260.,84.,DAY,1.,"切换","eye")
+			ui._round("aim",w-220.,h-120.,94.,DAY,1.,"放大","aim")
+			ui._round("attack",w-94.,h-126.,122.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
+		else:
+			ui._round("swap",w-83.,h-268.,79.,DAY,1.,"切换","eye")
+			ui._round("aim",w-201.,h-133.,88.,DAY,1.,"放大","aim")
+			ui._round("attack",w-82.,h-136.,117.,CAUTION if tracking else SKY,1. if tracking else .001,"开火" if tracking else "保险","attack" if tracking else "lock")
 	else:
 		ui.txt(sight+" 放大    "+radar+" 切换镜头    "+trigger+" 开火",w-30.,h-37.,17,DAY,1,w-288.,3)

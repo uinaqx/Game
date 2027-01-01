@@ -71,14 +71,26 @@ static func paint(g,ui,area:Rect2)->void:
 				ui.progress(at,34.,u.trail,Color("efac68",amount),3.)
 				ui.progress(at,34.,u.hp/u.max,Color(BONE,amount),3.)
 		if touch:
-			ui._round("attack",w-93.,h-113.,112.,BONE,1.,"开火","fire")
-			ui._round("swap",w-190.,h-64.,82.,PINE,1.,"切换","switch")
-			ui._round("aim",w-89.,h-227.,79.,BONE,1.,"瞄准","aim")
+			if not ui.tall:
+				ui._round("attack",92.,h-180.,88.,BONE,1.,"开火","fire")
+				ui._round("attack",w-96.,h-108.,122.,BONE,1.,"开火","fire")
+				ui._round("aim",w-90.,h-232.,92.,BONE,1.,"瞄准","aim")
+				ui._round("swap",w-216.,h-88.,88.,PINE,1.,"切换","switch")
+			else:
+				ui._round("attack",w-93.,h-113.,112.,BONE,1.,"开火","fire")
+				ui._round("swap",w-190.,h-64.,82.,PINE,1.,"切换","switch")
+				ui._round("aim",w-89.,h-227.,79.,BONE,1.,"瞄准","aim")
 	elif touch and g.stage<3:
-		for i in 2:
-			ui._round("job_port" if i==0 else "job_starboard",82.+i*109.,h-91.,98.,BONE,1.,"左舵" if i==0 else "右舵","left" if i==0 else "right")
-		ui._round("job_go",w-73.,h-95.,100.,BONE,1.,"加速","up")
-		ui._round("job_trim",w-184.,h-93.,93.,BONE,1.,"减速","down")
+		if not ui.tall:
+			ui._round("job_port",96.,h-102.,108.,BONE,1.,"左舵","left")
+			ui._round("job_starboard",222.,h-102.,108.,BONE,1.,"右舵","right")
+			ui._round("job_go",w-96.,h-104.,112.,BONE,1.,"加速","up")
+			ui._round("job_trim",w-224.,h-100.,100.,BONE,1.,"减速","down")
+		else:
+			for i in 2:
+				ui._round("job_port" if i==0 else "job_starboard",82.+i*109.,h-91.,98.,BONE,1.,"左舵" if i==0 else "右舵","left" if i==0 else "right")
+			ui._round("job_go",w-73.,h-95.,100.,BONE,1.,"加速","up")
+			ui._round("job_trim",w-184.,h-93.,93.,BONE,1.,"减速","down")
 	if g.teach_time>0.:
 		var label:=""
 		if g.teach_id=="deck":

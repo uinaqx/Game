@@ -139,13 +139,13 @@ func _settings()->void:
 		rows[11]=["fps","显示帧率"]
 		if g.sound.takes.is_empty():rows[7]=["fullscreen","全屏显示   F11"]
 	var cloud:bool=g.shelf.host!=null and bool(g.shelf.host.cloudReady) and g.overlay[0].mode=="menu"
-	var y:=r.position.y+77.
+	var y:=r.position.y+(62. if mobile and not tall else 77.)
 	var x:=r.position.x
 	var extra:bool=g.shelf.watched
 	var gutter:=62.
 	var col_w:=r.size.x if tall else (r.size.x-gutter)*.5
-	var count:=(13 if tall else 7)+int(extra)
-	var heading:=35. if tall else 48.
+	var count:=(15 if tall else 8)+int(extra)
+	var heading:=35. if tall else (34. if mobile else 48.)
 	var reserve:=heading*(2. if tall else 1.)+(65. if cloud else 0.)
 	var ph:=(r.end.y-y-reserve)/count
 	_setting("difficulty","战斗难度",Rect2(x,y,r.size.x,ph))
@@ -166,6 +166,15 @@ func _settings()->void:
 				continue
 			_setting(pair[0],pair[1],Rect2(tx,ty+heading+row*ph,col_w,ph))
 	y+=(heading+6.*ph)*(2. if tall else 1.)
+	if tall:
+		_setting("cheat","开挂模式 / 一枪秒杀",Rect2(x,y,r.size.x,ph))
+		y+=ph
+		_setting("god","锁血模式 / 无敌不死",Rect2(x,y,r.size.x,ph))
+		y+=ph
+	else:
+		_setting("cheat","开挂模式 / 一枪秒杀",Rect2(x,y,col_w,ph))
+		_setting("god","锁血模式 / 无敌不死",Rect2(x+col_w+gutter,y,col_w,ph))
+		y+=ph
 	if extra:
 		_setting("comic","片尾彩蛋   /   漫画画面",Rect2(x,y,r.size.x,ph))
 	if cloud:
@@ -214,12 +223,12 @@ func _guide()->void:
 	var page0:int=g.info_page
 	var tabs:=["交战","移动","辅助","射击","潜行","掩体","小队"]
 	var entries:=[
-		[["移动 / 疾跑","WASD / 按住 Shift","左摇杆","左摇杆"],["连击或射击","J / 鼠标左键","按住攻击","RB / RT"],["破甲重击","K","重击","X"],["格挡与弹反","L / 持刀时右键","盾牌","LB"],["闪避 / 前滑铲","空格 / W + 空格","闪避","B"],["特殊技 / 终结技","E / Q","技能 / 终结","Y / 十字上"],["切枪 / 切刀 / 换弹","滚轮或 2–4 / V / R","切换 / 弹匣","十字左 / A"],["瞄准 / 换肩","鼠标右键 / C","瞄准 / 换肩","LT / LS"],["交互 / 开门","靠近后按 F","点按","A"]],
+		[["移动 / 疾跑","WASD / 按住 Shift","左摇杆推满自动疾跑","左摇杆"],["连击或射击","J / 鼠标左键","按住攻击","RB / RT"],["破甲重击","K","重击","X"],["格挡与弹反","L / 持刀时右键","盾牌","LB"],["闪避 / 前滑铲","空格 / W + 空格","闪避","B"],["特殊技 / 终结技","E / Q","技能 / 终结","Y / 十字上"],["切枪 / 切刀 / 换弹","滚轮或 2–4 / V / R","切换 / 弹匣","十字左 / A"],["瞄准 / 换肩","鼠标右键 / C","短按切镜 / 换肩","LT / LS"],["交互 / 开门","靠近后按 F","点按","A"]],
 		[["天台移动","WASD","左侧摇杆","左摇杆"],["转动镜头","方向键 / 右键拖动","右侧拖动","右摇杆"],["起跳","空格","跳跃","A"],["天台冲刺","按住 Shift","点冲刺切换","按住 RB"],["回正视角","Home","回正","按下右摇杆"],["快艇转向","按住 A / D","按住左舵 / 右舵","左摇杆"],["快艇减速","S","减速","十字下"],["艇载武器切换","E","切换","Y"],["吊台移动 / 下放","W、S / 空格","前后 / 下放","上下 / A"]],
 		[["门锁按键","数字键","点按设备","十字键与 A"],["关卡提示","H","提示","Y"],["重试","R","重试","X"],["示范 / 接手","C","示范","Back"],["继续对白","空格 / 点击","点空白处","A"],["切换自动对白","A","自动","自动"],["跳过场景","F","跳过","Y"],["暂停","Esc / P","暂停","Start"],["静音","M","设置","设置"]]]
 	entries.append([
-		["开火","左键 / J","按住开火","RT / RB"],
-		["瞄准","按住右键","按住瞄准","按住 LT"],
+		["开火","左键 / J","双侧开火 / 拖动瞄准","RT / RB"],
+		["瞄准","按住右键","短按切镜 / 按住瞄准","按住 LT"],
 		["微调准星","移动鼠标","拖动开火或瞄准","右摇杆"],
 		["左右换肩","C","换肩","按下左摇杆"],
 		["艇载武器","左键开火 · E 切换","拖动开火","RT / Y"],

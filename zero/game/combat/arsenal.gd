@@ -12,6 +12,8 @@ const PELLETS:=9
 # neutral for NPCs and apply this at each human-controlled projectile.
 const PLAYER_HIT:=1.05
 const PLAYER_HEAD:=1.50
+static var one_shot:=false
+static var god_mode:=false
 
 static func player_hit(zone:String)->float:
 	return PLAYER_HEAD if zone=="head" else PLAYER_HIT

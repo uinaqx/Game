@@ -1335,6 +1335,7 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 	var type:="hit"
 	var broke:=false
 	var stun_before:float=f.stun
+	var cheat_hit:bool=Arsenal.one_shot and (how!="support" or contact.get("partner_manual",false))
 	if plated:
 		var past:float=f.armor
 		f.armor=maxf(0.,f.armor-plate)
@@ -1352,6 +1353,12 @@ func harm(f:Dictionary,power:float,plate:float,how:String,contact:Dictionary={})
 		if not broke and _notify_armor<=0. and (how=="strike" or how=="bullet") and _state!="dodge":
 			_notify_armor=4.6
 			say("正面有护甲，重击或绕后",GOLD,1.35)
+	if cheat_hit:
+		if plated and f.armor>0.:
+			if ballistic:contact.armor_damage=f.armor
+			f.armor=0.
+			broke=true
+		damage=maxf(damage,f.hp)
 	if not secondary:fx.emit(type,at,from,GOLD if plated else ALLY)
 	if broke:
 		fx.emit("break",at,at,GOLD);cue.emit("break",.93,1.)
@@ -1428,6 +1435,9 @@ func incoming(foe:Dictionary,base:float,red:bool,bullet:bool=false) -> void:
 	if p.hp<=0. or p.invulnerable>0. or _ending:return
 	if not red and guarding and parry_left>0.:
 		_perfect(foe,false)
+		return
+	if Arsenal.god_mode:
+		p.hp=p.max_hp
 		return
 	var damage:float=base*float([.68,1. if bullet else 1.14,1.31 if bullet else 1.42][difficulty])
 	var hit:Vector3=p.pos+CHEST

@@ -5,6 +5,7 @@ extends Node3D
 const Harbor=preload("res://crossing/skiff_harbor.gd")
 const Cannon=preload("res://crossing/deck_fire.gd")
 const Dial=preload("res://crossing/skiff_hud.gd")
+const Arsenal=preload("res://combat/arsenal.gd")
 const BEGIN:=[0.,287.,471.,646.,829.]
 const END:=1121.6
 const GAPS:=[
@@ -135,7 +136,7 @@ func input(cmd:String)->void:
 	elif cmd in ["attack","ok"]:cannon.tap=true
 
 func damage(size:float)->void:
-	if done or failed:return
+	if done or failed or Arsenal.god_mode:return
 	hp=maxf(.0,hp-size)
 	damage_flash=.5
 	if hp<=0.:

@@ -187,7 +187,7 @@ func pane(title:String,english:String,dims:=Vector2(1000,612),can_back:=true)->R
 	var narrow:bool=g.mode in ["pause","library"]
 	_curtain(narrow)
 	var width:=minf(w-114.,dims.x)
-	var height:=minf(h-48.,dims.y)
+	var height:=minf(h-(24. if mobile else 48.),dims.y)
 	var x:=(w-width)*.5
 	if narrow:x=minf(x,maxf(w*.087,(w-1280.)*.5))
 	if tall:
@@ -202,7 +202,7 @@ func pane(title:String,english:String,dims:=Vector2(1000,612),can_back:=true)->R
 	var ex:=x+measure(title,px)+24.
 	line(ex,mid-10.,ex,mid+10.,OXBLOOD,2.5)
 	mono(english,ex+17.,mid+1.,15,MOSS,-1,r.end.x-ex-92.)
-	if can_back:ring_icon("back","close",w-(52. if tall else 55.),mid,60. if mobile else 55.)
+	if can_back:ring_icon("back","close",w-(52. if tall else 55.),mid,66. if mobile else 55.)
 	return r
 func _counter(c:int,b:int,xx:float,yy:float,d:float)->void:
 	mono("%02d / %02d"%[c,b],xx,yy,15,TEXT,1,d)
@@ -212,8 +212,10 @@ func _pager(r:Rect2,total:int,per:=PAGESIZE)->void:
 	if pages<2:return
 	var center:=r.get_center()
 	var y:=r.end.y-28.
-	ring_icon("page_prev","back",center.x-80.,y,48.)
-	ring_icon("page_next","next",center.x+80.,y,48.)
+	var span:=92. if mobile else 80.
+	var sz:=62. if mobile else 48.
+	ring_icon("page_prev","back",center.x-span,y,sz)
+	ring_icon("page_next","next",center.x+span,y,sz)
 	mono("%02d / %02d"%[g.page+1,pages],center.x,y,17,WHITE,0)
 func progress(p:Vector2,width:float,t:float,c:Color,sz:=4.)->void:
 	draw_rect(Rect2(p,Vector2(width,sz)),Color(WHITE,.16))
@@ -259,7 +261,7 @@ func _menu()->void:
 	# Small tools in the clear upper edge. Reserve the same generous touch
 	# sizes as the larger controls used to have.
 	var by:=45. if not tall else 51.
-	var button:=59. if mobile else 51.
+	var button:=66. if mobile else 51.
 	var gutter:=button+6.
 	var anchor:=w-(55. if tall else 62.)
 	for i in 3:

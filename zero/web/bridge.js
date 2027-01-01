@@ -7,6 +7,7 @@
   const storeKey = 'zero02-v1:' + location.pathname.replace(/index\.html?$/i, '');
   const safe = {top: 0, right: 0, bottom: 0, left: 0};
   let host = null, disconnect = null, lastUse = -Infinity, generation = 0;
+  let landscapeSent = false, browserLockTried = false;
   const later = ms => new Promise(resolve => setTimeout(resolve, ms));
   async function guard(promise, ms = 7000) {
     let timer;
@@ -80,11 +81,19 @@
       try {
         const sdk = host;
         if (await supported(sdk,'setContainerMode')) {
-          if (sdk === host) await sdk.setContainerMode({orientation:'landscape', immersive:true});
+          if (sdk === host) {
+            landscapeSent = true;
+            await sdk.setContainerMode({orientation:'landscape', immersive:true});
+          }
           return;
         }
         if (document.fullscreenElement) await document.exitFullscreen();
-        else if (doc.requestFullscreen) await doc.requestFullscreen();
+        else if (doc.requestFullscreen) {
+          await doc.requestFullscreen();
+          if (bridge.touch) {
+            try { await screen.orientation?.lock?.('landscape'); } catch {}
+          }
+        }
       } catch { /* Portrait controls remain usable. */ }
     }
   };
@@ -146,6 +155,19 @@
       bridge[edge]=Math.min(.22,Math.max(0,pad,safe[edge])/Math.max(1,span));
     }
   }
+  async function requestLandscape(sdk = host, token = generation) {
+    if (!sdk || sdk !== host || token !== generation || !bridge.touch || landscapeSent) return;
+    landscapeSent = true;
+    try {
+      if (await supported(sdk, 'setContainerMode')) {
+        if (sdk === host && token === generation) {
+          await sdk.setContainerMode({orientation:'landscape', immersive:true});
+        }
+      }
+    } catch {
+      if (token === generation) landscapeSent = false;
+    }
+  }
   function update(state) {
     const area=state?.safeArea || state?.safeAreaInsets;
     if (area) for (const edge of Object.keys(safe)) {
@@ -153,7 +175,10 @@
       safe[edge]=Number.isFinite(inset) ? Math.max(0,inset) : 0;
       doc.style.setProperty('--host-'+edge,safe[edge]+'px');
     }
-    if (state?.deviceType==='phone'||state?.deviceType==='tablet') bridge.touch=true;
+    if (state?.deviceType==='phone'||state?.deviceType==='tablet') {
+      bridge.touch=true;
+      void requestLandscape();
+    }
     refresh();
     window.dispatchEvent(new Event('resize'));
   }
@@ -163,6 +188,7 @@
     const sdk=window.toy;
     if (!sdk || sdk===host || token!==generation) return;
     host=sdk;
+    if (bridge.touch) void requestLandscape(sdk, token);
     // Let each container ability proceed independently of cloud support. A live
     // change takes priority over a slower initial snapshot after a rotation.
     let changed = false;
@@ -192,6 +218,7 @@
   function detach() {
     generation++;
     host = null;
+    landscapeSent = false;
     bridge.cloudReady = bridge.busy = false;
     bridge.cloudState = bridge.cloudValue = '';
     try { if (typeof disconnect === 'function') disconnect(); }
@@ -203,10 +230,27 @@
     }
     refresh();
   }
+  function tryLandscapeGesture() {
+    if (!bridge.touch || innerHeight <= innerWidth) return;
+    if (host) {
+      if (!landscapeSent) void requestLandscape();
+      return;
+    }
+    if (!browserLockTried) {
+      browserLockTried = true;
+      try {
+        const p = screen.orientation?.lock?.('landscape');
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch {}
+    }
+  }
   refresh();
   addEventListener('resize',refresh);
   addEventListener('orientationchange',()=>setTimeout(refresh,180));
+  window.screen?.orientation?.addEventListener?.('change',()=>setTimeout(refresh,180));
   window.visualViewport?.addEventListener('resize',refresh);
+  addEventListener('pointerdown',tryLandscapeGesture,{passive:true});
+  addEventListener('touchstart',tryLandscapeGesture,{passive:true});
   addEventListener('pagehide',detach);
   addEventListener('pageshow',evt=>{if(evt.persisted)void attach();});
   void attach();

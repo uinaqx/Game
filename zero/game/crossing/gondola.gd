@@ -9,6 +9,7 @@ const Track=preload("res://crossing/gondola_rig.gd")
 const Gallery=preload("res://crossing/gondola_gallery.gd")
 const Indicators=preload("res://crossing/gondola_panel.gd")
 const Ambush=preload("res://crossing/gondola_ambush.gd")
+const Arsenal=preload("res://combat/arsenal.gd")
 const TETHER:=3.98
 const PIVOT:=.66
 const BASE:=1.17
@@ -286,7 +287,7 @@ func _fire_control()->void:
 	for i in targets.size():
 		var at:=target_position(i)
 		if absf(lead-at.x)>DANGER:continue
-		hp-=1
+		if not Arsenal.god_mode:hp-=1
 		mistakes+=1
 		hit_at=clock
 		burst=at

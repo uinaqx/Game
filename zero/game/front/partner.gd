@@ -6,6 +6,7 @@ const Kit=preload("res://front/mate_kit.gd")
 const Wingman=preload("res://front/wingman.gd")
 const Fire=preload("res://front/mate_fire.gd")
 const Reaction=preload("res://combat/reaction.gd")
+const Arsenal=preload("res://combat/arsenal.gd")
 const UP:=Vector3.UP
 const FORMATION:=[Vector2(-2.05,1.42),Vector2(2.05,1.42),Vector2(-1.83,-1.12),
 	Vector2(1.83,-1.12),Vector2(-3.68,2.44),Vector2(3.68,2.44),Vector2(-1.,-2.64),Vector2(1.,-2.64)]
@@ -274,6 +275,9 @@ func resume(_sim)->void:
 
 func receive(sim,damage:float,from:Vector3,bullet:bool=false)->void:
 	if not is_up(sim) or _a.invulnerable>.0 or damage<=.0 or sim.player.hp<=.0:return
+	if Arsenal.god_mode:
+		_a.hp=_a.max_hp
+		return
 	_a.hp=maxf(.0,_a.hp-damage*float([.71,.98,1.15][sim.difficulty]))
 	_a.invulnerable=.06 if bullet else .31
 	_a.hit=.125

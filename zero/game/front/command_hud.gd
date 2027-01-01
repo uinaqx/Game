@@ -87,7 +87,7 @@ func paint(ui,stage)->void:
 	var large:bool=ui.g.shelf.prefs.large
 	var compact:bool=touch or ui.tall
 	var x:=37.
-	var y:=197. if compact else 126.
+	var y:=197. if ui.tall else 120.
 	var room:float=minf(260.,ui.w*.44)
 	var dot:Color=CRIT if s.ally.down else SKY
 	var goal:Vector3=s.point()
